@@ -1,0 +1,25 @@
+const assert=require('node:assert/strict'), fs=require('node:fs'), vm=require('node:vm');
+const acorn=require('acorn');
+const html=fs.readFileSync('index.html','utf8'), bundle=fs.readFileSync('good-king.compat.js','utf8'), sw=fs.readFileSync('sw.js','utf8');
+const version=JSON.parse(fs.readFileSync('version.json')).version;
+// Chrome 55 predates optional chaining, nullish coalescing, object spread and async generators.
+acorn.parse(bundle,{ecmaVersion:2017});acorn.parse(sw,{ecmaVersion:2017});
+assert.equal(version,'0.9.7');
+assert(html.includes('good-king.compat.js?v='+version));
+assert(sw.includes('good-king.compat.js?v='+version));
+assert(!html.includes('app.js?v='));
+assert(html.includes('compat.css?v='+version));
+assert(html.includes('ticketFormat'));
+assert(fs.readFileSync('app.js','utf8').includes("const APP_VERSION = '"+version+"'"));
+assert(fs.readFileSync('app.js','utf8').includes('sw.js?v='+version));
+const sandbox={window:{},navigator:{userAgent:'SUNMI'},document:{documentElement:{classList:{add(){},toggle(n,v){sandbox.thermal=v;}}},addEventListener(){},getElementById(){return null;}},localStorage:{setItem(k,v){sandbox.saved=v;},getItem(){return null;}},alert(){sandbox.warned=true;}};
+vm.createContext(sandbox);
+vm.runInContext('Object.fromEntries=undefined; String.prototype.padStart=undefined; Promise.prototype.finally=undefined;',sandbox);
+vm.runInContext(fs.readFileSync('compat.js','utf8'),sandbox);
+assert.equal(vm.runInContext("'3'.padStart(3,'0')",sandbox),'003');
+assert.equal(vm.runInContext("Object.fromEntries([['a',3]]).a",sandbox),3);
+sandbox.window.GKPrinting.choose('thermal');assert.equal(sandbox.thermal,true);assert.equal(sandbox.saved,'thermal');
+sandbox.window.GKPrinting.choose('standard');assert.equal(sandbox.thermal,false);
+sandbox.window.GKPrinting.print();assert.equal(sandbox.warned,true);
+sandbox.window.print=()=>sandbox.printed=true;sandbox.window.GKPrinting.print();assert.equal(sandbox.printed,true);
+console.log('OK: ES2017, versiones, recursos públicos, formatos de ticket y fallbacks.');

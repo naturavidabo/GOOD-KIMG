@@ -1,5 +1,1 @@
-{
-  "version": "0.9.6",
-  "build": "2026-08-24-v096",
-  "notes": "Impresión adaptada a ficha 3x5, inventario con compras macro, costo promedio, valor de stock, costo por receta y margen por plato."
-}
+{"version":"0.9.7","build":"2026-12-25-v097-compat","notes":"Compatibilidad progresiva Android y PC; formato térmico 58 mm; corrección de versiones y caché."}

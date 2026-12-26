@@ -1,7 +1,7 @@
 'use strict';
 
 const APP_ID = 'good-king';
-const APP_VERSION = '0.9.1';
+const APP_VERSION = '0.9.7';
 const PUBLIC_CONFIG = window.GOOD_KING_CONFIG || {};
 const PUBLIC_CONFIG_VERSION = String(PUBLIC_CONFIG.configVersion || 'unknown');
 const PUBLIC_CONFIG_BUILD = String(PUBLIC_CONFIG.build || 'unknown');
@@ -88,7 +88,13 @@ let syncInProgress = false;
 
 const $ = id => document.getElementById(id);
 const money = value => `Bs ${moneyFormatter.format(Number(value || 0))}`;
-const uid = () => crypto.randomUUID?.() || `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+const uid = () => {
+  if (typeof crypto.randomUUID === 'function') return crypto.randomUUID();
+  const b = crypto.getRandomValues(new Uint8Array(16));
+  b[6] = (b[6] & 15) | 64; b[8] = (b[8] & 63) | 128;
+  const h = Array.from(b, x => ('0' + x.toString(16)).slice(-2)).join('');
+  return h.slice(0,8)+'-'+h.slice(8,12)+'-'+h.slice(12,16)+'-'+h.slice(16,20)+'-'+h.slice(20);
+};
 const nowIso = () => new Date().toISOString();
 const localDateKey = (date = new Date()) => {
   const year = date.getFullYear();
@@ -1152,6 +1158,11 @@ function hideAuthGate() {
 
 
 function fetchWithTimeout(url, options = {}, timeoutMs = NETWORK_TIMEOUT_MS) {
+  if (typeof AbortController === 'undefined') {
+    let timer;
+    const timeout = new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('Tiempo de conexión agotado')), timeoutMs); });
+    return Promise.race([fetch(url, {...options, cache: options.cache || 'no-store'}), timeout]).finally(() => clearTimeout(timer));
+  }
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   return fetch(url, {...options, cache: options.cache || 'no-store', signal: controller.signal})
@@ -1919,7 +1930,7 @@ async function registerServiceWorker() {
     return;
   }
   try {
-    swRegistration = await navigator.serviceWorker.register('./sw.js?v=0.9.1', { scope:'./', updateViaCache:'none' });
+    swRegistration = await navigator.serviceWorker.register('./sw.js?v=0.9.7', { scope:'./', updateViaCache:'none' });
     if (swRegistration.waiting) revealUpdateReady(swRegistration);
     swRegistration.addEventListener('updatefound', () => {
       const worker = swRegistration.installing;
@@ -1994,7 +2005,7 @@ async function init() {
   $('closeCashForm').onsubmit = confirmCloseCash;
   $('cancelCloseCash').onclick = () => $('closeCashDialog').close();
   $('countedCash').oninput = updateCashDifference;
-  $('printBtn').onclick = () => window.print();
+  $('printBtn').onclick = () => window.GKPrinting.print();
   $('dismissPrint').onclick = () => $('printDialog').close();
   $('printDoneBtn').onclick = () => $('printDialog').close();
   $('dismissSummary').onclick = () => $('summaryDialog').close();
@@ -2116,3 +2127,4 @@ init().catch(error => {
   console.error(error);
   alert(`No se pudo iniciar la base local de Good King. No borres los datos del sitio. Cierra otras pestañas y vuelve a cargar. Detalle: ${error.message || error}`);
 });
+

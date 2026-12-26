@@ -1,0 +1,23 @@
+/* Fallbacks for old WebView only; current phone and desktop keep existing styling. */
+.gk-legacy .status-strip{height:auto;min-height:30px;padding:5px 12px;flex-wrap:wrap}
+.gk-legacy .catalog-toolbar{display:block}
+.gk-legacy .catalog-toolbar .search-box{margin-top:8px}
+.gk-legacy .product-grid{display:flex;flex-wrap:wrap;margin:0 -4px}
+.gk-legacy .product-grid .product-card{width:calc(50% - 8px);box-sizing:border-box;margin:4px;min-width:0}
+.gk-legacy .cart-panel{width:100%;max-width:470px;height:88vh;padding:9px 12px 18px;box-sizing:border-box}
+.gk-legacy .bottom-nav{padding:8px 14px;justify-content:space-around}
+.gk-legacy .bottom-nav button{display:flex;flex-direction:column;align-items:center}
+.gk-legacy .bottom-nav button.active span{display:flex;align-items:center;justify-content:center}
+.gk-legacy .form-two,.gk-legacy .cash-entry-head,.gk-legacy .print-two-tickets-v095{display:block}
+.gk-legacy .auth-card{width:95%;max-width:480px}
+@media(max-width:760px){.gk-legacy .cart-panel{max-width:none}}
+#ticketFormat{max-width:100%;font-size:14px}
+.gk-thermal #printContent .ticket{box-sizing:border-box;max-width:58mm;width:100%;margin:8px auto}
+@media print{
+  .gk-thermal #printDialog,.gk-thermal .print-preview,.gk-thermal .ticket-stack-v094{width:54mm!important;max-width:54mm!important;margin:0!important;padding:0!important}
+  .gk-thermal .ticket-stack-v094 .ticket{width:54mm!important;max-width:54mm!important;padding:1mm!important;margin:0!important;min-height:0!important;page-break-after:auto!important;break-after:auto!important}
+  .gk-thermal .ticket-stack-v094 .ticket:first-child{border-bottom:1px dashed #000!important;margin-bottom:3mm!important;padding-bottom:3mm!important}
+  .gk-thermal .ticket-stack-v094 .ticket *{overflow-wrap:break-word;word-wrap:break-word}
+  .gk-thermal .ticket-kicker-v094,.gk-thermal .kitchen-item-v094{font-size:10pt!important}
+  .gk-thermal .service-type-v094,.gk-thermal .client-order-v094{font-size:14pt!important}
+}

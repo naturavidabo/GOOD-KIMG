@@ -1,0 +1,15 @@
+{
+  "name": "good-king-compat",
+  "private": true,
+  "version": "0.9.7",
+  "scripts": {
+    "build:compat": "node scripts/build-compat.cjs",
+    "test": "node tests/compat.cjs",
+    "test:browser": "node tests/browser-smoke.cjs"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "acorn": "8.16.0",
+    "playwright": "1.62.1"
+  }
+}

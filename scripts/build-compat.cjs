@@ -1,0 +1,6 @@
+const fs=require('node:fs');
+const esbuild=require('esbuild');
+const files=['compat.js','vendor/supabase-lite.js','app.js','v06.js','v07.js','v08.js','v09.js','v092.js','v093.js','v094.js'];
+const source="'use strict';\n"+files.map(p=>'\n;\n'+fs.readFileSync(p,'utf8')).join('');
+const out=esbuild.transformSync(source,{target:'chrome55',minifyWhitespace:true,minifySyntax:true,legalComments:'inline',charset:'utf8'});
+fs.writeFileSync('good-king.compat.js','/* Generated: npm run build:compat */\n'+out.code);

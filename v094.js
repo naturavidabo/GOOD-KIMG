@@ -1,6 +1,6 @@
 'use strict';
-/* Good King V0.9.6 · caja, tickets, sesión, costos y flujo receta→mercado */
-const V094_VERSION='0.9.6';
+/* Good King V0.9.7 · caja, tickets, sesión, costos y flujo receta→mercado */
+const V094_VERSION='0.9.7';
 let cashReceivedV094='';
 function saleTotalV094(){return cart.reduce((sum,item)=>sum+Number(item.price||0)*Number(item.qty||0),0)}
 function numericCashV094(){const n=Number(String(cashReceivedV094).replace(',','.'));return Number.isFinite(n)?n:0}
@@ -29,5 +29,6 @@ updateRecipePreview=function(items=recipeDraftItems,ingredients=[]){const previe
 
 renderModule=async function(key){const result=await originalRenderModuleV094(key);if(key==='products')addRecipeButtonsToProductsV094();if(key==='market'){$('goInventoryV094')?.addEventListener('click',()=>navigate('inventory'));$('goRecipesV094')?.addEventListener('click',()=>navigate('recipes'))}if(key==='inventory'){document.querySelectorAll('.buy-ingredient-v096').forEach(btn=>btn.onclick=async()=>{await openPurchaseDialog();if($('purchaseIngredient')){$('purchaseIngredient').value=btn.dataset.id;updatePurchasePreview()}})}return result};
 
-const css095=document.createElement('link');css095.rel='stylesheet';css095.href='v095.css?v=0.9.6';document.head.appendChild(css095);
-window.addEventListener('DOMContentLoaded',()=>setTimeout(()=>{document.title='Good King V0.9.6';const side=document.querySelector('.side-footer span');if(side)side.textContent='V0.9.6 · Costos de insumos, recetas y tickets 3×5';$('cartPanel')?.classList.add('cart-v095');const note=document.querySelector('#cartPanel .text-note input');if(note)note.placeholder='Observación adicional (opcional)';ensureCashReceivedPanelV094();addRecipeButtonsToProductsV094()},120));
+
+window.addEventListener('DOMContentLoaded',()=>setTimeout(()=>{document.title='Good King V0.9.7';const side=document.querySelector('.side-footer span');if(side)side.textContent='V0.9.7 · Compatibilidad y tickets 3×5 o 58 mm';$('cartPanel')?.classList.add('cart-v095');const note=document.querySelector('#cartPanel .text-note input');if(note)note.placeholder='Observación adicional (opcional)';ensureCashReceivedPanelV094();addRecipeButtonsToProductsV094()},120));
+
