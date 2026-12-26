@@ -1,0 +1,24 @@
+name: Good King SUNMI - compilación de prueba
+on:
+  push:
+    branches: [sunmi-chrome62]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Instalar herramientas de compatibilidad
+        run: npm install --no-save --package-lock=false --ignore-scripts @babel/core@7.26.10 @babel/preset-env@7.26.9 core-js-bundle@3.40.0 abortcontroller-polyfill@1.7.8 dialog-polyfill@0.5.6 acorn@8.14.0
+      - name: Compilar Chrome 62 sin tocar producción
+        run: node tools/build-sunmi.cjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: good-king-sunmi-preview
+          path: dist-sunmi/
+          if-no-files-found: error
