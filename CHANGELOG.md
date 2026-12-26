@@ -1,5 +1,9 @@
 # Changelog Good King
 
+## V0.9.10
+- Avisos de sincronización con motivo visible, reintento y distinción de cola normal.
+- Sin cambios en el esquema ni eliminación de datos.
+
 ## V0.9.9 — candidato
 - Búsqueda global, cobro exacto y selección de copias de ticket.
 - Costos de receta, lista de mercado transaccional y protección de sincronización.

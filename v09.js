@@ -87,6 +87,7 @@ function syncQueuePlanV099(queue,force,now){
   return selected.slice(0,250);
 }
 
+const SYNC_ADMIN_ENTITIES_V0910=new Set(['clients','clientPayments','productCatalog','recipesLocal','marketListsLocal','purchasesLocal','expensesLocal']);
 async function syncWorkerV09({ force = false } = {}) {
   const config = await getSupabaseConfig();
   if (!config.enabled || !navigator.onLine || !authContext || authContext.offline) return { synced:0, failed:0, pulled:0, blocked:0 };
@@ -109,7 +110,7 @@ async function syncWorkerV09({ force = false } = {}) {
         if(allQueue.some(q=>q.entity==='sales'&&String(pendingEntityIdV099(q))===String(saleId)&&q.status!=='synced'))continue;
       }
       if(item.entity==='sales'&&item.payload?.cashSessionId&&allQueue.some(q=>q.entity==='cashSessions'&&String(pendingEntityIdV099(q))===String(item.payload.cashSessionId)&&q.payload?.status==='open'&&q.status!=='synced'))continue;
-      if (authContext.role === 'helper' && ['clients','clientPayments','productCatalog','recipesLocal','marketListsLocal','purchasesLocal','expensesLocal'].includes(item.entity)) continue;
+      if (authContext.role === 'helper' && SYNC_ADMIN_ENTITIES_V0910.has(item.entity)) continue;
       try {
         await pushQueueItem(item, deviceId);
         item.status = 'synced';
@@ -148,7 +149,7 @@ async function syncWorkerV09({ force = false } = {}) {
       failed++;
     }
     await putRecord('appMeta', { id:'last-sync', synced, failed, pulled, blocked, checkedAt:nowIso(), userId:authContext.userId, businessId:authContext.businessId, appVersion:APP_VERSION });
-    return { synced, failed, pulled, blocked };
+    return { synced, failed, pulled, blocked, checked:true };
   } finally {
     syncInProgress = false;
     await refreshStatus();

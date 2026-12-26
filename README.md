@@ -1,8 +1,12 @@
-# Good King V0.9.9 — candidato de estabilización
+# Good King V0.9.10
 
 Versión de consolidación operativa previa a V1.0.0. Integra control remoto, sincronización resistente a fallos, protección de cambios locales pendientes, permisos reforzados y diagnóstico ampliado.
 
-## Candidato V0.9.9
+## Corrección V0.9.10
+- Indicador de sincronización sin falsas alertas y mensaje visible al abrir menú.
+- Ver `docs/CORRECCION_V0910.md` para pruebas y límites.
+
+## V0.9.9
 - Venta ágil y búsqueda global; efectivo y cambio precisos.
 - Copias de ticket seleccionables; costo por receta y lista de mercado protegidos.
 - Protección de sincronización y dependencias, panel remoto coherente.

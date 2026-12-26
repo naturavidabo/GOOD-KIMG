@@ -1,0 +1,5 @@
+# Good King 0.9.10 — presentación de alertas de sincronización
+
+Se elimina la heurística que mostraba un signo de admiración por cualquier elemento pendiente. Una operación nueva en cola es normal. Las alertas reales (conexión, errores o bloqueos, demora superior a diez minutos, sesión local o permisos) tienen explicación visible al principio del menú y reintento cuando corresponde. No se eliminan registros ni se amplían permisos. El diagnóstico distingue los estados por datos estructurados, no por el texto de una etiqueta. Se verifica la identidad antes de recuperar una sesión local. Un intento correcto actualiza el indicador y un fallo temporal aislado del sondeo de nube no causa una alerta por sí solo.
+
+Pruebas locales: `npm test`, `npm run test:sync-notice` (360/390px), `npm run test:browser` (tres perfiles), `npm run test:pwa`, `npm run test:next`, `npm run test:upgrade` (0.9.9→0.9.10). Usar Chromium instalable o CHROMIUM_BIN. Los casos de sincronización se simulan sin escribir en Supabase; la causa concreta de cada dispositivo y la impresión SUNMI siguen pendientes de confirmación física.

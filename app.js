@@ -1,7 +1,7 @@
 'use strict';
 
 const APP_ID = 'good-king';
-const APP_VERSION = '0.9.9';
+const APP_VERSION = '0.9.10';
 const PUBLIC_CONFIG = window.GOOD_KING_CONFIG || {};
 const PUBLIC_CONFIG_VERSION = String(PUBLIC_CONFIG.configVersion || 'unknown');
 const PUBLIC_CONFIG_BUILD = String(PUBLIC_CONFIG.build || 'unknown');
@@ -938,6 +938,7 @@ function notifyOtherTabs(type) {
 function showSideMenu() {
   $('sideMenu').classList.add('open');
   $('menuBackdrop').classList.add('show');
+  refreshStatus().catch(console.error);
 }
 
 function closeSideMenu() {
@@ -1340,7 +1341,7 @@ async function getCachedAuthContext() {
   return (await getRecord('settings','auth-context'))?.value || null;
 }
 
-async function loadRemoteUserContext(session, allowCache = true) {
+async function loadRemoteUserContext(session, allowCache = true, expectedIdentity = null) {
   if (!session?.user?.id) throw new Error('La sesión de usuario no es válida.');
   try {
     const client = createSupabaseClient();
@@ -1355,6 +1356,7 @@ async function loadRemoteUserContext(session, allowCache = true) {
     if (profileError) throw profileError;
     if (!business?.active || !profile?.active) throw new Error('El acceso está deshabilitado.');
     const context = {userId:session.user.id,email:session.user.email,businessId:business.id,businessName:business.name,businessSlug:business.slug,role:member.role,displayName:profile.display_name || session.user.email,timezone:business.timezone,currency:business.currency_code,verifiedAt:nowIso(),offline:false};
+    if(expectedIdentity&&(expectedIdentity.userId!==context.userId||expectedIdentity.businessId!==context.businessId))throw new Error("La sesión remota no coincide con la sesión local.");
     await cacheAuthContext(context);
     return context;
   } catch (error) {
