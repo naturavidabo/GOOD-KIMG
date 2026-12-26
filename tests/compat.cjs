@@ -4,7 +4,7 @@ const html=fs.readFileSync('index.html','utf8'), bundle=fs.readFileSync('good-ki
 const version=JSON.parse(fs.readFileSync('version.json')).version;
 // Chrome 55 predates optional chaining, nullish coalescing, object spread and async generators.
 acorn.parse(bundle,{ecmaVersion:2017});acorn.parse(sw,{ecmaVersion:2017});
-assert.equal(version,'0.9.7');
+assert.equal(version,'0.9.8');
 assert(html.includes('good-king.compat.js?v='+version));
 assert(sw.includes('good-king.compat.js?v='+version));
 assert(!html.includes('app.js?v='));
@@ -22,4 +22,14 @@ sandbox.window.GKPrinting.choose('thermal');assert.equal(sandbox.thermal,true);a
 sandbox.window.GKPrinting.choose('standard');assert.equal(sandbox.thermal,false);
 sandbox.window.GKPrinting.print();assert.equal(sandbox.warned,true);
 sandbox.window.print=()=>sandbox.printed=true;sandbox.window.GKPrinting.print();assert.equal(sandbox.printed,true);
+const sale={orderNumber:27,createdAt:'2026-12-26T12:00:00Z',orderType:'Para llevar',items:[{name:'Pollo',qty:2,price:18}],payment:'Efectivo',total:36,receivedAmount:50,changeAmount:14,note:'Sin sal'};
+const ticket=sandbox.window.GKPrinting.makeTicket(sale);
+assert(ticket.includes('COCINA | PEDIDO 27'));assert(ticket.includes('CLIENTE | PEDIDO 27'));
+assert(ticket.includes('TOTAL: Bs 36.00'));assert(ticket.includes('Cambio: Bs 14.00'));
+const intent=sandbox.window.GKPrinting.nativeUrl(ticket);
+assert(intent.startsWith('intent://print#Intent;scheme=goodking;package=bo.goodking.print;S.ticket='));
+assert.equal(decodeURIComponent(intent.split('S.ticket=')[1].split(';end')[0]),ticket);
+assert.throws(()=>sandbox.window.GKPrinting.nativeUrl(''));
+assert.throws(()=>sandbox.window.GKPrinting.nativeUrl('x'.repeat(7001)));
+assert(!bundle.includes('Hotfix de acceso, PWA y sincronización'));
 console.log('OK: ES2017, versiones, recursos públicos, formatos de ticket y fallbacks.');

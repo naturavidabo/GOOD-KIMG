@@ -24,8 +24,8 @@ renderProducts = function() {
     const soldOut = product.status === 'soldout';
     const low = product.status === 'low';
     return `<article class="product-card ${soldOut ? 'soldout' : ''} ${low ? 'low-stock' : ''}">
-      <div class="product-visual"><span class="product-badge">${escapeHTML(soldOut ? 'Agotado' : low ? 'Poco stock' : product.badge)}</span>${productVisualHTML(product)}</div>
-      <div class="product-body"><h3>${escapeHTML(product.name)}</h3><p>${escapeHTML(product.desc || '')}</p><div class="product-price"><strong>${money(product.price)}</strong><small>${soldOut ? 'No disponible temporalmente' : 'Precio unitario'}</small></div><div class="product-stepper"><button data-id="${escapeHTML(product.id)}" data-delta="-1" ${quantity===0?'disabled':''}>−</button><b>${quantity}</b><button data-id="${escapeHTML(product.id)}" data-delta="1" ${soldOut?'disabled':''}>＋</button></div></div>
+      <div class="product-visual"><span class="product-badge">${escapeHTML(soldOut ? 'Agotado' : low ? 'Poco stock' : '')}</span>${productVisualHTML(product)}</div>
+      <div class="product-body"><h3>${escapeHTML(product.name)}</h3><p>${escapeHTML(product.desc || '')}</p><div class="product-price"><strong>${money(product.price)}</strong></div><div class="product-stepper"><button data-id="${escapeHTML(product.id)}" data-delta="-1" aria-label="Restar ${escapeHTML(product.name)}" ${quantity===0?'disabled':''}>−</button><b>${quantity}</b><button data-id="${escapeHTML(product.id)}" data-delta="1" aria-label="Agregar ${escapeHTML(product.name)}" ${soldOut?'disabled':''}>＋</button></div></div>
     </article>`;
   }).join('') || '<div class="empty-state">No se encontraron productos.</div>';
   $('productGrid').querySelectorAll('.product-stepper button').forEach(button => button.onclick=()=>changeProductQuantity(button.dataset.id,Number(button.dataset.delta)));

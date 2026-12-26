@@ -1,5 +1,13 @@
 # Changelog Good King
 
+## V0.9.8 — candidato
+- Versionado consistente y actualizaciones PWA atómicas.
+- Interfaz compacta, catálogo sin renderizado completo al cambiar cantidad, menos avisos.
+- Protección local de caja cerrada y anulación duplicada; impresión separada de venta guardada.
+- Conector Android SUNMI opcional, pendiente de compilación y validación física.
+- Pruebas locales estáticas, navegador y PWA.
+
+
 ## V0.9.0
 - Panel de control remoto administrativo.
 - RPC Supabase `good_king_dashboard_v090`.

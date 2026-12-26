@@ -15,7 +15,9 @@
   if (window.NodeList && !NodeList.prototype.forEach) NodeList.prototype.forEach=Array.prototype.forEach;
   if (!window.CSS || !CSS.supports || !CSS.supports('display','grid') || !CSS.supports('width','min(1px, 2px)')) document.documentElement.classList.add('gk-legacy');
   // The WebView may not expose a valid Android platform print service.
-  var nativePrinter = /SUNMI/i.test(navigator.userAgent);
+  var nativePrinter = /SUNMI|V2[ _-]?PRO|T5921/i.test(navigator.userAgent);
+  var android = /Android/i.test(navigator.userAgent) || nativePrinter;
+  var currentTicket = '';
   var format;
   function readFormat() {
     try { var value=localStorage.getItem('gk-print-format'); if(value==='thermal'||value==='standard')return value; } catch(e){}
@@ -28,16 +30,61 @@
     if(field)field.value=format;
     try {localStorage.setItem('gk-print-format',format);}catch(e){}
   }
+  // Render from the saved sale, not HTML or form inputs. Only the ticket text is sent.
+  function clean(value) {
+    return String(value == null ? '' : value).replace(/[\x00-\x1f\x7f-\x9f]/g,' ').replace(/\s+/g,' ').trim();
+  }
+  function amount(value) {
+    var n=Number(value);
+    return 'Bs '+(Number.isFinite(n)?n:0).toFixed(2);
+  }
+  function makeTicket(sale) {
+    var number=clean(sale.orderNumber), lines=[], sep='--------------------------------';
+    var date=new Date(sale.createdAt);
+    var dateText=isNaN(date.getTime())?'':date.toLocaleString('es-BO');
+    function addHeader(copy){
+      lines.push('GOOD KING',copy+' | PEDIDO '+number,dateText,clean(sale.orderType),sep);
+      if(sale.status==='cancelled')lines.push('*** VENTA ANULADA ***');
+    }
+    addHeader('COCINA');
+    (sale.items||[]).forEach(function(item){lines.push(clean(item.qty)+' x '+clean(item.name));});
+    if(sale.note)lines.push('Indicaciones: '+clean(sale.note));
+    lines.push(sep,'','');
+    addHeader('CLIENTE');
+    (sale.items||[]).forEach(function(item){lines.push(clean(item.qty)+' x '+clean(item.name),amount(Number(item.qty)*Number(item.price)));});
+    lines.push(sep,'TOTAL: '+amount(sale.total),'Pago: '+clean(sale.payment));
+    if(sale.payment==='Efectivo')lines.push('Recibido: '+amount(sale.receivedAmount==null?sale.total:sale.receivedAmount),'Cambio: '+amount(sale.changeAmount));
+    lines.push('Gracias por su compra','','');
+    return lines.join('\n');
+  }
+  var testTicket='GOOD KING\nPrueba de impresora 58 mm\n--------------------------------\n01234567890123456789012345678901\nImpresion correcta si se lee todo.\n';
+  function nativeUrl(ticket) {
+    if(typeof ticket!=='string'||!ticket.trim()||ticket.length>7000)throw new Error('Ticket vacío o demasiado largo.');
+    return 'intent://print#Intent;scheme=goodking;package=bo.goodking.print;S.ticket='+encodeURIComponent(ticket)+';end';
+  }
+  function nativePrint(ticket) {
+    if(!android)return;
+    try { window.location.href=nativeUrl(ticket); }
+    catch(e) { alert(e.message || 'No se pudo abrir el conector SUNMI.'); }
+  }
   window.GKPrinting = {
     choose:choose,
+    makeTicket:makeTicket,
+    nativeUrl:nativeUrl,
+    setSale:function(sale){currentTicket=makeTicket(sale);},
+    nativePrint:function(){nativePrint(currentTicket);},
+    testNative:function(){nativePrint(testTicket);},
+    hasAndroid:android,
     print:function () {
-      if(typeof window.print!=='function'){alert('Este dispositivo no ofrece impresión web. Se necesita el conector autorizado de la impresora SUNMI.');return;}
-      // User initiates printing; never invoke automatically or retry a sale.
-      window.print();
+      if(typeof window.print!=='function'){alert('La impresión web no está disponible. Utiliza el conector SUNMI autorizado si está instalado.');return;}
+      try{window.print();}catch(e){alert('No se pudo abrir la impresión web. La venta registrada no cambia.');}
     }
   };
   document.addEventListener('DOMContentLoaded',function(){
     choose(readFormat());
+    var nativeButton=document.getElementById('printSunmiBtn'),testButton=document.getElementById('testSunmiBtn');
+    if(nativeButton){nativeButton.hidden=!android;nativeButton.addEventListener('click',window.GKPrinting.nativePrint);}
+    if(testButton){testButton.hidden=!android;testButton.addEventListener('click',window.GKPrinting.testNative);}
     var field=document.getElementById('ticketFormat');
     if(field)field.addEventListener('change',function(){choose(field.value);});
     // @page is not reliably scoped by selector; use a separate stylesheet only in thermal mode.

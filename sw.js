@@ -1,10 +1,73 @@
-/* Good King V0.9.7 — Service Worker con instalación atómica */
-const CACHE_NAME='good-king-v097-r3-shell',CACHE_PREFIX='good-king-',IMAGE_CACHE_NAME='good-king-v097-product-images';
+/* Good King 0.9.8: one complete version per active worker. */
+const VERSION='0.9.8';
+const BUILD='2026-12-26-v098-r1';
+const CACHE_PREFIX='good-king-';
+const CACHE_NAME=CACHE_PREFIX+'v098-r1-shell';
+const IMAGE_CACHE_NAME='good-king-v097-product-images';
+const IMAGE_LIMIT=36;
 const PRODUCT_IMAGE_HOSTS=new Set(['www.coca-cola.com','images.pexels.com','www.jugosbolivianos.com.bo']);
-const LOCAL_SHELL=['./','./index.html','./styles.css?v=0.9.7','./v094.css?v=0.9.7','./v095.css?v=0.9.7','./compat.css?v=0.9.7','./config.js?v=0.9.7','./good-king.compat.js?v=0.9.7','./manifest.webmanifest?v=0.9.7','./version.json','./assets/logo.jpg','./assets/icon-192.png','./assets/icon-512.png','./assets/icon-maskable-512.png','./assets/apple-touch-icon.png','./assets/favicon-64.png'];
-async function installAtomically(){await caches.delete(CACHE_NAME);const c=await caches.open(CACHE_NAME);try{for(const u of LOCAL_SHELL){const q=new Request(u,{cache:'reload'}),r=await fetch(q);if(!r||!r.ok)throw new Error(`Recurso obligatorio no disponible: ${u}`);await c.put(q,r.clone())}await c.put(new Request('./__shell_complete__'),new Response('0.9.7-R3'))}catch(e){await caches.delete(CACHE_NAME);throw e}}
-self.addEventListener('install',e=>e.waitUntil(installAtomically()));self.addEventListener('message',e=>{if(e.data&&e.data.type==='SKIP_WAITING')self.skipWaiting()});self.addEventListener('activate',e=>e.waitUntil((async()=>{const c=await caches.open(CACHE_NAME);if(!await c.match('./__shell_complete__'))throw new Error('App Shell V0.9.7 incompleto');const ks=await caches.keys();await Promise.all(ks.filter(k=>k.startsWith(CACHE_PREFIX)&&![CACHE_NAME,IMAGE_CACHE_NAME].includes(k)).map(k=>caches.delete(k)));await self.clients.claim()})()));
-async function networkFirst(q,f='./index.html'){const c=await caches.open(CACHE_NAME);try{const r=await fetch(q,{cache:'no-store'});if(r&&r.ok)await c.put(q,r.clone());return r}catch(e){return(await c.match(q,{ignoreSearch:true}))||(f?await c.match(f,{ignoreSearch:true}):null)||Response.error()}}
-async function cacheFirst(q){const c=await caches.open(CACHE_NAME),x=await c.match(q);if(x)return x;try{const r=await fetch(q);if(r&&r.ok)await c.put(q,r.clone());return r}catch(e){return Response.error()}}
-async function productImageCache(q){const c=await caches.open(IMAGE_CACHE_NAME),x=await c.match(q);const n=fetch(q).then(async r=>{if(r&&(r.ok||r.type==='opaque'))await c.put(q,r.clone());return r}).catch(()=>null);return x||await n||Response.error()}
-self.addEventListener('fetch',e=>{if(e.request.method!=='GET')return;const u=new URL(e.request.url);if(u.origin!==self.location.origin){if(e.request.destination==='image'&&PRODUCT_IMAGE_HOSTS.has(u.hostname))e.respondWith(productImageCache(e.request));return}if(e.request.mode==='navigate')return e.respondWith(networkFirst(e.request));if(/\/(version\.json|config\.js)$/.test(u.pathname))return e.respondWith(networkFirst(e.request,null));e.respondWith(cacheFirst(e.request))});
+const LOCAL_SHELL=['./index.html','./styles.css?v=0.9.8','./v094.css?v=0.9.8','./v095.css?v=0.9.8','./compat.css?v=0.9.8','./config.js?v=0.9.8','./good-king.compat.js?v=0.9.8','./manifest.webmanifest?v=0.9.8','./version.json','./assets/logo.jpg','./assets/icon-192.png','./assets/icon-512.png','./assets/icon-maskable-512.png','./assets/apple-touch-icon.png','./assets/favicon-64.png'];
+const absolute=p=>new URL(p,self.registration.scope).href;
+const SHELL_URLS=new Set(LOCAL_SHELL.map(absolute));
+const COMPLETE=absolute('./__shell_complete__');
+async function installAtomically(){
+  const c=await caches.open(CACHE_NAME);
+  try {
+    for(const p of LOCAL_SHELL){
+      const q=new Request(absolute(p),{cache:'reload'}),r=await fetch(q);
+      if(!r.ok)throw new Error('Recurso no disponible: '+p);
+      if(p==='./index.html'&&!(await r.clone().text()).includes('good-king.compat.js?v='+VERSION))throw new Error('HTML de otra versión');
+      if(p==='./version.json'&&(await r.clone().json()).build!==BUILD)throw new Error('Metadatos de otra compilación');
+      if(p.indexOf('./good-king.compat.js?')===0&&!(await r.clone().text()).includes('Good King build '+VERSION))throw new Error('Código de otra versión');
+      if(p.indexOf('./config.js?')===0&&!(await r.clone().text()).includes("configVersion: '"+VERSION+"'"))throw new Error('Configuración de otra versión');
+      await c.put(q,r);
+    }
+    await c.put(COMPLETE,new Response(BUILD));
+  }catch(e){await caches.delete(CACHE_NAME);throw e;}
+}
+async function trimImages(c){
+  const keys=await c.keys();
+  for(const q of keys.slice(0,Math.max(0,keys.length-IMAGE_LIMIT)))await c.delete(q);
+}
+self.addEventListener('install',e=>e.waitUntil(installAtomically()));
+self.addEventListener('message',e=>{if(e.data&&e.data.type==='SKIP_WAITING')self.skipWaiting();});
+self.addEventListener('activate',e=>e.waitUntil((async()=>{
+  const c=await caches.open(CACHE_NAME);
+  if(!await c.match(COMPLETE))throw new Error('Compilación incompleta');
+  // Do not clear IndexedDB, localStorage or caches unrelated to Good King.
+  const keys=await caches.keys();
+  await Promise.all(keys.filter(k=>k.startsWith(CACHE_PREFIX)&&k!==CACHE_NAME&&k!==IMAGE_CACHE_NAME).map(k=>caches.delete(k)));
+  await trimImages(await caches.open(IMAGE_CACHE_NAME)).catch(()=>{});
+  await self.clients.claim();
+})()));
+async function shellResponse(q){
+  const c=await caches.open(CACHE_NAME),r=await c.match(q);
+  return r||Response.error();
+}
+async function productImageCache(q){
+  const c=await caches.open(IMAGE_CACHE_NAME),cached=await c.match(q);
+  if(cached)return cached; // no background re-download on every tap
+  try{
+    const r=await fetch(q);
+    if(r.ok||r.type==='opaque'){
+      try{await c.put(q,r.clone());await trimImages(c);}catch(_){}
+    }
+    return r;
+  }catch(_){return Response.error();}
+}
+self.addEventListener('fetch',e=>{
+  if(e.request.method!=='GET')return;
+  const u=new URL(e.request.url);
+  if(u.origin!==self.location.origin){
+    if(e.request.destination==='image'&&PRODUCT_IMAGE_HOSTS.has(u.hostname))e.respondWith(productImageCache(e.request));
+    return;
+  }
+  if(!u.href.startsWith(self.registration.scope))return;
+  // Version checks always contact the server; offline must not appear up-to-date.
+  if(u.pathname===new URL(absolute('./version.json')).pathname){e.respondWith(fetch(e.request,{cache:'no-store'}));return;}
+  // Keep app HTML and its versioned JS/CSS together until the operator accepts an update.
+  if(e.request.mode==='navigate'&&(u.pathname===new URL(absolute('./')).pathname||u.pathname===new URL(absolute('./index.html')).pathname)){
+    e.respondWith(shellResponse(absolute('./index.html')));return;
+  }
+  if(SHELL_URLS.has(u.href))e.respondWith(shellResponse(e.request));
+});

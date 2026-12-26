@@ -1,7 +1,7 @@
 'use strict';
 
 const APP_ID = 'good-king';
-const APP_VERSION = '0.9.7';
+const APP_VERSION = '0.9.8';
 const PUBLIC_CONFIG = window.GOOD_KING_CONFIG || {};
 const PUBLIC_CONFIG_VERSION = String(PUBLIC_CONFIG.configVersion || 'unknown');
 const PUBLIC_CONFIG_BUILD = String(PUBLIC_CONFIG.build || 'unknown');
@@ -413,6 +413,7 @@ function renderProducts() {
 function changeProductQuantity(id, delta) {
   const product = products.find(item => item.id === id);
   if (!product) return;
+  if (isSaving) return;
   if (delta > 0 && product.status === 'soldout') return toast('Este producto está marcado como agotado.');
   const line = cart.find(item => item.id === id);
   if (line) {
@@ -421,9 +422,15 @@ function changeProductQuantity(id, delta) {
   } else if (delta > 0) {
     cart.push({ ...product, qty: 1 });
   }
-  renderProducts();
+  // Keep the catalog and its image nodes in place when changing a quantity.
+  const quantity = getCartQuantity(id);
+  $('productGrid').querySelectorAll('.product-stepper button').forEach(button => {
+    if (button.dataset.id !== id) return;
+    const stepper = button.parentElement;
+    stepper.querySelector('b').textContent = quantity;
+    button.disabled = Number(button.dataset.delta) < 0 ? quantity === 0 : product.status === 'soldout';
+  });
   renderCart();
-  if (delta > 0) toast(`${product.name} agregado`);
 }
 
 function changeCartQuantity(id, delta) {
@@ -1282,19 +1289,20 @@ async function checkForAppUpdate({interactive=true,apply=false} = {}) {
 }
 
 async function forceAppRefresh() {
-  if (!confirm('Se reparará la actualización sin borrar ventas, caja, clientes ni IndexedDB. ¿Continuar?')) return;
+  if (isSaving || cart.length) return toast('Termina el pedido antes de reparar la actualización.');
+  if (!navigator.onLine) return toast('Conéctate a internet antes de reparar la actualización.');
+  if (!confirm('Se comprobará la publicación sin borrar ventas, caja, clientes ni caché local. ¿Continuar?')) return;
   try {
     if (db) await createAutoBackup('antes de reparar actualización').catch(()=>{});
-    const registrations = 'serviceWorker' in navigator ? await navigator.serviceWorker.getRegistrations() : [];
-    await Promise.all(registrations.map(registration=>registration.unregister()));
-    const keys = await caches.keys();
-    await Promise.all(keys.filter(key=>key.startsWith('good-king-')).map(key=>caches.delete(key)));
-    const next = new URL('./index.html',location.href);
-    next.searchParams.set('actualizar',Date.now());
-    location.replace(next.href);
-  } catch (error) {
+    if (isSaving || cart.length) return toast('Termina el pedido antes de actualizar.');
+    if (!('serviceWorker' in navigator)) {
+      const next=new URL('./index.html',location.href);next.searchParams.set('actualizar',Date.now());location.replace(next.href);return;
+    }
+    await registerServiceWorker();
+    await checkForAppUpdate({interactive:true,apply:true});
+  } catch(error) {
     await logAppError('force-update-repair',error);
-    toast(`No se pudo reparar la actualización: ${error.message || error}`,6200);
+    toast('No se pudo comprobar la actualización. Tus datos locales se conservan.',5200);
   }
 }
 
@@ -1772,7 +1780,7 @@ async function syncPendingRecords() {
 }
 
 async function getPwaDiagnostics() {
-  const registrations = 'serviceWorker' in navigator ? await navigator.serviceWorker.getRegistrations() : [];
+  const registrations = await getGoodKingServiceWorkersV091();
   const cachesList = 'caches' in window ? await caches.keys() : [];
   return {
     secureContext:window.isSecureContext,
@@ -1812,21 +1820,7 @@ async function requestAppInstall() {
   if ($('installDialog').open) $('installDialog').close();
 }
 
-async function repairPwaInstallation() {
-  if (!confirm('Se reiniciará únicamente la instalación y la caché de la app. Las ventas y la base IndexedDB NO se borrarán. ¿Continuar?')) return;
-  try {
-    const registrations = 'serviceWorker' in navigator ? await navigator.serviceWorker.getRegistrations() : [];
-    await Promise.all(registrations.map(item => item.unregister()));
-    const keys = 'caches' in window ? await caches.keys() : [];
-    await Promise.all(keys.filter(key=>key.startsWith('good-king-')).map(key=>caches.delete(key)));
-    await writeAudit('pwa_repaired','appMeta','pwa',{registrations:registrations.length,caches:keys.length});
-    toast('Instalación reparada. Recargando sin borrar datos…', 3500);
-    setTimeout(()=>location.reload(),900);
-  } catch (error) {
-    await logAppError('pwa-repair', error);
-    toast(`No se pudo reparar: ${error.message}`, 5200);
-  }
-}
+async function repairPwaInstallation() { return forceAppRefresh(); }
 
 function revealUpdateReady(registration) {
   swRegistration = registration;
@@ -1835,7 +1829,18 @@ function revealUpdateReady(registration) {
 }
 
 async function applyAppUpdate() {
-  if (!swRegistration?.waiting) return toast('No hay una actualización pendiente.');
+  if (isSaving || cart.length) return toast('Termina el pedido antes de actualizar.');
+  if (!navigator.onLine) return toast('Conéctate a internet antes de actualizar.');
+  if (!swRegistration && !('serviceWorker' in navigator)) {
+    const next=new URL('./index.html',location.href);next.searchParams.set('actualizar',Date.now());location.replace(next.href);return;
+  }
+  if (!swRegistration?.waiting) {
+    // A published version may be visible before its worker finishes installing.
+    try { await swRegistration?.update(); } catch (error) { return toast('No se pudo descargar la actualización. Intenta más tarde.'); }
+    if (!swRegistration?.waiting) return toast('La actualización aún se está preparando. Intenta de nuevo.', 4200);
+  }
+  if (db) await createAutoBackup('antes de actualizar').catch(()=>{});
+  if (isSaving || cart.length) return toast('Termina el pedido antes de actualizar.');
   reloadAfterUpdate = true;
   swRegistration.waiting.postMessage({type:'SKIP_WAITING'});
 }
@@ -1896,7 +1901,7 @@ async function renderModule(key) {
   } else {
     body = `<div class="module-grid"><div class="module-card"><h3>Estructura preparada</h3><p>${escapeHTML(module[3])}</p><strong>No se habilitarán botones ficticios.</strong></div><div class="module-card"><h3>Persistencia local</h3><p>El módulo utilizará IndexedDB y movimientos auditables.</p><strong>Base local y remota estabilizada en V0.5</strong></div><div class="module-card"><h3>Sincronización autenticada</h3><p>Los cambios se guardan primero localmente y después se envían a Supabase.</p><strong>Sin depender de internet para operar</strong></div></div>`;
   }
-  $('moduleContent').innerHTML = `<div class="module-hero"><p class="eyebrow" style="color:#ffd54d">Good King V0.9.1</p><h1>${escapeHTML(module[2])}</h1><p>${escapeHTML(module[3])}</p></div>${body}`;
+  $('moduleContent').innerHTML = `<div class="module-hero"><p class="eyebrow" style="color:#ffd54d">Good King V${APP_VERSION}</p><h1>${escapeHTML(module[2])}</h1><p>${escapeHTML(module[3])}</p></div>${body}`;
 
   $('moduleContent').querySelectorAll('.reprint-sale').forEach(button => button.onclick = async () => {
     const sale = await getRecord('sales', button.dataset.id);
@@ -1933,20 +1938,21 @@ async function registerServiceWorker() {
     return;
   }
   try {
-    swRegistration = await navigator.serviceWorker.register('./sw.js?v=0.9.7', { scope:'./', updateViaCache:'none' });
+    swRegistration = await navigator.serviceWorker.register('./sw.js?v=0.9.8', { scope:'./', updateViaCache:'none' });
     if (swRegistration.waiting) revealUpdateReady(swRegistration);
     swRegistration.addEventListener('updatefound', () => {
       const worker = swRegistration.installing;
       worker?.addEventListener('statechange', () => {
         if (worker.state === 'installed' && navigator.serviceWorker.controller) {
           revealUpdateReady(swRegistration);
-          toast('Nueva versión preparada. Presiona Actualizar cuando termines el pedido.', 6200);
+
         }
       });
     });
-    navigator.serviceWorker.addEventListener('controllerchange', () => {
-      if (reloadAfterUpdate) location.reload();
-    });
+    if (!window.gkUpdateListener) {
+      window.gkUpdateListener=true;
+      navigator.serviceWorker.addEventListener('controllerchange', () => { if (reloadAfterUpdate) location.reload(); });
+    }
     setTimeout(() => checkForAppUpdate({interactive:false}), 2200);
   } catch (error) {
     console.warn('Service Worker no disponible', error);
@@ -1968,7 +1974,7 @@ function setupBroadcastChannel() {
       const activeBottom = document.querySelector('.bottom-nav button.active')?.dataset.module;
       if (activeBottom && activeBottom !== 'sales' && activeBottom !== 'more') await renderModule(activeBottom);
     }
-    toast('Información actualizada desde otra pestaña.');
+
   };
 }
 
@@ -2066,7 +2072,7 @@ async function init() {
   await bootstrapAuthentication();
   const initialModule = location.hash.replace('#','');
   if (initialModule && initialModule !== 'sales') setTimeout(()=>navigate(initialModule),200);
-  setTimeout(() => createAutoBackup('migración e inicio de V0.9.1').catch(console.error), 1800);
+  setTimeout(() => createAutoBackup('inicio de V'+APP_VERSION).catch(console.error), 1800);
   setTimeout(() => syncPendingRecords().catch(console.error), 3200);
 }
 
@@ -2074,7 +2080,8 @@ async function init() {
 /* V0.9.1 HOTFIX: acceso resiliente y reparación PWA acotada a Good King. */
 function getGoodKingServiceWorkersV091(){
   if(!('serviceWorker' in navigator)) return Promise.resolve([]);
-  return navigator.serviceWorker.getRegistration('./').then(r=>r?[r]:[]);
+  const scope = new URL('./',location.href).href;
+  return navigator.serviceWorker.getRegistration(scope).then(r=>r && r.scope===scope?[r]:[]);
 }
 friendlyConnectionError = function(error){
   const text=String(error?.message||error||'').toLowerCase(), status=Number(error?.status||0);
@@ -2117,10 +2124,6 @@ runConnectionDiagnostic = async function({showToast=true}={}){
     const report={ok:true,checkedAt:nowIso(),url,projectRef:runtimeSupabaseConfig.projectRef,health,steps,client:'local-v091'};
     await putRecord('appMeta',{id:'last-supabase-health',...report}); return report;
   }catch(error){steps.push(`Problema: ${friendlyConnectionError(error)}`);show('error');if(showToast)toast('El diagnóstico encontró un problema. Revisa el detalle en pantalla.',4200);throw error;}
-};
-forceAppRefresh = async function(){
-  if(!confirm('Se reparará la actualización sin borrar ventas, caja, clientes ni IndexedDB. ¿Continuar?')) return;
-  try{if(db) await createAutoBackup('antes de reparar actualización').catch(()=>{}); const rs=await getGoodKingServiceWorkersV091(); await Promise.all(rs.map(r=>r.unregister())); const ks=await caches.keys(); await Promise.all(ks.filter(k=>k.startsWith('good-king-')).map(k=>caches.delete(k))); const next=new URL('./index.html',location.href);next.searchParams.set('actualizar',Date.now());location.replace(next.href);}catch(error){await logAppError('force-update-repair',error);toast(`No se pudo reparar la actualización: ${error.message||error}`,6200);}
 };
 
 window.addEventListener('error', event => logAppError('window-error', event.error || event.message, {filename:event.filename,line:event.lineno}).catch(()=>{}));

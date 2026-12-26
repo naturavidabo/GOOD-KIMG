@@ -1,4 +1,3 @@
-GOOD KING V0.9.0
+GOOD KING V0.9.8 — candidato de estabilización.
 
-Versión de consolidación operativa, control remoto y sincronización reforzada.
-Ver README.md para instrucciones completas de actualización y Supabase.
+Consultar README.md y docs/ESTABILIZACION_V098.md. No ejecutar migraciones antiguas ni borrar datos del sitio.

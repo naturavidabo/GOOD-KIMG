@@ -350,8 +350,10 @@ saveSaleAtomically = async function(saleDraft) {
     const date = localDateKey();
     const counterId = `order-counter-${date}`;
     const inventoryData = await calculateInventoryConsumptionV08(saleDraft.items || []);
-    const stores = ['settings', 'sales', 'movements', 'syncQueue', 'auditLogs', 'inventoryIngredients', 'inventoryMovementsLocal'];
+    const stores = ['settings', 'sales', 'movements', 'syncQueue', 'auditLogs', 'inventoryIngredients', 'inventoryMovementsLocal', 'cashSessions'];
     const transaction = db.transaction(stores, 'readwrite');
+    const cash = currentCash && await requestPromise(transaction.objectStore('cashSessions').get(currentCash.id));
+    if (!cash || cash.status!=='open') { transaction.abort(); throw new Error('La caja ya no está abierta. Actualiza la caja.'); }
     const settingsStore = transaction.objectStore('settings');
     const existingCounter = await requestPromise(settingsStore.get(counterId));
     let currentNumber = Number(existingCounter?.value || 0);
@@ -363,9 +365,12 @@ saveSaleAtomically = async function(saleDraft) {
     const saleId = uid();
     const consumptionRecords = [];
     for (const entry of inventoryData.consumption) {
-      const before = Number(entry.ingredient.theoreticalQuantity || 0);
+      // Read fresh stock inside the same write transaction, including legacy browsers without Web Locks.
+      const ingredient = await requestPromise(transaction.objectStore('inventoryIngredients').get(entry.ingredient.id));
+      if (!ingredient) { transaction.abort(); throw new Error('Un insumo de la receta ya no está disponible.'); }
+      const before = Number(ingredient.theoreticalQuantity || 0);
       const after = before - entry.quantity;
-      const updatedIngredient = { ...entry.ingredient, theoreticalQuantity: after, updatedAt: nowIso(), appVersion: APP_VERSION };
+      const updatedIngredient = { ...ingredient, theoreticalQuantity: after, updatedAt: nowIso(), appVersion: APP_VERSION };
       const movement = {
         id: uid(), ingredientId: entry.ingredient.id, inventoryItemId: entry.ingredient.inventoryItemId,
         type: 'sale', quantity: -entry.quantity, absoluteQuantity: entry.quantity,
@@ -380,7 +385,7 @@ saveSaleAtomically = async function(saleDraft) {
     }
     const sale = {
       ...saleDraft, id: saleId, date, orderNumber, createdAt: nowIso(), updatedAt: nowIso(),
-      status: 'confirmed', cashSessionId: currentCash.id, appVersion: APP_VERSION,
+      status: 'confirmed', cashSessionId: cash.id, appVersion: APP_VERSION,
       estimatedCost: inventoryData.estimatedCost, inventoryConsumption: consumptionRecords
     };
     settingsStore.put({ id: counterId, value: orderNumber, updatedAt: nowIso() });
@@ -401,9 +406,11 @@ annulSale = async function(id) {
   if (!confirm(`¿Anular el pedido ${String(sale.orderNumber).padStart(3, '0')} por ${money(sale.total)}?\nLa operación quedará registrada.`)) return;
   try {
     await withAppLock('sale', async () => {
-      const consumption = Array.isArray(sale.inventoryConsumption) ? sale.inventoryConsumption : [];
       const stores = ['sales', 'movements', 'syncQueue', 'auditLogs', 'inventoryIngredients', 'inventoryMovementsLocal'];
       const transaction = db.transaction(stores, 'readwrite');
+      const sale = await requestPromise(transaction.objectStore('sales').get(id));
+      if (!sale || sale.status==='cancelled') { transaction.abort(); throw new Error('La venta ya está anulada. No se duplicará la reversión.'); }
+      const consumption = Array.isArray(sale.inventoryConsumption) ? sale.inventoryConsumption : [];
       const updated = { ...sale, status: 'cancelled', cancelledAt: nowIso(), cancellationReason: reason.trim(), updatedAt: nowIso() };
       transaction.objectStore('sales').put(updated);
       transaction.objectStore('movements').put({ id: uid(), date: sale.date, createdAt: nowIso(), type: 'sale_reversal', method: sale.payment, amount: -Number(sale.total), saleId: sale.id, cashSessionId: sale.cashSessionId, status: 'active', reason: reason.trim() });

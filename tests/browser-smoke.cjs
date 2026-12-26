@@ -9,13 +9,45 @@ const {chromium}=require('playwright'),fs=require('node:fs'),http=require('node:
    if(profile.legacy)await ctx.addInitScript(()=>{Object.fromEntries=undefined;String.prototype.padStart=undefined;Promise.prototype.finally=undefined;crypto.randomUUID=undefined;window.AbortController=undefined;CSS.supports=()=>false;});
    const page=await ctx.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.stack||e.message));
    await page.goto(origin);await page.waitForTimeout(1500);
-   assert(await page.locator('#authGate').isVisible());assert.equal(await page.title(),'Good King V0.9.7');
+   assert(await page.locator('#authGate').isVisible());assert.equal(await page.title(),'Good King V0.9.8');
+   await page.evaluate(()=>storageReadyV097);
+   // Isolated localhost DB; all external requests blocked; no production credentials.
+   const ui=await page.evaluate(()=>{
+     hideAuthGate();renderSideLinks();renderProducts();showSideMenu();
+     const menu=document.getElementById('sideMenu');
+     const box=menu.getBoundingClientRect(),header=menu.querySelector('.side-header').getBoundingClientRect();
+     closeSideMenu();
+     const first=document.querySelector('.product-stepper button[data-delta="1"]');
+     if(!first)throw new Error('No se cargó catálogo de prueba');
+     const card=first.closest('.product-card');first.click();first.click();
+     const result={version:document.querySelector('.side-footer span').textContent,menuWidth:box.width,header:header.height,quantity:cart[0].qty,same:document.contains(card),toast:document.getElementById('toast').classList.contains('show')};
+     cart=[];renderProducts();renderCart();
+     return result;
+   });
+   assert.equal(ui.version,'V0.9.8');assert(ui.menuWidth<=365 && ui.menuWidth>100);
+   assert.equal(ui.quantity,2);assert(ui.same);assert(!ui.toast);
+   const ledger=await page.evaluate(async()=>{
+     const session={id:uid(),date:localDateKey(),status:'open',openingAmount:80,openedAt:nowIso()};
+     await putRecord('cashSessions',session);currentCash=session;
+     const draft={items:[{id:'test-only',name:'Producto de prueba',qty:2,price:10}],orderType:'Para llevar',payment:'QR',note:'',total:20};
+     const sale=await saveSaleAtomically(draft);
+     const before=(await getAllRecords('sales')).length;
+     window.prompt=()=> 'Prueba de reversión';window.confirm=()=>true;
+     await Promise.all([annulSale(sale.id),annulSale(sale.id)]);
+     const reversals=(await getAllRecords('movements')).filter(m=>m.saleId===sale.id&&m.type==='sale_reversal');
+     const saved=await getRecord('sales',sale.id);
+     await putRecord('cashSessions',{...session,status:'closed'});
+     let rejected=false;try{await saveSaleAtomically(draft);}catch(e){rejected=true;}
+     return {before,after:(await getAllRecords('sales')).length,reversals:reversals.length,status:saved.status,rejected};
+   });
+   assert.deepEqual(ledger,{before:1,after:1,reversals:1,status:'cancelled',rejected:true});
+   await page.evaluate(()=>{document.getElementById('authGate').classList.remove('hidden');});
    const x=await page.evaluate(()=>({id:uid(),active:typeof GKPrinting==='object',legacy:document.documentElement.classList.contains('gk-legacy')}));
    assert.match(x.id,/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i);assert(x.active);if(profile.legacy)assert(x.legacy);
    await page.evaluate(()=>{showPrint({orderNumber:1,createdAt:new Date().toISOString(),items:[{name:'Producto de prueba',qty:2,price:10}],total:20,orderType:'Para llevar',payment:'Efectivo',receivedAmount:30,changeAmount:10,note:'Sin sal'});});
    await page.locator('#ticketFormat').selectOption('thermal');assert(await page.locator('html').evaluate(el=>el.classList.contains('gk-thermal')));
    await page.emulateMedia({media:'print'});const w=await page.locator('.ticket').first().evaluate(el=>el.getBoundingClientRect().width);assert(w<220&&w>180,'58mm layout width '+w);
    await page.emulateMedia({media:'screen'});await page.locator('#ticketFormat').selectOption('standard');assert(!(await page.locator('html').evaluate(el=>el.classList.contains('gk-thermal'))));
-   assert.deepEqual(errors,[]);console.log('OK '+profile.name+' auth gate, UUID, two tickets, thermal width '+w.toFixed(1));await ctx.close();
+   assert.deepEqual(errors,[]);console.log('OK '+profile.name+' auth, menu, version, cart, single reversal, closed cash, UUID, thermal width '+w.toFixed(1));await ctx.close();
  }}finally{await browser.close();server.close();}
 })().catch(e=>{console.error(e);process.exit(1)});

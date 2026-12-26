@@ -1,8 +1,21 @@
-# Good King V0.9.0
+# Good King V0.9.8 — candidato de estabilización
 
 Versión de consolidación operativa previa a V1.0.0. Integra control remoto, sincronización resistente a fallos, protección de cambios locales pendientes, permisos reforzados y diagnóstico ampliado.
 
-## Actualización desde V0.8.0
+## Candidato V0.9.8
+- Corrección de etiquetas antiguas que sobrescribían la versión mostrada.
+- PWA con validación de compilación antes de activar, operación sin conexión y actualización que conserva la base local; no limpiar datos del navegador.
+- Menú y catálogo compactos, menos avisos, selección sin reconstruir las fotos.
+- Venta y reversión local protegidas contra fallos de impresión/caja cerrada/anulación repetida.
+- Impresión 58 mm web y código fuente del conector opcional Android para SUNMI; el conector necesita compilación, instalación autorizada y prueba física.
+- Sin nuevas migraciones SQL ni cambios en los datos de producción.
+
+Pruebas: `npm install`, `npm run build:compat`, `npm test`, `npm run test:browser`, `npm run test:pwa`.
+Para las pruebas de navegador instalar Chromium de Playwright o configurar CHROMIUM_BIN.
+Consultar `docs/ESTABILIZACION_V098.md` y `android-printer/README.md`.
+
+## Actualización histórica desde V0.8.0 (no repetir para V0.9.8)
+
 
 1. Desde Good King descarga un respaldo manual.
 2. Ejecuta `supabase/08_good_king_v090_migration.sql` en Supabase.

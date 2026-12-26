@@ -21,3 +21,53 @@
   .gk-thermal .ticket-kicker-v094,.gk-thermal .kitchen-item-v094{font-size:10pt!important}
   .gk-thermal .service-type-v094,.gk-thermal .client-order-v094{font-size:14pt!important}
 }
+
+/* 0.9.8 – compact POS layout, including Chromium without min()/grid support. */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+.side-menu{width:88vw;max-width:365px}
+.side-header{flex:0 0 auto}
+.side-links{min-height:0;flex:1 1 auto;overflow:auto;-webkit-overflow-scrolling:touch}
+.side-footer{flex:0 0 auto}
+.product-badge:empty{display:none}
+.product-grid .product-photo[hidden],.product-grid .image-fallback-v093[hidden]{display:none!important}
+.gk-legacy .food-emoji{font-size:17px;font-weight:700;text-align:center;color:#652b18}
+.gk-legacy .side-links button i{display:none}
+.toast{max-width:calc(100vw - 24px);width:max-content;line-height:1.3;font-size:13px;box-sizing:border-box;pointer-events:none}
+@media(max-width:760px){
+  #app .topbar{height:58px!important;min-height:58px!important;padding:6px 10px!important;gap:8px}
+  .brand img{width:36px!important;height:36px!important}
+  .brand-copy strong{font-size:17px!important}
+  .cash-pill{padding:8px 10px!important;font-size:12px!important}
+  #mainPage.page{padding:8px 9px 10px!important}
+  .hero-row{gap:6px;margin-bottom:8px;align-items:center}
+  .hero-row h1{font-size:20px;line-height:1.15;margin:0}
+  .hero-row .secondary-action{font-size:11px;padding:7px 8px}
+  .catalog-toolbar{gap:7px;margin-bottom:8px}
+  .product-grid{gap:8px}
+  .product-grid .product-card{min-height:0!important;height:auto!important;border-radius:12px;box-shadow:0 2px 8px rgba(68,34,16,.08)}
+  .product-grid .product-visual{height:100px!important;min-height:100px!important;aspect-ratio:auto!important}
+  .product-grid .product-body{padding:8px!important;gap:4px!important}
+  .product-grid .product-body h3{font-size:14px!important;line-height:1.25;margin:0;min-height:2.5em}
+  .product-grid .product-body p{display:none}
+  .product-grid .product-price strong{font-size:17px!important}
+  .product-grid .product-stepper button{height:38px;min-width:34px}
+  .product-grid .product-stepper{min-height:38px}
+  .product-grid .product-photo{padding:3px;object-fit:contain}
+  .side-header{padding:12px;display:flex;align-items:center;gap:9px}
+  .side-header img{width:38px!important;height:38px!important}
+  .side-header>div{min-width:0;flex:1 1 auto}
+  .side-header strong{font-size:17px!important}
+  .side-header span{font-size:11px!important}
+  .side-links{padding:5px 8px}
+  .side-links button{padding:8px 10px;min-height:39px;font-size:13px;gap:8px}
+  .side-links button i{width:22px;min-width:22px;font-size:16px}
+  .side-footer{padding:8px}
+  #app .bottom-nav{height:53px!important}
+  #app #floatingCart{min-height:48px!important;padding:5px 8px!important}
+  #floatingCart .cart-symbol{width:31px!important;height:31px!important;flex-basis:31px!important}
+  #floatingCart i{padding:7px 9px!important}
+  .toast{bottom:62px!important;padding:7px 10px;font-size:12px;max-width:90vw}
+}
+@media(max-width:360px){.hero-row h1{font-size:18px}.product-grid .product-visual{height:85px!important;min-height:85px!important}}
+@media(prefers-reduced-motion:reduce){.side-menu,.product-card,.toast,.cart-panel{transition:none!important}}
+.gk-legacy .side-menu,.gk-legacy .product-card,.gk-legacy .toast,.gk-legacy .cart-panel{transition:none!important}
