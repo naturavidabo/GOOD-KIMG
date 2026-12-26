@@ -17,6 +17,34 @@
   <link rel="stylesheet" href="v094.css?v=0.9.7" />
   <link rel="stylesheet" href="v095.css?v=0.9.7" />
   <link rel="stylesheet" href="compat.css?v=0.9.7" />
+<style id="gkCompactUI">
+/* Ajustes de interfaz para el POS, sin cambios en el flujo de ventas. */
+.gk-support{flex:0 0 auto;margin:0 10px 6px;border:1px solid #eadfd3;border-radius:10px;padding:7px 9px;background:#fff}
+.gk-support summary{font-size:13px;font-weight:700;cursor:pointer;color:#373039}
+#gkSupport .status-strip{display:flex!important;flex-wrap:wrap!important;justify-content:flex-start!important;align-items:center;height:auto!important;min-height:0!important;padding:7px 0!important;background:none;color:#373039;font-size:12px!important;overflow:visible!important}
+#gkSupport .status-strip span{display:block!important;margin:0!important;width:100%;white-space:normal!important;color:inherit}
+#gkSupport .status-strip button:not([hidden]){display:inline-block!important;margin:3px 5px 0 0!important}
+#gkSupport .status-strip [hidden]{display:none!important}
+#menuBtn.gk-sync-alert:after{content:'!';display:inline-block;color:#211f26;background:#ffd21c;font-size:12px;font-weight:900;border-radius:50%;width:15px;height:15px;line-height:15px;vertical-align:top}
+@media(max-width:760px){
+#cartPanel.cart-panel{top:0!important;bottom:0!important;left:0!important;right:0!important;width:100%!important;height:auto!important;max-height:none!important;overflow-y:auto!important;overflow-x:hidden!important;-webkit-overflow-scrolling:touch;padding:8px 12px 12px!important;box-sizing:border-box;display:flex}
+#cartPanel .cart-items{flex:0 0 auto!important;min-height:0!important;max-height:28vh!important;overflow:auto!important;padding:2px 0!important}
+#cartPanel .cart-line{min-height:0!important;padding:6px 0!important}
+#cartPanel .cart-head{flex:0 0 auto!important;min-height:0!important;padding:3px 0 5px!important}
+#cartPanel .order-form{flex:0 0 auto!important;min-height:0!important;overflow:visible!important;padding:0!important}
+#cartPanel .cart-footer{flex:0 0 auto!important;margin-top:6px!important;padding-top:6px!important}
+#cartPanel .cart-grabber{display:none!important}
+#cartPanel .field-group{padding:4px 0!important}
+#cartPanel .quick-notes button{min-height:28px;padding:4px 8px!important}
+#cartPanel .cash-entry-head{display:flex!important;align-items:center;justify-content:space-between}
+}
+@supports not (aspect-ratio: 1 / 1){
+.product-grid .product-visual{height:145px!important;min-height:145px!important;display:flex!important;align-items:center;justify-content:center}
+.product-grid .product-photo{width:100%!important;height:100%!important;object-fit:contain!important}
+.product-grid img.product-photo[hidden]{display:none!important}
+@media(max-width:400px){.product-grid .product-visual{height:112px!important;min-height:112px!important}}
+}
+</style>
 </head>
 <body>
   <section id="authGate" class="auth-gate" aria-live="polite">
@@ -48,12 +76,12 @@
   </section>
   <div id="app" class="app-shell">
     <header class="topbar"><button id="menuBtn" class="top-icon" aria-label="Abrir menú">☰</button><div class="brand"><img src="assets/logo.jpg" alt="Good King" /><div class="brand-copy"><strong>Good King</strong><span id="cashStatus"><i></i> Caja cerrada</span></div></div><button id="openCashBtn" class="cash-pill">Abrir caja</button></header>
-    <div class="status-strip"><span id="syncStatus">● Iniciando almacenamiento…</span><span id="storageStatus">Protección: verificando</span><span id="clockText"></span><span id="userStatus" class="user-status">Usuario local</span><button id="installAppBtn" class="status-action" hidden>Instalar app</button><button id="updateAppBtn" class="status-action update" hidden>Actualizar</button></div>
+    
     <main class="page" id="mainPage"><section id="salesView" class="view active"><div class="hero-row"><div><p class="eyebrow">Punto de venta</p><h1>¿Qué vamos a preparar?</h1></div><button id="todayBtn" class="secondary-action">Resumen de hoy</button></div><div class="catalog-toolbar"><div id="categoryTabs" class="category-tabs"></div><label class="search-box"><span>⌕</span><input id="searchInput" type="search" placeholder="Buscar producto" autocomplete="off" /></label></div><div id="productGrid" class="product-grid"></div></section><section id="moduleView" class="view module-view"><button id="backToSales" class="back-link">← Volver a venta</button><div id="moduleContent"></div></section></main>
     <button id="floatingCart" class="floating-cart" aria-label="Ver pedido"><span class="cart-symbol">🛒</span><span><b id="floatingCount">0 productos</b><small id="floatingTotal">Bs 0,00</small></span><i>Ver pedido</i></button>
     <aside id="cartPanel" class="cart-panel" aria-hidden="true"><div class="cart-grabber"></div><div class="cart-head"><div><span>Pedido actual</span><strong id="orderNumber">N.º 001</strong></div><button id="closeCartBtn" class="round-close" aria-label="Cerrar pedido">×</button></div><div id="cartItems" class="cart-items"></div><div class="order-form"><div class="field-group"><span class="field-title">El pedido es</span><div class="segmented" id="orderTypeGroup"><button class="active" data-value="Para la mesa">Para la mesa</button><button data-value="Para llevar">Para llevar</button></div></div><div class="field-group"><span class="field-title">Indicaciones rápidas</span><div id="quickNotes" class="quick-notes"></div><label class="text-note">Otra observación<input id="customNote" maxlength="180" placeholder="Escribir indicación adicional" /></label></div><div class="field-group"><span class="field-title">Forma de pago</span><div class="segmented" id="paymentGroup"><button class="active" data-value="Efectivo">Efectivo</button><button data-value="QR">QR</button></div></div></div><div class="cart-footer"><div class="total-row"><span>Total</span><strong id="cartTotal">Bs 0,00</strong></div><button id="confirmSaleBtn" class="primary-action">Confirmar pedido</button></div></aside><div id="cartBackdrop" class="backdrop"></div>
     <nav class="bottom-nav"><button class="active" data-module="sales"><span>⌂</span>Venta</button><button data-module="orders"><span>▤</span>Pedidos</button><button data-module="market"><span>✓</span>Mercado</button><button data-module="cash"><span>▣</span>Caja</button><button data-module="more"><span>•••</span>Más</button></nav>
-    <aside id="sideMenu" class="side-menu"><div class="side-header"><img src="assets/logo.jpg" alt="Good King" /><div><strong>Good King</strong><span id="sideUserText">Panel administrativo</span></div><button id="closeMenuBtn" aria-label="Cerrar menú">×</button></div><div id="sideLinks" class="side-links"></div><div class="side-footer"><span>V0.9.7 · Compatibilidad y tickets</span><button id="logoutBtn" class="side-logout" hidden>Cerrar sesión</button></div></aside><div id="menuBackdrop" class="backdrop"></div>
+    <aside id="sideMenu" class="side-menu"><div class="side-header"><img src="assets/logo.jpg" alt="Good King" /><div><strong>Good King</strong><span id="sideUserText">Panel administrativo</span></div><button id="closeMenuBtn" aria-label="Cerrar menú">×</button></div><div id="sideLinks" class="side-links"></div><details id="gkSupport" class="gk-support"><summary>Conexión y actualizaciones</summary><div class="status-strip"><span id="syncStatus">● Iniciando almacenamiento…</span><span id="storageStatus">Protección: verificando</span><span id="clockText"></span><span id="userStatus" class="user-status">Usuario local</span><button id="installAppBtn" class="status-action" hidden>Instalar app</button><button id="updateAppBtn" class="status-action update" hidden>Actualizar</button></div></details><div class="side-footer"><span>V0.9.7 · Compatibilidad y tickets</span><button id="logoutBtn" class="side-logout" hidden>Cerrar sesión</button></div></aside><div id="menuBackdrop" class="backdrop"></div>
     <dialog id="cashDialog"><form class="dialog-card" id="cashForm"><div class="dialog-icon">💵</div><h2>Apertura de caja</h2><p>Confirma el fondo disponible para dar cambio.</p><label>Monto inicial (Bs)<input id="openingAmount" type="number" min="0" step="0.01" value="80" required /></label><div class="dialog-actions"><button type="button" id="cancelOpenCash" class="button-light">Cancelar</button><button type="submit" id="confirmOpenCash" class="primary-action">Abrir caja</button></div></form></dialog>
     <dialog id="closeCashDialog"><form class="dialog-card" id="closeCashForm"><div class="dialog-icon">🧾</div><h2>Cierre de caja</h2><p id="expectedCashText">Efectivo esperado: Bs 0,00</p><label>Efectivo contado (Bs)<input id="countedCash" type="number" min="0" step="0.01" required /></label><label>Fondo para la siguiente jornada (Bs)<input id="nextDayFund" type="number" min="0" step="0.01" value="80" required /></label><div id="cashDifference" class="difference-box">Diferencia: Bs 0,00</div><div class="dialog-actions"><button type="button" id="cancelCloseCash" class="button-light">Cancelar</button><button type="submit" id="confirmCloseCash" class="primary-action">Confirmar cierre</button></div></form></dialog>
     <dialog id="summaryDialog"><div class="dialog-card summary-card"><div class="dialog-title-row"><div><p class="eyebrow">Jornada actual</p><h2>Resumen del día</h2></div><button id="dismissSummary" aria-label="Cerrar">×</button></div><div id="summaryContent"></div><div class="dialog-actions"><button class="button-light" id="summaryCloseButton">Cerrar</button><button id="closeCashBtn" class="primary-action">Cerrar caja</button></div></div></dialog>
@@ -74,5 +102,6 @@
   </div>
   <script src="config.js?v=0.9.7"></script>
   <script src="good-king.compat.js?v=0.9.7"></script>
+<script>(function(){var status=document.getElementById('syncStatus'),menu=document.getElementById('menuBtn');if(!status||!menu||!window.MutationObserver)return;function update(){var t=status.textContent||'',m=t.match(/(\d+)\s+pendiente/i),warn=/offline|warning/.test(status.className)||/sin internet|sin conexi[oó]n|nube no disponible/i.test(t)||(m&&Number(m[1])>0);menu.classList.toggle('gk-sync-alert',!!warn);menu.setAttribute('aria-label',warn?'Abrir menú: revisar conexión o sincronización':'Abrir menú');}new MutationObserver(update).observe(status,{attributes:true,childList:true,characterData:true,subtree:true});update();})();</script>
 </body>
 </html>
