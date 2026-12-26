@@ -261,15 +261,16 @@ async function getCurrentMarketList() {
 }
 
 async function ensureMarketList() {
-  let list = await getCurrentMarketList();
-  if (list) return list;
-  list = { id: uid(), date: localDateKey(), status: 'draft', notes: '', createdAt: nowIso(), updatedAt: nowIso(), appVersion: APP_VERSION };
-  const tx = db.transaction(['marketListsLocal', 'syncQueue', 'auditLogs'], 'readwrite');
-  tx.objectStore('marketListsLocal').put(list);
-  tx.objectStore('syncQueue').put(queueRecord('marketListsLocal', { list, items: [] }));
-  tx.objectStore('auditLogs').put({ id: uid(), action: 'market_list_created', entity: 'marketListsLocal', entityId: list.id, details: { date: list.date }, createdAt: nowIso(), appVersion: APP_VERSION });
-  await transactionPromise(tx);
-  return list;
+  const tx=db.transaction(['marketListsLocal','syncQueue','auditLogs'],'readwrite'),done=transactionPromise(tx);
+  const store=tx.objectStore('marketListsLocal');
+  const lists=await requestPromise(store.getAll());
+  const existing=lists.filter(item=>!['completed','cancelled'].includes(item.status)).sort((a,b)=>String(b.updatedAt).localeCompare(String(a.updatedAt)))[0];
+  if(existing){await done;return existing;}
+  const list={id:uid(),date:localDateKey(),status:'draft',notes:'',createdAt:nowIso(),updatedAt:nowIso(),appVersion:APP_VERSION};
+  store.put(list);
+  tx.objectStore('syncQueue').put(queueRecord('marketListsLocal',{list,items:[]}));
+  tx.objectStore('auditLogs').put({id:uid(),action:'market_list_created',entity:'marketListsLocal',entityId:list.id,details:{date:list.date},createdAt:nowIso(),appVersion:APP_VERSION});
+  await done;return list;
 }
 
 async function marketPayload(listId) {
@@ -279,8 +280,13 @@ async function marketPayload(listId) {
 }
 
 async function queueMarketList(listId) {
-  const payload = await marketPayload(listId);
-  await putRecord('syncQueue', queueRecord('marketListsLocal', payload));
+  const tx=db.transaction(['marketListsLocal','marketListItemsLocal','syncQueue'],'readwrite'),done=transactionPromise(tx);
+  const lists=tx.objectStore('marketListsLocal');
+  const list=await requestPromise(lists.get(listId));
+  if(!list){await done;return;}
+  const items=(await requestPromise(tx.objectStore('marketListItemsLocal').index('marketListId').getAll(listId))).filter(item=>item.active!==false);
+  const updated={...list,updatedAt:nowIso()};
+  lists.put(updated);tx.objectStore('syncQueue').put(queueRecord('marketListsLocal',{list:updated,items}));await done;
 }
 
 async function renderMarketModule() {
@@ -566,19 +572,15 @@ pullRemoteCoreData = async function() {
   for (const row of remoteRecipes || []) {
     const product = products.find(item => item.remoteId === row.product_id);
     if (!product) continue;
-    await putRecord('recipesLocal', { id: row.id, productId: product.id, yieldQuantity: numberInput(row.yield_quantity, 1), indirectCost: numberInput(row.indirect_cost), active: row.active !== false, createdAt: row.created_at, updatedAt: row.updated_at, appVersion: APP_VERSION, remote: true });
-    const localOld = (await getAllRecords('recipeItemsLocal')).filter(item => item.recipeId === row.id);
-    const remoteIds = new Set((row.recipe_items || []).filter(item => !item.deleted_at).map(item => item.id));
-    for (const old of localOld) if (!remoteIds.has(old.id)) await deleteRecordV07('recipeItemsLocal', old.id);
-    for (const item of (row.recipe_items || []).filter(item => !item.deleted_at)) await putRecord('recipeItemsLocal', { id: item.id, recipeId: row.id, ingredientId: item.ingredient_id, quantity: numberInput(item.quantity), active: true, createdAt: item.created_at, updatedAt: item.updated_at, appVersion: APP_VERSION, remote: true });
+    const parent = { id: row.id, productId: product.id, yieldQuantity: numberInput(row.yield_quantity, 1), indirectCost: numberInput(row.indirect_cost), active: row.active !== false, createdAt: row.created_at, updatedAt: row.updated_at, appVersion: APP_VERSION, remote: true };
+    const children=(row.recipe_items||[]).filter(item=>!item.deleted_at).map(item=>({ id: item.id, recipeId: row.id, ingredientId: item.ingredient_id, quantity: numberInput(item.quantity), active: true, createdAt: item.created_at, updatedAt: item.updated_at, appVersion: APP_VERSION, remote: true }));
+    await applyRemoteGroupV099('recipesLocal','recipeItemsLocal',parent,'recipeId',children);
     result.pulled = (result.pulled || 0) + 1;
   }
   for (const row of remoteLists || []) {
-    await putRecord('marketListsLocal', { id: row.id, date: row.list_date, status: row.status, notes: row.notes || '', createdAt: row.created_at, updatedAt: row.updated_at, appVersion: APP_VERSION, remote: true });
-    const localOld = (await getAllRecords('marketListItemsLocal')).filter(item => item.marketListId === row.id);
-    const remoteIds = new Set((row.market_list_items || []).filter(item => !item.deleted_at).map(item => item.id));
-    for (const old of localOld) if (!remoteIds.has(old.id)) await deleteRecordV07('marketListItemsLocal', old.id);
-    for (const item of (row.market_list_items || []).filter(item => !item.deleted_at)) await putRecord('marketListItemsLocal', { id: item.id, marketListId: row.id, ingredientId: item.ingredient_id || null, description: item.description, plannedQuantity: numberInput(item.planned_quantity), purchaseUnit: item.purchase_unit || '', checked: Boolean(item.checked), actualQuantity: item.actual_quantity == null ? null : numberInput(item.actual_quantity), actualPrice: item.actual_price == null ? null : numberInput(item.actual_price), active: true, createdAt: item.created_at, updatedAt: item.updated_at, appVersion: APP_VERSION, remote: true });
+    const parent = { id: row.id, date: row.list_date, status: row.status, notes: row.notes || '', createdAt: row.created_at, updatedAt: row.updated_at, appVersion: APP_VERSION, remote: true };
+    const children=(row.market_list_items||[]).filter(item=>!item.deleted_at).map(item=>({ id: item.id, marketListId: row.id, ingredientId: item.ingredient_id || null, description: item.description, plannedQuantity: numberInput(item.planned_quantity), purchaseUnit: item.purchase_unit || '', checked: Boolean(item.checked), actualQuantity: item.actual_quantity == null ? null : numberInput(item.actual_quantity), actualPrice: item.actual_price == null ? null : numberInput(item.actual_price), active: true, createdAt: item.created_at, updatedAt: item.updated_at, appVersion: APP_VERSION, remote: true }));
+    await applyRemoteGroupV099('marketListsLocal','marketListItemsLocal',parent,'marketListId',children);
     result.pulled = (result.pulled || 0) + 1;
   }
   return result;

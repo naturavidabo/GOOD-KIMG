@@ -193,7 +193,8 @@ async function reportDataV08(start, end) {
   const totalSales = validSales.reduce((sum, item) => sum + Number(item.total || 0), 0);
   const cashSales = validSales.filter(item => item.payment === 'Efectivo').reduce((sum, item) => sum + Number(item.total || 0), 0);
   const qrSales = validSales.filter(item => item.payment === 'QR').reduce((sum, item) => sum + Number(item.total || 0), 0);
-  const estimatedCost = validSales.reduce((saleSum, sale) => saleSum + Number(sale.estimatedCost || (sale.items || []).reduce((sum, line) => sum + Number(line.qty || 0) * Number(recipes.get(line.id) || 0), 0)), 0);
+  const estimatedCost = validSales.reduce((saleSum, sale) => saleSum + Number(sale.estimatedCost ?? (sale.items || []).reduce((sum, line) => sum + Number(line.qty || 0) * Number(recipes.get(line.id) || 0), 0)), 0);
+  const unknownCostSales=validSales.filter(sale=>sale.costCoverage!==1).length;
   const expenseTotal = rangeExpenses.reduce((sum, item) => sum + Number(item.amount || 0), 0);
   const purchaseTotal = rangePurchases.reduce((sum, item) => sum + Number(item.total || 0), 0);
   const grossProfit = totalSales - estimatedCost;
@@ -208,7 +209,7 @@ async function reportDataV08(start, end) {
   const topProducts = [...productMap.values()].sort((a, b) => b.quantity - a.quantity).slice(0, 8);
   return {
     start, end, sales: validSales, expenses: rangeExpenses, purchases: rangePurchases,
-    totalSales, cashSales, qrSales, estimatedCost, expenseTotal, purchaseTotal, grossProfit, netProfit,
+    totalSales, cashSales, qrSales, estimatedCost, expenseTotal, purchaseTotal, grossProfit, netProfit, unknownCostSales,
     topProducts, outstandingDebt: clients.reduce((sum, item) => sum + Number(item.balance || 0), 0)
   };
 }
@@ -236,7 +237,7 @@ async function renderReportsModuleV08() {
         <div><small>QR</small><strong>${money(data.qrSales)}</strong><span>ventas cobradas</span></div>
         <div><small>Costo estimado</small><strong>${money(data.estimatedCost)}</strong><span>según recetas</span></div>
         <div><small>Gastos</small><strong>${money(data.expenseTotal)}</strong><span>${data.expenses.length} registros</span></div>
-        <div><small>Ganancia neta estimada</small><strong class="${data.netProfit < 0 ? 'negative' : ''}">${money(data.netProfit)}</strong><span>ventas − costos − gastos</span></div>
+        <div><small>Ganancia neta estimada</small><strong class="${data.netProfit < 0 ? 'negative' : ''}">${money(data.netProfit)}</strong><span>${data.unknownCostSales?'Costos sin verificar en '+data.unknownCostSales+' pedido(s)':'ventas − costos − gastos'}</span></div>
       </div>
       <div class="report-columns"><section><h3>Productos más vendidos</h3>${top || '<div class="empty-state">Sin ventas en el periodo.</div>'}</section><section><h3>Compras y cuentas</h3><div class="report-detail-row"><span>Compras de insumos</span><b>${money(data.purchaseTotal)}</b></div><div class="report-detail-row"><span>Ganancia bruta estimada</span><b>${money(data.grossProfit)}</b></div><div class="report-detail-row"><span>Deudas pendientes actuales</span><b>${money(data.outstandingDebt)}</b></div><p class="report-note">Las compras aumentan inventario; no se restan nuevamente de la ganancia cuando el costo de receta ya representa el consumo.</p></section></div>
     </div>`;
@@ -326,11 +327,14 @@ async function calculateInventoryConsumptionV08(items) {
   const ingredientMap = new Map(ingredients.map(item => [item.id, item]));
   const aggregate = new Map();
   let estimatedCost = 0;
+  let coveredLines=0,indirectCost=0;
   for (const saleLine of items) {
     const recipe = recipeByProduct.get(saleLine.id);
     if (!recipe) continue;
     const yieldQuantity = Math.max(0.001, Number(recipe.yieldQuantity || 1));
     const lines = recipeItems.filter(item => item.recipeId === recipe.id && item.active !== false);
+    if(lines.length&&lines.every(line=>Number(ingredientMap.get(line.ingredientId)?.averageCost)>0&&Number(line.quantity)>0))coveredLines++;
+    indirectCost+=Math.max(0,Number(recipe.indirectCost)||0)/yieldQuantity*Number(saleLine.qty||0);
     for (const line of lines) {
       const ingredient = ingredientMap.get(line.ingredientId);
       if (!ingredient) continue;
@@ -342,11 +346,15 @@ async function calculateInventoryConsumptionV08(items) {
       estimatedCost += quantity * Number(ingredient.averageCost || 0);
     }
   }
-  return { consumption: [...aggregate.values()], estimatedCost };
+  return { consumption: [...aggregate.values()], estimatedCost:estimatedCost+indirectCost, indirectCost, costCoverage:items.length ? coveredLines/items.length : 0 };
 }
 
 saveSaleAtomically = async function(saleDraft) {
   return withAppLock('sale', async () => {
+    const items=(saleDraft.items||[]).map(item=>({...item,remoteId:item.remoteId||uid()}));
+    if(!items.length||items.some(item=>!Number.isSafeInteger(Number(item.qty))||Number(item.qty)<=0||!Number.isFinite(Number(item.price))||Number(item.price)<0))throw new Error('Revisa las cantidades y los precios.');
+    const cents=items.reduce((sum,item)=>sum+Math.round(Number(item.price)*100)*Number(item.qty),0);
+    if(!Number.isSafeInteger(cents)||cents!==Math.round(Number(saleDraft.total)*100))throw new Error('El total no coincide con los productos.');
     const date = localDateKey();
     const counterId = `order-counter-${date}`;
     const inventoryData = await calculateInventoryConsumptionV08(saleDraft.items || []);
@@ -364,11 +372,13 @@ saveSaleAtomically = async function(saleDraft) {
     const orderNumber = currentNumber + 1;
     const saleId = uid();
     const consumptionRecords = [];
+    let committedCost=inventoryData.indirectCost;
     for (const entry of inventoryData.consumption) {
       // Read fresh stock inside the same write transaction, including legacy browsers without Web Locks.
       const ingredient = await requestPromise(transaction.objectStore('inventoryIngredients').get(entry.ingredient.id));
       if (!ingredient) { transaction.abort(); throw new Error('Un insumo de la receta ya no está disponible.'); }
       const before = Number(ingredient.theoreticalQuantity || 0);
+      committedCost += entry.quantity * Number(ingredient.averageCost||0);
       const after = before - entry.quantity;
       const updatedIngredient = { ...ingredient, theoreticalQuantity: after, updatedAt: nowIso(), appVersion: APP_VERSION };
       const movement = {
@@ -384,9 +394,9 @@ saveSaleAtomically = async function(saleDraft) {
       consumptionRecords.push({ ingredientId: entry.ingredient.id, inventoryItemId: entry.ingredient.inventoryItemId, quantity: entry.quantity, unitCost: Number(entry.ingredient.averageCost || 0), movementId: movement.id });
     }
     const sale = {
-      ...saleDraft, id: saleId, date, orderNumber, createdAt: nowIso(), updatedAt: nowIso(),
+      ...saleDraft, items, total:cents/100, id: saleId, date, orderNumber, createdAt: nowIso(), updatedAt: nowIso(),
       status: 'confirmed', cashSessionId: cash.id, appVersion: APP_VERSION,
-      estimatedCost: inventoryData.estimatedCost, inventoryConsumption: consumptionRecords
+      estimatedCost: committedCost, costCoverage:inventoryData.costCoverage, inventoryConsumption: consumptionRecords
     };
     settingsStore.put({ id: counterId, value: orderNumber, updatedAt: nowIso() });
     transaction.objectStore('sales').put(sale);
@@ -622,7 +632,7 @@ pullRemoteCoreData = async function() {
   if (error) throw error;
   for (const row of expenses || []) {
     if (pendingIds.has(`expensesLocal:${row.id}`)) continue;
-    await putRecord('expensesLocal', { id: row.id, date: row.expense_date, category: row.category, description: row.description, amount: Number(row.amount || 0), paymentMethod: row.payment_method === 'cash' ? 'cash' : row.payment_method === 'qr' ? 'qr' : 'external', recurring: Boolean(row.recurring), recurrence: row.recurrence || null, cashSessionId: row.cash_session_id || null, status: row.deleted_at ? 'cancelled' : 'active', cancelledAt: row.deleted_at || null, createdAt: row.created_at, updatedAt: row.updated_at, appVersion: APP_VERSION, remote: true });
+    await applyRemoteRecordV099('expensesLocal', { id: row.id, date: row.expense_date, category: row.category, description: row.description, amount: Number(row.amount || 0), paymentMethod: row.payment_method === 'cash' ? 'cash' : row.payment_method === 'qr' ? 'qr' : 'external', recurring: Boolean(row.recurring), recurrence: row.recurrence || null, cashSessionId: row.cash_session_id || null, status: row.deleted_at ? 'cancelled' : 'active', cancelledAt: row.deleted_at || null, createdAt: row.created_at, updatedAt: row.updated_at, appVersion: APP_VERSION, remote: true });
     result.pulled = (result.pulled || 0) + 1;
   }
   await putRecord('remoteSnapshots', { id: 'expenses-v08', updatedAt: nowIso(), count: (expenses || []).length });

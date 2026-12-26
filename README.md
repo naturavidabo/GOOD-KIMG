@@ -1,6 +1,13 @@
-# Good King V0.9.8 — candidato de estabilización
+# Good King V0.9.9 — candidato de estabilización
 
 Versión de consolidación operativa previa a V1.0.0. Integra control remoto, sincronización resistente a fallos, protección de cambios locales pendientes, permisos reforzados y diagnóstico ampliado.
+
+## Candidato V0.9.9
+- Venta ágil y búsqueda global; efectivo y cambio precisos.
+- Copias de ticket seleccionables; costo por receta y lista de mercado protegidos.
+- Protección de sincronización y dependencias, panel remoto coherente.
+- Verificación adicional: `npm run test:next`, `npm run test:upgrade`.
+- Ver `docs/ESTABILIZACION_V099.md` para las pruebas y los límites de publicación.
 
 ## Candidato V0.9.8
 - Corrección de etiquetas antiguas que sobrescribían la versión mostrada.

@@ -67,62 +67,25 @@ async function resolveConflictsForEntityV09(entity, entityId) {
   }
 }
 
-async function restorePendingAfterPullV09(queueItems) {
-  for (const item of queueItems) {
-    const payload = item.payload || {};
-    const simpleStore = SIMPLE_ENTITY_STORE_V09[item.entity];
-    if (simpleStore) {
-      const currentRemote = await getRecord(simpleStore, item.entityId);
-      const localTime = isoMsV09(payload.updatedAt || payload.createdAt);
-      const remoteTime = isoMsV09(currentRemote?.updatedAt || currentRemote?.createdAt);
-      if (currentRemote?.remote && remoteTime > localTime && JSON.stringify(currentRemote) !== JSON.stringify(payload)) {
-        await recordConflictV09({ entity:item.entity, entityId:item.entityId, localRecord:payload, remoteRecord:currentRemote, localUpdatedAt:payload.updatedAt, remoteUpdatedAt:currentRemote.updatedAt });
-      }
-      await putRecord(simpleStore, payload);
-      continue;
-    }
-    if (item.entity === 'inventoryMovementsLocal') {
-      if (payload.ingredient?.id) await putRecord('inventoryIngredients', payload.ingredient);
-      if (payload.id) await putRecord('inventoryMovementsLocal', payload);
-      continue;
-    }
-    if (item.entity === 'purchasesLocal') {
-      if (payload.id) await putRecord('purchasesLocal', payload);
-      if (payload.purchaseItem?.id) await putRecord('purchaseItemsLocal', payload.purchaseItem);
-      if (payload.ingredient?.id) await putRecord('inventoryIngredients', payload.ingredient);
-      if (payload.movement?.id) await putRecord('inventoryMovementsLocal', payload.movement);
-      continue;
-    }
-    if (item.entity === 'recipesLocal') {
-      if (payload.recipe?.id) {
-        const remoteRecipe = await getRecord('recipesLocal', payload.recipe.id);
-        if (remoteRecipe?.remote && isoMsV09(remoteRecipe.updatedAt) > isoMsV09(payload.recipe.updatedAt)) {
-          await recordConflictV09({ entity:item.entity, entityId:item.entityId, localRecord:payload.recipe, remoteRecord:remoteRecipe });
-        }
-        await putRecord('recipesLocal', payload.recipe);
-      }
-      for (const line of payload.items || []) await putRecord('recipeItemsLocal', line);
-      continue;
-    }
-    if (item.entity === 'marketListsLocal') {
-      if (payload.list?.id) {
-        const remoteList = await getRecord('marketListsLocal', payload.list.id);
-        if (remoteList?.remote && isoMsV09(remoteList.updatedAt) > isoMsV09(payload.list.updatedAt)) {
-          await recordConflictV09({ entity:item.entity, entityId:item.entityId, localRecord:payload.list, remoteRecord:remoteList });
-        }
-        await putRecord('marketListsLocal', payload.list);
-      }
-      for (const line of payload.items || []) await putRecord('marketListItemsLocal', line);
-    }
-  }
-}
-
 pullRemoteCoreData = async function() {
-  const pending = (await getAllRecords('syncQueue')).filter(item => ['pending','error','blocked'].includes(item.status));
-  const result = await originalPullRemoteCoreDataV09();
-  await restorePendingAfterPullV09(pending);
-  return result;
+  return originalPullRemoteCoreDataV09(); // Guarded atomic writes in each module preserve current local edits.
 };
+
+// Select at most one operation per entity per pass. A failed predecessor cannot
+// be bypassed by a newer snapshot (e.g. an annulment before the original sale).
+function syncQueuePlanV099(queue,force,now){
+  const priority=item=>item.entity==='cashSessions'&&item.payload?.status==='open'?0:item.entity==='sales'&&item.payload?.status!=='cancelled'?1:item.entity==='sales'?2:item.entity==='cashSessions'?3:1;
+  const rows=queue.filter(item=>['pending','error','blocked'].includes(item.status)).sort((a,b)=>String(a.createdAt||'').localeCompare(String(b.createdAt||''))||priority(a)-priority(b)||String(a.id).localeCompare(String(b.id)));
+  const seen=new Set(),selected=[];
+  for(const item of rows){
+    const key=item.entity+':'+(pendingEntityIdV099(item)||item.id);
+    if(seen.has(key))continue;
+    seen.add(key);
+    if(!force&&(item.status==='blocked'||(item.nextAttemptAt&&isoMsV09(item.nextAttemptAt)>now)))continue;
+    selected.push(item);
+  }
+  return selected.slice(0,250);
+}
 
 async function syncWorkerV09({ force = false } = {}) {
   const config = await getSupabaseConfig();
@@ -136,14 +99,16 @@ async function syncWorkerV09({ force = false } = {}) {
     const deviceId = await getDeviceId();
     await registerRemoteDevice();
     const now = Date.now();
-    const queue = (await getAllRecords('syncQueue'))
-      .filter(item => ['pending','error','blocked'].includes(item.status))
-      .filter(item => force || item.status !== 'blocked')
-      .filter(item => force || !item.nextAttemptAt || isoMsV09(item.nextAttemptAt) <= now)
-      .sort((a,b) => String(a.createdAt || '').localeCompare(String(b.createdAt || '')))
-      .slice(0, 250);
+    const allQueue=await getAllRecords('syncQueue');
+    const queue=syncQueuePlanV099(allQueue,force,now);
+
 
     for (const item of queue) {
+      if(item.entity==='inventoryMovementsLocal'&&item.payload?.referenceType==='sale'){
+        const saleId=item.payload.referenceId;
+        if(allQueue.some(q=>q.entity==='sales'&&String(pendingEntityIdV099(q))===String(saleId)&&q.status!=='synced'))continue;
+      }
+      if(item.entity==='sales'&&item.payload?.cashSessionId&&allQueue.some(q=>q.entity==='cashSessions'&&String(pendingEntityIdV099(q))===String(item.payload.cashSessionId)&&q.payload?.status==='open'&&q.status!=='synced'))continue;
       if (authContext.role === 'helper' && ['clients','clientPayments','productCatalog','recipesLocal','marketListsLocal','purchasesLocal','expensesLocal'].includes(item.entity)) continue;
       try {
         await pushQueueItem(item, deviceId);
@@ -153,7 +118,7 @@ async function syncWorkerV09({ force = false } = {}) {
         item.lastError = null;
         item.nextAttemptAt = null;
         await putRecord('syncQueue', item);
-        await resolveConflictsForEntityV09(item.entity, item.entityId);
+        await resolveConflictsForEntityV09(item.entity, pendingEntityIdV099(item));
         synced++;
       } catch (error) {
         item.attempts = Number(item.attempts || 0) + 1;
@@ -234,7 +199,7 @@ async function localDashboardV09() {
   return {
     source:'local', date:today,
     salesCount:report.sales.length, totalSales:report.totalSales, cashSales:report.cashSales, qrSales:report.qrSales,
-    expenses:report.expenseTotal, purchases:report.purchaseTotal, netProfit:report.netProfit, outstandingDebt:report.outstandingDebt,
+    expenses:report.expenseTotal, purchases:report.purchaseTotal, netProfit:report.netProfit, unknownCostSales:report.unknownCostSales, outstandingDebt:report.outstandingDebt,
     openCash:currentCash ? { id:currentCash.id, openingAmount:Number(currentCash.openingAmount || 0), openedAt:currentCash.openedAt } : null,
     lowStock:lowStock.map(item => ({ name:item.name, quantity:Number(item.theoreticalQuantity || 0), minimum:Number(item.minimumStock || 0), unit:item.baseUnit })),
     pending:queue.filter(item => ['pending','error'].includes(item.status)).length,
@@ -262,14 +227,16 @@ async function remoteDashboardV09() {
 
   if (!summary) {
     const today = localDateKey();
-    const [{ data:sales }, { data:expenses }, { data:purchases }, { data:customers }, { data:cash }, { data:stock }] = await Promise.all([
-      supabaseClient.from('sales').select('id,total,payment_method,status').eq('business_id',authContext.businessId).eq('business_date',today),
+    const responses = await Promise.all([
+      supabaseClient.from('sales').select('id,total,payment_method,status,estimated_cost').eq('business_id',authContext.businessId).eq('business_date',today),
       supabaseClient.from('expenses').select('amount').eq('business_id',authContext.businessId).eq('expense_date',today).is('deleted_at',null),
       supabaseClient.from('purchases').select('total').eq('business_id',authContext.businessId).eq('purchase_date',today).is('deleted_at',null),
       supabaseClient.from('customers').select('balance').eq('business_id',authContext.businessId).eq('active',true).is('deleted_at',null),
       supabaseClient.from('cash_sessions').select('id,opening_amount,opened_at,status').eq('business_id',authContext.businessId).eq('status','open').maybeSingle(),
       supabaseClient.from('inventory_items').select('theoretical_quantity,ingredients(name,base_unit,minimum_stock)').eq('business_id',authContext.businessId).is('deleted_at',null)
     ]);
+    const error=responses.find(result=>result.error)?.error;if(error)throw error;
+    const [sales,expenses,purchases,customers,cash,stock]=responses.map(result=>result.data);
     const valid = (sales || []).filter(item => item.status === 'confirmed');
     summary = {
       sales_count:valid.length,
@@ -277,6 +244,7 @@ async function remoteDashboardV09() {
       cash_sales:valid.filter(x=>x.payment_method==='cash').reduce((s,x)=>s+Number(x.total||0),0),
       qr_sales:valid.filter(x=>x.payment_method==='qr').reduce((s,x)=>s+Number(x.total||0),0),
       expense_total:(expenses||[]).reduce((s,x)=>s+Number(x.amount||0),0),
+      net_profit:valid.reduce((s,x)=>s+Number(x.total||0)-Number(x.estimated_cost||0),0)-(expenses||[]).reduce((s,x)=>s+Number(x.amount||0),0),
       purchase_total:(purchases||[]).reduce((s,x)=>s+Number(x.total||0),0),
       outstanding_debt:(customers||[]).reduce((s,x)=>s+Number(x.balance||0),0),
       open_cash:cash || null,
@@ -292,7 +260,8 @@ async function remoteDashboardV09() {
     qrSales:Number(summary.qr_sales ?? local.qrSales),
     expenses:Number(summary.expense_total ?? local.expenses),
     purchases:Number(summary.purchase_total ?? local.purchases),
-    netProfit:Number(summary.net_profit ?? local.netProfit),
+    netProfit:summary.net_profit==null?null:Number(summary.net_profit),
+    unknownCostSales:null,
     outstandingDebt:Number(summary.outstanding_debt ?? local.outstandingDebt),
     openCash:summary.open_cash || null,
     lowStock:Array.isArray(summary.low_stock) ? summary.low_stock : local.lowStock,
@@ -324,7 +293,7 @@ async function renderDashboardModuleV09() {
       ${dashboardMetricV09('QR', money(data.qrSales), 'cobrado hoy')}
       ${dashboardMetricV09('Gastos', money(data.expenses), 'registrados hoy', data.expenses>0?'warn':'')}
       ${dashboardMetricV09('Compras', money(data.purchases), 'ingreso de insumos')}
-      ${dashboardMetricV09('Ganancia estimada', money(data.netProfit), 'según costos y gastos', data.netProfit<0?'danger':'success')}
+      ${dashboardMetricV09('Ganancia estimada', data.netProfit==null?'Sin cálculo':money(data.netProfit), data.source==='supabase'?'según costos registrados (no verificados)':data.unknownCostSales?'Costos sin verificar: '+data.unknownCostSales+' pedido(s)':'según costos y gastos', data.netProfit<0?'danger':'success')}
       ${dashboardMetricV09('Fiados pendientes', money(data.outstandingDebt), 'saldo actual')}
       ${dashboardMetricV09('Sincronización', `${data.pending} pendientes`, `${data.blocked} bloqueados · ${data.conflicts} conflicto(s)`, data.blocked?'danger':'')}
     </div>
