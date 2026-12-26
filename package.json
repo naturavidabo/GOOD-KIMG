@@ -1,12 +1,14 @@
 {
   "name": "good-king-compat",
   "private": true,
-  "version": "0.9.8",
+  "version": "0.9.9",
   "scripts": {
     "build:compat": "node scripts/build-compat.cjs",
     "test": "node tests/compat.cjs",
     "test:browser": "node tests/browser-smoke.cjs",
-    "test:pwa": "node tests/pwa.cjs"
+    "test:pwa": "node tests/pwa.cjs",
+    "test:next": "node tests/next-version.cjs",
+    "test:upgrade": "node tests/upgrade.cjs"
   },
   "devDependencies": {
     "esbuild": "0.28.2",

@@ -1,7 +1,7 @@
 'use strict';
 
 const APP_ID = 'good-king';
-const APP_VERSION = '0.9.8';
+const APP_VERSION = '0.9.9';
 const PUBLIC_CONFIG = window.GOOD_KING_CONFIG || {};
 const PUBLIC_CONFIG_VERSION = String(PUBLIC_CONFIG.configVersion || 'unknown');
 const PUBLIC_CONFIG_BUILD = String(PUBLIC_CONFIG.build || 'unknown');
@@ -226,7 +226,7 @@ function queueRecord(entity, payload, operation = 'upsert') {
   return {
     id: uid(),
     entity,
-    entityId: payload.id,
+    entityId: payload.id || payload.recipe?.id || payload.list?.id,
     operation,
     payload,
     status: 'pending',
@@ -1265,7 +1265,7 @@ async function checkForAppUpdate({interactive=true,apply=false} = {}) {
   if (interactive) toast('Buscando actualización…');
   try {
     if ('serviceWorker' in navigator) {
-      swRegistration = swRegistration || await navigator.serviceWorker.getRegistration('./');
+      swRegistration = await navigator.serviceWorker.getRegistration('./') || swRegistration;
       await swRegistration?.update();
       if (swRegistration?.waiting) revealUpdateReady(swRegistration);
     }
@@ -1514,13 +1514,74 @@ async function ensureProductRemoteId(product) {
   return updated;
 }
 
-async function ensureSaleItemRemoteIds(sale) {
-  let changed=false;
-  const items=(sale.items||[]).map(item=>{if(item.remoteId)return item;changed=true;return {...item,remoteId:uid()};});
-  if (!changed) return sale;
-  const updated={...sale,items,updatedAt:sale.updatedAt||nowIso()};
-  await putRecord('sales',updated);
+// Stable UUIDs are persisted before doing any network request. Never write a stale
+// pending sale snapshot on top of a newer local state (e.g. an annulment).
+async function ensureSaleItemRemoteIds(sale, queueId) {
+  const tx=db.transaction(['sales','syncQueue'],'readwrite');
+  const done=transactionPromise(tx);
+  const sales=tx.objectStore('sales'),queue=tx.objectStore('syncQueue');
+  const current=await requestPromise(sales.get(sale.id));
+  const currentLines=current?.items || [];
+  const byProduct=new Map(currentLines.filter(line=>line.remoteId).map(line=>[String(line.id),line.remoteId]));
+  const items=(sale.items||[]).map(line=>({...line,remoteId:line.remoteId||byProduct.get(String(line.id))||uid()}));
+  if(items.some(line=>byProduct.has(String(line.id))&&byProduct.get(String(line.id))!==line.remoteId)){await done;throw new Error('Conflicto de identificadores de ticket. Revisión requerida.');}
+  const ids=new Map(items.map(line=>[String(line.id),line.remoteId]));
+  const updated={...sale,items};
+  if(current)sales.put({...current,items:currentLines.map(line=>({...line,remoteId:line.remoteId||ids.get(String(line.id))||uid()}))});
+  if(queueId){const record=await requestPromise(queue.get(queueId));if(record)queue.put({...record,payload:updated});}
+  await done;
   return updated;
+}
+
+// Guard all remote writes with the queue inside the same write transaction.
+function pendingEntityIdV099(item) {return item.entityId || item.payload?.id || item.payload?.recipe?.id || item.payload?.list?.id;}
+async function pendingQueueV099(tx) {
+  const store=tx.objectStore('syncQueue');
+  if(!store.indexNames.contains('status')) return (await requestPromise(store.getAll())).filter(row=>row.status!=='synced');
+  const results=await Promise.all(['pending','error','blocked'].map(status=>requestPromise(store.index('status').getAll(status))));
+  return results.reduce((all,rows)=>all.concat(rows),[]);
+}
+function pendingProtectsV099(item,entity,id){
+  const p=item.payload||{};
+  if(item.entity===entity&&String(pendingEntityIdV099(item))===String(id))return true;
+  if(entity==='inventoryIngredients'&&['inventoryMovementsLocal','purchasesLocal'].includes(item.entity))return String(p.ingredient?.id||p.ingredientId)===String(id);
+  return false;
+}
+async function applyRemoteRecordV099(storeName,record,merge=false){
+  const tx=db.transaction([storeName,'syncQueue'],'readwrite'),done=transactionPromise(tx);
+  const pending=await pendingQueueV099(tx);
+  const store=tx.objectStore(storeName);
+  const current=await requestPromise(store.get(record.id));
+  if(pending.some(item=>pendingProtectsV099(item,storeName,record.id))){
+    await done;
+    if(current&&Date.parse(record.updatedAt||'')>Date.parse(current.updatedAt||'')&&JSON.stringify(current)!==JSON.stringify(record))await recordConflictV09({entity:storeName,entityId:record.id,localRecord:current,remoteRecord:record}).catch(console.error);
+    return false;
+  }
+  if(current && Date.parse(current.updatedAt||current.createdAt||'')>Date.parse(record.updatedAt||record.createdAt||'')){await done;return false;}
+  if(storeName==='productCatalog'&&current){
+    if(record.imageUrl==null)record.imageUrl=current.imageUrl;
+    if(record.imagePath==null)record.imagePath=current.imagePath;
+  }
+  if(storeName==='sales'&&current){
+    if(record.receivedAmount==null&&current.receivedAmount!=null)record.receivedAmount=current.receivedAmount;
+    if(record.changeAmount==null&&current.changeAmount!=null)record.changeAmount=current.changeAmount;
+    if(current.costCoverage!=null)record.costCoverage=current.costCoverage;
+  }
+  store.put(merge&&current?{...current,...record}:record);
+  await done;return true;
+}
+async function applyRemoteGroupV099(parentStore,childStore,parent,foreignKey,children){
+  const tx=db.transaction([parentStore,childStore,'syncQueue'],'readwrite'),done=transactionPromise(tx);
+  const pending=await pendingQueueV099(tx);
+  const parents=tx.objectStore(parentStore),child=tx.objectStore(childStore);
+  if(pending.some(item=>pendingProtectsV099(item,parentStore,parent.id))){await done;return false;}
+  const current=await requestPromise(parents.get(parent.id));
+  if(current && Date.parse(current.updatedAt||current.createdAt||'')>Date.parse(parent.updatedAt||parent.createdAt||'')){await done;return false;}
+  const local=await requestPromise(child.index(foreignKey).getAll(parent.id));
+  const ids=new Set(children.map(item=>item.id));
+  for(const old of local)if(!ids.has(old.id))child.delete(old.id);
+  for(const line of children)child.put(line);
+  parents.put(parent);await done;return true;
 }
 
 async function pushQueueItem(item, deviceId) {
@@ -1530,7 +1591,7 @@ async function pushQueueItem(item, deviceId) {
     const row={id:payload.id,business_id:businessId,business_date:payload.date,opening_amount:Number(payload.openingAmount||0),expected_cash:payload.expectedAmount==null?null:Number(payload.expectedAmount),counted_cash:payload.closingAmount==null?null:Number(payload.closingAmount),difference:payload.difference==null?null:Number(payload.difference),next_fund:payload.nextFund==null?null:Number(payload.nextFund),status:payload.status||'open',opened_by:userId,closed_by:payload.status==='closed'?userId:null,device_id:deviceId,opened_at:payload.openedAt,closed_at:payload.closedAt||null,payload:{app_version:payload.appVersion||APP_VERSION},updated_at:payload.updatedAt||nowIso()};
     const {error}=await client.from('cash_sessions').upsert(row,{onConflict:'id'}); if(error)throw error;
   } else if (item.entity==='sales') {
-    payload=await ensureSaleItemRemoteIds(payload);
+    payload=await ensureSaleItemRemoteIds(payload,item.id);
     item.payload=payload;
     const row={id:payload.id,business_id:businessId,cash_session_id:payload.cashSessionId||null,customer_id:payload.customerId||null,business_date:payload.date,order_number:Number(payload.orderNumber),order_type:payload.orderType==='Para llevar'?'takeaway':'table',payment_method:payload.payment==='QR'?'qr':payload.payment==='Fiado'?'credit':'cash',subtotal:Number(payload.total||0),total:Number(payload.total||0),estimated_cost:Number(payload.estimatedCost||0),inventory_consumption:Array.isArray(payload.inventoryConsumption)?payload.inventoryConsumption:[],status:payload.status==='cancelled'?'cancelled':'confirmed',notes:payload.note||null,quick_notes:Array.isArray(payload.quickNotes)?payload.quickNotes:[],cancelled_reason:payload.cancellationReason||null,cancelled_at:payload.cancelledAt||null,created_by:userId,cancelled_by:payload.status==='cancelled'?userId:null,device_id:deviceId,created_at:payload.createdAt,updated_at:payload.updatedAt||nowIso()};
     let {error}=await client.from('sales').upsert(row,{onConflict:'id'}); if(error)throw error;
@@ -1577,11 +1638,11 @@ async function pullRemoteCoreData() {
     supabaseClient.from('products').select('*, product_categories(code,name)').eq('business_id',authContext.businessId)
   ]);
   const firstError=[cashError,salesError,customersError,creditsError,productsError].find(Boolean); if(firstError)throw firstError;
-  for(const row of cash||[]){if(pendingIds.has(`cashSessions:${row.id}`))continue;await putRecord('cashSessions',{id:row.id,date:row.business_date,openedAt:row.opened_at,openingAmount:Number(row.opening_amount||0),closedAt:row.closed_at,closingAmount:row.counted_cash==null?null:Number(row.counted_cash),expectedAmount:row.expected_cash==null?null:Number(row.expected_cash),difference:row.difference==null?null:Number(row.difference),nextFund:row.next_fund==null?null:Number(row.next_fund),status:row.status,updatedAt:row.updated_at,appVersion:APP_VERSION,remote:true});pulled++;}
-  for(const row of sales||[]){if(pendingIds.has(`sales:${row.id}`))continue;await putRecord('sales',{id:row.id,date:row.business_date,orderNumber:Number(row.order_number),orderType:row.order_type==='takeaway'?'Para llevar':'Para la mesa',payment:row.payment_method==='qr'?'QR':row.payment_method==='credit'?'Fiado':'Efectivo',note:row.notes||'',total:Number(row.total||0),estimatedCost:Number(row.estimated_cost||0),inventoryConsumption:Array.isArray(row.inventory_consumption)?row.inventory_consumption:[],status:row.status==='cancelled'?'cancelled':'confirmed',cashSessionId:row.cash_session_id,customerId:row.customer_id,createdAt:row.created_at,updatedAt:row.updated_at,cancelledAt:row.cancelled_at,cancellationReason:row.cancelled_reason,items:(row.sale_items||[]).filter(i=>!i.deleted_at).map(i=>({id:i.payload?.local_product_id||i.product_id||i.id,remoteId:i.id,name:i.product_name,qty:Number(i.quantity),price:Number(i.unit_price)})),appVersion:APP_VERSION,remote:true});pulled++;}
-  for(const row of customers||[]){if(pendingIds.has(`clients:${row.id}`))continue;await putRecord('clients',{id:row.id,name:row.name,phone:row.phone||'',note:row.notes||'',creditAllowed:Boolean(row.credit_allowed),balance:Number(row.balance||0),active:row.active!==false,createdAt:row.created_at,updatedAt:row.updated_at,appVersion:APP_VERSION,remote:true});pulled++;}
-  for(const row of credits||[]){if(pendingIds.has(`clientPayments:${row.id}`))continue;await putRecord('clientPayments',{id:row.id,clientId:row.customer_id,type:row.movement_type==='charge'?'charge':'payment',amount:Number(row.amount),method:row.payment_method==='qr'?'QR':row.movement_type==='charge'?'Fiado':'Efectivo',detail:row.detail||'',date:String(row.created_at).slice(0,10),createdAt:row.created_at,updatedAt:row.updated_at,appVersion:APP_VERSION,remote:true});pulled++;}
-  for(const row of remoteProducts||[]){const localId=row.payload?.local_id||`remote-${row.id}`;if(pendingIds.has(`productCatalog:${localId}`))continue;const category=row.product_categories?.code==='drinks'?'Bebidas':row.product_categories?.code==='extras'?'Extras':'Menú';await putRecord('productCatalog',{id:localId,remoteId:row.id,name:row.name,price:Number(row.price||0),category,desc:row.description||'',badge:row.payload?.badge||'Good King',emoji:row.icon||'🍽️',status:row.availability==='sold_out'?'soldout':row.availability==='low_stock'?'low':'available',active:row.active!==false,sortOrder:Number(row.sort_order||0),createdAt:row.created_at,updatedAt:row.updated_at,appVersion:APP_VERSION,remote:true});pulled++;}
+  for(const row of cash||[]){if(pendingIds.has(`cashSessions:${row.id}`))continue;if(await applyRemoteRecordV099('cashSessions',{id:row.id,date:row.business_date,openedAt:row.opened_at,openingAmount:Number(row.opening_amount||0),closedAt:row.closed_at,closingAmount:row.counted_cash==null?null:Number(row.counted_cash),expectedAmount:row.expected_cash==null?null:Number(row.expected_cash),difference:row.difference==null?null:Number(row.difference),nextFund:row.next_fund==null?null:Number(row.next_fund),status:row.status,updatedAt:row.updated_at,appVersion:APP_VERSION,remote:true}))pulled++;}
+  for(const row of sales||[]){if(pendingIds.has(`sales:${row.id}`))continue;if(await applyRemoteRecordV099('sales',{id:row.id,date:row.business_date,orderNumber:Number(row.order_number),orderType:row.order_type==='takeaway'?'Para llevar':'Para la mesa',payment:row.payment_method==='qr'?'QR':row.payment_method==='credit'?'Fiado':'Efectivo',note:row.notes||'',total:Number(row.total||0),estimatedCost:Number(row.estimated_cost||0),inventoryConsumption:Array.isArray(row.inventory_consumption)?row.inventory_consumption:[],status:row.status==='cancelled'?'cancelled':'confirmed',cashSessionId:row.cash_session_id,customerId:row.customer_id,createdAt:row.created_at,updatedAt:row.updated_at,cancelledAt:row.cancelled_at,cancellationReason:row.cancelled_reason,items:(row.sale_items||[]).filter(i=>!i.deleted_at).map(i=>({id:i.payload?.local_product_id||i.product_id||i.id,remoteId:i.id,name:i.product_name,qty:Number(i.quantity),price:Number(i.unit_price)})),appVersion:APP_VERSION,remote:true}))pulled++;}
+  for(const row of customers||[]){if(pendingIds.has(`clients:${row.id}`))continue;if(await applyRemoteRecordV099('clients',{id:row.id,name:row.name,phone:row.phone||'',note:row.notes||'',creditAllowed:Boolean(row.credit_allowed),balance:Number(row.balance||0),active:row.active!==false,createdAt:row.created_at,updatedAt:row.updated_at,appVersion:APP_VERSION,remote:true}))pulled++;}
+  for(const row of credits||[]){if(pendingIds.has(`clientPayments:${row.id}`))continue;if(await applyRemoteRecordV099('clientPayments',{id:row.id,clientId:row.customer_id,type:row.movement_type==='charge'?'charge':'payment',amount:Number(row.amount),method:row.payment_method==='qr'?'QR':row.movement_type==='charge'?'Fiado':'Efectivo',detail:row.detail||'',date:String(row.created_at).slice(0,10),createdAt:row.created_at,updatedAt:row.updated_at,appVersion:APP_VERSION,remote:true}))pulled++;}
+  for(const row of remoteProducts||[]){const localId=row.payload?.local_id||`remote-${row.id}`;if(pendingIds.has(`productCatalog:${localId}`))continue;const category=row.product_categories?.code==='drinks'?'Bebidas':row.product_categories?.code==='extras'?'Extras':'Menú';if(await applyRemoteRecordV099('productCatalog',{id:localId,remoteId:row.id,name:row.name,price:Number(row.price||0),category,desc:row.description||'',badge:row.payload?.badge||'Good King',emoji:row.icon||'🍽️',status:row.availability==='sold_out'?'soldout':row.availability==='low_stock'?'low':'available',active:row.active!==false,sortOrder:Number(row.sort_order||0),createdAt:row.created_at,updatedAt:row.updated_at,appVersion:APP_VERSION,remote:true}))pulled++;}
   await ensureDefaultCatalog(); renderProducts();
   await putRecord('remoteSnapshots',{id:'last-pull',updatedAt:nowIso(),counts:{cash:(cash||[]).length,sales:(sales||[]).length,customers:(customers||[]).length,credits:(credits||[]).length,products:(remoteProducts||[]).length}});
   await loadCash(); await repairOrderCounters(); await refreshOrderNumber();
@@ -1831,6 +1892,7 @@ function revealUpdateReady(registration) {
 async function applyAppUpdate() {
   if (isSaving || cart.length) return toast('Termina el pedido antes de actualizar.');
   if (!navigator.onLine) return toast('Conéctate a internet antes de actualizar.');
+  if ('serviceWorker' in navigator) swRegistration = await navigator.serviceWorker.getRegistration('./') || swRegistration;
   if (!swRegistration && !('serviceWorker' in navigator)) {
     const next=new URL('./index.html',location.href);next.searchParams.set('actualizar',Date.now());location.replace(next.href);return;
   }
@@ -1841,6 +1903,8 @@ async function applyAppUpdate() {
   }
   if (db) await createAutoBackup('antes de actualizar').catch(()=>{});
   if (isSaving || cart.length) return toast('Termina el pedido antes de actualizar.');
+  swRegistration = await navigator.serviceWorker.getRegistration('./') || swRegistration;
+  if (!swRegistration?.waiting) return toast('La actualización cambió de estado. Vuelve a comprobarla.', 4200);
   reloadAfterUpdate = true;
   swRegistration.waiting.postMessage({type:'SKIP_WAITING'});
 }
@@ -1938,7 +2002,7 @@ async function registerServiceWorker() {
     return;
   }
   try {
-    swRegistration = await navigator.serviceWorker.register('./sw.js?v=0.9.8', { scope:'./', updateViaCache:'none' });
+    swRegistration = await navigator.serviceWorker.register('./sw.js', { scope:'./', updateViaCache:'none' });
     if (swRegistration.waiting) revealUpdateReady(swRegistration);
     swRegistration.addEventListener('updatefound', () => {
       const worker = swRegistration.installing;

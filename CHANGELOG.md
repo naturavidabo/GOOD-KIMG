@@ -1,5 +1,11 @@
 # Changelog Good King
 
+## V0.9.9 — candidato
+- Búsqueda global, cobro exacto y selección de copias de ticket.
+- Costos de receta, lista de mercado transaccional y protección de sincronización.
+- Panel remoto consistente, revisión de actualización PWA, pruebas adicionales.
+- Sin migraciones nuevas; pruebas físicas y remotas pendientes.
+
 ## V0.9.8 — candidato
 - Versionado consistente y actualizaciones PWA atómicas.
 - Interfaz compacta, catálogo sin renderizado completo al cambiar cantidad, menos avisos.

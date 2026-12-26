@@ -71,3 +71,10 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 @media(max-width:360px){.hero-row h1{font-size:18px}.product-grid .product-visual{height:85px!important;min-height:85px!important}}
 @media(prefers-reduced-motion:reduce){.side-menu,.product-card,.toast,.cart-panel{transition:none!important}}
 .gk-legacy .side-menu,.gk-legacy .product-card,.gk-legacy .toast,.gk-legacy .cart-panel{transition:none!important}
+
+/* Selected copy applies to preview and print, without affecting sales. */
+.gk-copy-kitchen #printContent .client-ticket-v094,.gk-copy-client #printContent .kitchen-ticket-v094{display:none!important}
+.gk-copy-kitchen #printContent .kitchen-ticket-v094{border-bottom:0!important;margin-bottom:0!important}
+#printDialog .dialog-actions{flex-wrap:wrap;gap:7px}
+#printDialog .dialog-actions label{min-width:0;font-size:12px}
+#ticketCopy{max-width:100%;font-size:14px}
