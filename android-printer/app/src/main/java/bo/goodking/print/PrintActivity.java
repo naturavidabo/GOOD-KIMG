@@ -5,6 +5,7 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.RemoteException;
+import android.graphics.Color;
 import android.view.View;
 import android.widget.Button;
 import android.widget.LinearLayout;
@@ -25,27 +26,38 @@ public final class PrintActivity extends Activity {
     private Button printButton;
     private TextView status;
     private String ticket;
-    private boolean bound, submitted, destroyed;
+    private volatile boolean bound, destroyed;
+    private volatile int connectionGeneration;
+    private boolean submitted;
+    private Button retryButton;
     private boolean validTicket;
     private final InnerPrinterCallback connection = new InnerPrinterCallback() {
         @Override protected void onConnected(SunmiPrinterService printer) {
-            boolean available = false;
-            try { available = InnerPrinterManager.getInstance().hasPrinter(printer); }
-            catch (Exception ignored) {}
-            final boolean ready = available;
-            ui.post(() -> {
-                if (destroyed) return;
-                service = ready ? printer : null;
-                if (submitted) return;
-                status.setText(ready ? "Impresora conectada" : "Impresora SUNMI no disponible");
-                printButton.setEnabled(ready && validTicket);
-            });
+            final int generation=++connectionGeneration;
+            // Some printer service calls are slow on older terminals. Never call
+            // the Binder service on the Activity's UI thread.
+            new Thread(() -> {
+                boolean available = false;
+                try { available = InnerPrinterManager.getInstance().hasPrinter(printer); }
+                catch (Exception ignored) {}
+                final boolean ready = available;
+                ui.post(() -> {
+                    if (destroyed || generation!=connectionGeneration) return;
+                    service = ready ? printer : null;
+                    if (submitted) return;
+                    status.setText(ready ? "Impresora conectada" : "Impresora SUNMI no disponible");
+                    printButton.setEnabled(ready && validTicket);
+                    retryButton.setVisibility(ready ? View.GONE : View.VISIBLE);
+                });
+            }, "gk-printer-check").start();
         }
         @Override protected void onDisconnected() {
+            ++connectionGeneration;
             ui.post(() -> {
                 if (destroyed) return;
                 service = null; printButton.setEnabled(false);
                 status.setText(submitted ? "Conexión perdida. Verifica el papel antes de reimprimir." : "Impresora desconectada");
+                if (!submitted) retryButton.setVisibility(View.VISIBLE);
             });
         }
     };
@@ -62,27 +74,42 @@ public final class PrintActivity extends Activity {
         ticket = validTicket ? raw.replaceAll("[\\p{Cc}&&[^\\n]]", " ") : "";
         LinearLayout layout = new LinearLayout(this);
         layout.setOrientation(LinearLayout.VERTICAL); layout.setPadding(20,20,20,20);
-        TextView heading = new TextView(this); heading.setText("Good King · Impresora"); heading.setTextSize(22); layout.addView(heading);
-        status = new TextView(this); status.setText(validTicket ? "Conectando impresora..." : "Ticket no válido"); layout.addView(status);
+        layout.setBackgroundColor(Color.WHITE);
+        layout.setFitsSystemWindows(true);
+        TextView heading = new TextView(this); heading.setText("Good King · Impresora"); heading.setTextColor(Color.BLACK); heading.setTextSize(22); layout.addView(heading);
+        status = new TextView(this); status.setTextColor(Color.BLACK); status.setText(validTicket ? "Conectando impresora..." : "Ticket no válido"); layout.addView(status);
         ScrollView scroll = new ScrollView(this); TextView preview = new TextView(this);
-        preview.setText(ticket); preview.setTextIsSelectable(false); preview.setTextSize(16);
+        preview.setTextColor(Color.BLACK); preview.setText(ticket); preview.setTextIsSelectable(false); preview.setTextSize(16);
         scroll.addView(preview); layout.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         printButton = new Button(this); printButton.setText("Imprimir ticket"); printButton.setEnabled(false);
         printButton.setOnClickListener(this::print); layout.addView(printButton);
+        retryButton = new Button(this); retryButton.setText("Reconectar impresora"); retryButton.setVisibility(View.GONE);
+        retryButton.setOnClickListener(v -> { if (!submitted) recreate(); }); layout.addView(retryButton);
         Button back = new Button(this); back.setText("Volver a Good King"); back.setOnClickListener(v -> finish()); layout.addView(back);
         setContentView(layout);
         if (submitted) status.setText("Impresión ya solicitada. Comprueba el papel.");
         if (validTicket && !submitted) {
-            try { bound = InnerPrinterManager.getInstance().bindService(this,connection);
-                if (!bound) status.setText("Servicio SUNMI no disponible");
-            } catch (Exception e) { status.setText("No se pudo conectar con SUNMI"); }
+            ui.postDelayed(() -> {
+                if (!destroyed && service == null && !submitted) {
+                    status.setText("SUNMI no respondió. Revisa la impresora y pulsa Reconectar.");
+                    retryButton.setVisibility(View.VISIBLE);
+                }
+            }, 8000);
+            // Let Android draw the preview before binding. Availability runs on a worker.
+            layout.post(() -> {
+                if (destroyed) return;
+                try {
+                    bound = InnerPrinterManager.getInstance().bindService(this, connection);
+                    if (!bound) { status.setText("Servicio SUNMI no disponible"); retryButton.setVisibility(View.VISIBLE); }
+                } catch (Exception e) { status.setText("No se pudo conectar con SUNMI"); retryButton.setVisibility(View.VISIBLE); }
+            });
         }
     }
 
     private void print(View view) {
         final SunmiPrinterService printer = service;
         if (submitted || !validTicket || printer == null) return;
-        submitted = true; printButton.setEnabled(false); status.setText("Enviando ticket...");
+        submitted = true; printButton.setEnabled(false); retryButton.setVisibility(View.GONE); status.setText("Enviando ticket...");
         // Never retry automatically: a timeout may mean the ticket already printed.
         ui.postDelayed(() -> {
             if (!destroyed && status.getText().toString().equals("Enviando ticket..."))
@@ -91,7 +118,9 @@ public final class PrintActivity extends Activity {
         new Thread(() -> {
             try {
                 if (printer.updatePrinterState() != 1) {
-                    report("Impresora no lista. Revisa papel y estado."); return;
+                    // Safe to retry: no print command has been sent yet.
+                    ui.post(() -> { if (!destroyed) { submitted=false; status.setText("Impresora no lista. Revisa el papel y pulsa Imprimir."); printButton.setEnabled(service!=null && validTicket); retryButton.setVisibility(View.VISIBLE); } });
+                    return;
                 }
                 printer.enterPrinterBuffer(true);
                 printer.setFontSize(22,null);

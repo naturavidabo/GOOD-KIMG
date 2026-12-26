@@ -1,7 +1,7 @@
 {
   "name": "good-king-compat",
   "private": true,
-  "version": "0.9.10",
+  "version": "0.9.11",
   "scripts": {
     "build:compat": "node scripts/build-compat.cjs",
     "test": "node tests/compat.cjs",
@@ -9,7 +9,8 @@
     "test:pwa": "node tests/pwa.cjs",
     "test:next": "node tests/next-version.cjs",
     "test:upgrade": "node tests/upgrade.cjs",
-    "test:sync-notice": "node tests/sync-notice.cjs"
+    "test:sync-notice": "node tests/sync-notice.cjs",
+    "test:printer": "node tests/print-connector.cjs"
   },
   "devDependencies": {
     "esbuild": "0.28.2",

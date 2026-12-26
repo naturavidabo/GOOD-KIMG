@@ -4,7 +4,7 @@ const html=fs.readFileSync('index.html','utf8'), bundle=fs.readFileSync('good-ki
 const version=JSON.parse(fs.readFileSync('version.json')).version;
 // Chrome 55 predates optional chaining, nullish coalescing, object spread and async generators.
 acorn.parse(bundle,{ecmaVersion:2017});acorn.parse(sw,{ecmaVersion:2017});
-assert.equal(version,'0.9.10');
+assert.equal(version,'0.9.11');
 assert(html.includes('good-king.compat.js?v='+version));
 assert(sw.includes('good-king.compat.js?v='+version));
 assert(!html.includes('app.js?v='));
@@ -12,7 +12,7 @@ assert(html.includes('compat.css?v='+version));
 assert(html.includes('ticketFormat'));
 assert(fs.readFileSync('app.js','utf8').includes("const APP_VERSION = '"+version+"'"));
 assert(fs.readFileSync('app.js','utf8').includes("register('./sw.js'"));
-const sandbox={window:{},navigator:{userAgent:'SUNMI'},document:{documentElement:{classList:{add(){},toggle(n,v){sandbox.thermal=v;}}},addEventListener(){},getElementById(){return null;}},localStorage:{setItem(k,v){sandbox.saved=v;},getItem(){return null;}},alert(){sandbox.warned=true;}};
+const sandbox={URL,window:{},navigator:{userAgent:'SUNMI'},document:{baseURI:'https://example.invalid/GOOD-KIMG/',documentElement:{classList:{add(){},toggle(n,v){sandbox.thermal=v;}}},addEventListener(){},getElementById(){return null;}},localStorage:{setItem(k,v){sandbox.saved=v;},getItem(){return null;}},alert(){sandbox.warned=true;}};
 vm.createContext(sandbox);
 vm.runInContext('Object.fromEntries=undefined; String.prototype.padStart=undefined; Promise.prototype.finally=undefined;',sandbox);
 vm.runInContext(fs.readFileSync('compat.js','utf8'),sandbox);
@@ -32,7 +32,8 @@ const incomplete=sandbox.window.GKPrinting.makeTicket({...sale,receivedAmount:nu
 assert(!incomplete.includes('Recibido:'));assert(!incomplete.includes('Cambio:'));
 const intent=sandbox.window.GKPrinting.nativeUrl(ticket);
 assert(intent.startsWith('intent://print#Intent;scheme=goodking;package=bo.goodking.print;S.ticket='));
-assert.equal(decodeURIComponent(intent.split('S.ticket=')[1].split(';end')[0]),ticket);
+assert.equal(decodeURIComponent(intent.split('S.ticket=')[1].split(';S.browser_fallback_url=')[0]),ticket);
+assert.equal(decodeURIComponent(intent.split('S.browser_fallback_url=')[1].split(';end')[0]),'https://example.invalid/GOOD-KIMG/printer-help.html');
 assert.throws(()=>sandbox.window.GKPrinting.nativeUrl(''));
 assert.throws(()=>sandbox.window.GKPrinting.nativeUrl('x'.repeat(7001)));
 assert(!bundle.includes('Hotfix de acceso, PWA y sincronización'));

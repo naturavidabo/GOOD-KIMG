@@ -1,5 +1,5 @@
 'use strict';
-/* Good King V0.9.10 · caja, tickets, sesión, costos y flujo receta→mercado */
+/* Good King V0.9.11 · caja, tickets, sesión, costos y flujo receta→mercado */
 const V094_VERSION=APP_VERSION;
 let cashReceivedV094='';
 function saleTotalV094(){return cart.reduce((sum,item)=>sum+Math.round(Number(item.price||0)*100)*Number(item.qty||0),0)/100}
@@ -99,11 +99,11 @@ confirmSale=async function(){
   // The transaction already committed. Never report it as failed or keep the old cart.
   cart=[];selectedNotes.clear();cashReceivedV094='';
   try {
-    $('customNote').value='';renderQuickNotes();renderProducts();renderCart();closeCart();
+    $('customNote').value='';renderQuickNotes();resetCatalogQuantitiesV0911();renderCart();closeCart();
+    showPrint(sale);
     await refreshOrderNumber();await refreshStatus();
     if(canManageBusiness())reconcileMarketListV094().catch(console.error);
     scheduleAutoBackup(`pedido ${sale.orderNumber}`);notifyOtherTabs('sale-changed');
-    showPrint(sale);
   } catch(error) {
     console.error(error);logAppError('sale-post-commit',error,{saleId:sale.id}).catch(()=>{});
     toast(`Pedido ${sale.orderNumber} guardado. Consulta Pedidos para reimprimir.`,5200);

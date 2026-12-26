@@ -65,14 +65,42 @@
     return lines.join('\n');
   }
   var testTicket='GOOD KING\nPrueba de impresora 58 mm\n--------------------------------\n01234567890123456789012345678901\nImpresion correcta si se lee todo.\n';
+  // Explicit Android intent. Chrome can fall back to a local help page, never a blank URL.
+  var nativeBusy=false, nativeTimer=null, nativeLeftPage=false;
   function nativeUrl(ticket) {
     if(typeof ticket!=='string'||!ticket.trim()||ticket.length>7000)throw new Error('Ticket vacío o demasiado largo.');
-    return 'intent://print#Intent;scheme=goodking;package=bo.goodking.print;S.ticket='+encodeURIComponent(ticket)+';end';
+    var fallback=new URL('printer-help.html',document.baseURI).href;
+    return 'intent://print#Intent;scheme=goodking;package=bo.goodking.print;S.ticket='+encodeURIComponent(ticket)+';S.browser_fallback_url='+encodeURIComponent(fallback)+';end';
+  }
+  function printStatus(message){
+    ['gkPrintStatus','gkTestPrintStatus'].forEach(function(id){var el=document.getElementById(id);if(el){el.textContent=message;el.hidden=!message;}});
+  }
+  function setNativeBusy(value){
+    nativeBusy=value;
+    ['printSunmiBtn','testSunmiBtn'].forEach(function(id){var el=document.getElementById(id);if(el)el.disabled=value;});
+  }
+  function resetNative(message){
+    clearTimeout(nativeTimer);setNativeBusy(false);nativeLeftPage=false;printStatus(message);
   }
   function nativePrint(ticket) {
-    if(!android)return;
-    try { window.location.href=nativeUrl(ticket); }
-    catch(e) { alert(e.message || 'No se pudo abrir el conector SUNMI.'); }
+    if(!android||nativeBusy)return;
+    if(typeof cart!=='undefined'&&cart.length){printStatus('Termina o vacía el pedido actual antes de abrir el conector.');return;}
+    var url;
+    try {url=nativeUrl(ticket);}
+    catch(e){printStatus(e.message||'No se pudo preparar el ticket.');return;}
+    setNativeBusy(true);nativeLeftPage=false;
+    printStatus('Abriendo Good King Impresora… Confirma allí. No se volverá a enviar automáticamente.');
+    nativeTimer=setTimeout(function(){
+      if(!nativeLeftPage)resetNative('No se pudo confirmar la apertura. Comprueba Good King Impresora o utiliza la ayuda.');
+    },4500);
+    // Perform navigation synchronously within the click, so Chrome retains user activation.
+    try { window.location.href=url; }
+    catch(e) {resetNative('No se pudo abrir Good King Impresora. Revisa la ayuda.');}
+  }
+  function nativeVisibility(){
+    if(!nativeBusy)return;
+    if(document.visibilityState==='hidden'){nativeLeftPage=true;clearTimeout(nativeTimer);}
+    else if(nativeLeftPage)resetNative('De regreso en Good King. Verifica el papel antes de reimprimir; el pedido ya está guardado.');
   }
   function chooseCopy(value){
     copyMode=value==='kitchen'||value==='client'?value:'both';
@@ -86,11 +114,12 @@
     choose:choose,
     makeTicket:makeTicket,
     nativeUrl:nativeUrl,
-    setSale:function(sale){currentSale=sale;},
+    setSale:function(sale){currentSale=sale;if(!nativeBusy)printStatus('');},
     chooseCopy:chooseCopy,
     nativePrint:function(){if(currentSale)nativePrint(makeTicket(currentSale,copyMode));},
     testNative:function(){nativePrint(testTicket);},
     hasAndroid:android,
+    isLaunching:function(){return nativeBusy;},
     print:function () {
       if(typeof window.print!=='function'){alert('La impresión web no está disponible. Utiliza el conector SUNMI autorizado si está instalado.');return;}
       try{window.print();}catch(e){alert('No se pudo abrir la impresión web. La venta registrada no cambia.');}
@@ -102,6 +131,9 @@
     var preferred='both';try{preferred=localStorage.getItem('gk-print-copy')||'both';}catch(e){}
     chooseCopy(preferred);if(copy)copy.addEventListener('change',function(){chooseCopy(copy.value);});
     var nativeButton=document.getElementById('printSunmiBtn'),testButton=document.getElementById('testSunmiBtn');
+    var help=document.getElementById('gkPrinterHelp');if(help)help.hidden=!android;
+    document.addEventListener('visibilitychange',nativeVisibility);
+    window.addEventListener('pageshow',function(){if(nativeBusy&&nativeLeftPage)nativeVisibility();});
     if(nativeButton){nativeButton.hidden=!android;nativeButton.addEventListener('click',window.GKPrinting.nativePrint);}
     if(testButton){testButton.hidden=!android;testButton.addEventListener('click',window.GKPrinting.testNative);}
     var field=document.getElementById('ticketFormat');

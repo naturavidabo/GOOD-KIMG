@@ -1,6 +1,10 @@
-# Good King V0.9.10
+# Good King V0.9.11
 
 Versión de consolidación operativa previa a V1.0.0. Integra control remoto, sincronización resistente a fallos, protección de cambios locales pendientes, permisos reforzados y diagnóstico ampliado.
+
+## Corrección V0.9.11
+- Recuperación de impresión SUNMI, protección del ticket y optimización de rendimiento.
+- Ver `docs/CORRECCION_V0911.md`.
 
 ## Corrección V0.9.10
 - Indicador de sincronización sin falsas alertas y mensaje visible al abrir menú.

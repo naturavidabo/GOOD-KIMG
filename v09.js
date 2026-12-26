@@ -100,7 +100,7 @@ async function syncWorkerV09({ force = false } = {}) {
     const deviceId = await getDeviceId();
     await registerRemoteDevice();
     const now = Date.now();
-    const allQueue=await getAllRecords('syncQueue');
+    const allQueue=await pendingQueueV099(db.transaction('syncQueue','readonly'));
     const queue=syncQueuePlanV099(allQueue,force,now);
 
 
@@ -152,7 +152,6 @@ async function syncWorkerV09({ force = false } = {}) {
     return { synced, failed, pulled, blocked, checked:true };
   } finally {
     syncInProgress = false;
-    await refreshStatus();
     if (['settings','dashboard'].includes(currentModuleKey)) await renderModule(currentModuleKey);
   }
 }

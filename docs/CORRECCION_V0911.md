@@ -1,0 +1,9 @@
+# Good King 0.9.11 — impresión y rendimiento
+
+El enlace explícito al paquete Android bo.goodking.print incluye una salida de recuperación local si Chrome no puede abrir el conector. Se evita doble toque, se informa de apertura no confirmada y del retorno, y se protege un carrito sin guardar. No se afirma impresión exitosa desde la web. La página de ayuda está en la caché PWA y no contiene datos de tickets. Las ventas permanecen en IndexedDB.
+
+El código fuente del conector Android 0.1.1 muestra el estado de conexión y permite reconectar sin autoimprimir; mueve la verificación del servicio SUNMI fuera del hilo visual, controla fallos antes de enviar y mantiene el bloqueo de reintentos cuando no se conoce si ya salió papel. Se añade compilación de APK de prueba mediante GitHub Actions. No se debe instalar sobre el APK existente si la firma no coincide. No se modifica administración del dispositivo ni Supabase.
+
+Rendimiento: una consulta indexada de pendientes en lugar de tres lecturas completas de la cola; no reconstruye menú si no cambia el rol, ni tarjetas tras cobro, ni catálogo si la descarga no cambia sus productos. Evita escritura de instantáneas idénticas; lee ventas por fecha cuando corresponde; evita clonar cinco respaldos completos para mantener su retención. La vista previa aparece primero y el respaldo automático se difiere de forma acotada mientras está abierta. Conserva el guardado transaccional de ventas y las comprobaciones de sincronización.
+
+Pruebas locales: npm test, test:printer (intent/selección, bloqueo de doble toque, recuperación de retorno/timeout), test:browser (tres perfiles), test:pwa (incluida ayuda offline), test:next, test:sync-notice, test:upgrade (0.9.10→0.9.11). No reproducen el sistema de impresión Android ni el hardware SUNMI. Se requiere diagnóstico del conector instalado, confirmación de modelo/firma y prueba física del ticket. No se ha medido el tiempo de respuesta en el POS físico.

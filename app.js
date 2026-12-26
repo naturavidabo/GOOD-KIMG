@@ -1,7 +1,7 @@
 'use strict';
 
 const APP_ID = 'good-king';
-const APP_VERSION = '0.9.10';
+const APP_VERSION = '0.9.11';
 const PUBLIC_CONFIG = window.GOOD_KING_CONFIG || {};
 const PUBLIC_CONFIG_VERSION = String(PUBLIC_CONFIG.configVersion || 'unknown');
 const PUBLIC_CONFIG_BUILD = String(PUBLIC_CONFIG.build || 'unknown');
@@ -358,7 +358,7 @@ async function nextOrderPreview() {
   const date = localDateKey();
   const counter = await getRecord('settings', `order-counter-${date}`);
   if (counter) return Number(counter.value || 0) + 1;
-  const sales = (await getAllRecords('sales')).filter(sale => sale.date === date);
+  const sales = await requestPromise(db.transaction('sales','readonly').objectStore('sales').index('date').getAll(date));
   return Math.max(0, ...sales.map(sale => Number(sale.orderNumber || 0))) + 1;
 }
 
@@ -433,6 +433,12 @@ function changeProductQuantity(id, delta) {
   renderCart();
 }
 
+function resetCatalogQuantitiesV0911(){
+  $('productGrid').querySelectorAll('.product-stepper').forEach(stepper=>{
+    const count=stepper.querySelector('b'),minus=stepper.querySelector('button[data-delta="-1"]');
+    if(count)count.textContent='0';if(minus)minus.disabled=true;
+  });
+}
 function changeCartQuantity(id, delta) {
   changeProductQuantity(id, delta);
 }
@@ -638,7 +644,7 @@ function showPrint(sale, title = 'Pedido registrado') {
 }
 
 async function salesForDate(date = localDateKey(), includeCancelled = false) {
-  const sales = (await getAllRecords('sales')).filter(sale => sale.date === date);
+  const sales = await requestPromise(db.transaction('sales','readonly').objectStore('sales').index('date').getAll(date));
   return includeCancelled ? sales : sales.filter(sale => sale.status === 'confirmed');
 }
 
@@ -779,18 +785,22 @@ async function createAutoBackup(reason = 'automático') {
   const packaged = await packageBackup(reason);
   const record = { id:uid(), createdAt:packaged.exportedAt, reason, checksum:packaged.checksum, payload:packaged };
   await putRecord('backups', record);
-  const backups = (await getAllRecords('backups')).sort((a,b) => String(b.createdAt).localeCompare(String(a.createdAt)));
-  if (backups.length > 5) {
-    const transaction = db.transaction('backups','readwrite');
-    backups.slice(5).forEach(item => transaction.objectStore('backups').delete(item.id));
-    await transactionPromise(transaction);
-  }
+  const transaction=db.transaction('backups','readwrite'),done=transactionPromise(transaction);
+  const store=transaction.objectStore('backups');
+  const keys=await requestPromise(store.index('createdAt').getAllKeys());
+  keys.slice(0,Math.max(0,keys.length-5)).forEach(id=>store.delete(id));
+  await done;
   return record;
 }
 
 function scheduleAutoBackup(reason) {
   clearTimeout(backupTimer);
-  backupTimer = setTimeout(() => createAutoBackup(reason).catch(error => console.error('No se pudo crear respaldo automático', error)), 800);
+  const started=Date.now();
+  const run=()=>{
+    if((isSaving||$('printDialog')?.open||window.GKPrinting?.isLaunching())&&Date.now()-started<20000){backupTimer=setTimeout(run,1500);return;}
+    createAutoBackup(reason).catch(error=>console.error('No se pudo crear respaldo automático',error));
+  };
+  backupTimer=setTimeout(run,1500);
 }
 
 async function exportBackup() {
@@ -1382,11 +1392,12 @@ async function registerRemoteDevice() {
 
 function updateAuthenticatedUI() {
   const label = authContext ? `${authContext.displayName} · ${roleLabel(authContext.role)}` : 'Sin sesión';
-  $('userStatus').textContent = label;
+  if($('userStatus').textContent!==label)$('userStatus').textContent = label;
   $('userStatus').className = `user-status ${authContext?.offline ? 'offline' : 'online'}`;
-  $('sideUserText').textContent = label;
+  if($('sideUserText').textContent!==label)$('sideUserText').textContent = label;
   $('logoutBtn').hidden = !authSession && !authContext;
-  renderSideLinks();
+  const role=authContext?.role||'';
+  if($('sideLinks').dataset.role!==role||!$('sideLinks').childElementCount){renderSideLinks();$('sideLinks').dataset.role=role;}
 }
 
 async function completeAuthentication(session, options={}) {
@@ -1549,16 +1560,13 @@ function pendingProtectsV099(item,entity,id){
   if(entity==='inventoryIngredients'&&['inventoryMovementsLocal','purchasesLocal'].includes(item.entity))return String(p.ingredient?.id||p.ingredientId)===String(id);
   return false;
 }
+function sameRemoteFieldsV0911(current,record){
+  return !!current&&Object.keys(record).every(key=>JSON.stringify(current[key])===JSON.stringify(record[key]));
+}
 async function applyRemoteRecordV099(storeName,record,merge=false){
   const tx=db.transaction([storeName,'syncQueue'],'readwrite'),done=transactionPromise(tx);
-  const pending=await pendingQueueV099(tx);
   const store=tx.objectStore(storeName);
   const current=await requestPromise(store.get(record.id));
-  if(pending.some(item=>pendingProtectsV099(item,storeName,record.id))){
-    await done;
-    if(current&&Date.parse(record.updatedAt||'')>Date.parse(current.updatedAt||'')&&JSON.stringify(current)!==JSON.stringify(record))await recordConflictV09({entity:storeName,entityId:record.id,localRecord:current,remoteRecord:record}).catch(console.error);
-    return false;
-  }
   if(current && Date.parse(current.updatedAt||current.createdAt||'')>Date.parse(record.updatedAt||record.createdAt||'')){await done;return false;}
   if(storeName==='productCatalog'&&current){
     if(record.imageUrl==null)record.imageUrl=current.imageUrl;
@@ -1568,6 +1576,14 @@ async function applyRemoteRecordV099(storeName,record,merge=false){
     if(record.receivedAmount==null&&current.receivedAmount!=null)record.receivedAmount=current.receivedAmount;
     if(record.changeAmount==null&&current.changeAmount!=null)record.changeAmount=current.changeAmount;
     if(current.costCoverage!=null)record.costCoverage=current.costCoverage;
+  }
+  // Matching snapshots do not cause any write or invalidate product image nodes.
+  if(sameRemoteFieldsV0911(current,record)&&(merge||Object.keys(current).length===Object.keys(record).length)){await done;return false;}
+  const pending=await pendingQueueV099(tx);
+  if(pending.some(item=>pendingProtectsV099(item,storeName,record.id))){
+    await done;
+    if(current&&Date.parse(record.updatedAt||'')>Date.parse(current.updatedAt||'')&&JSON.stringify(current)!==JSON.stringify(record))await recordConflictV09({entity:storeName,entityId:record.id,localRecord:current,remoteRecord:record}).catch(console.error);
+    return false;
   }
   store.put(merge&&current?{...current,...record}:record);
   await done;return true;
@@ -1630,7 +1646,7 @@ async function pushUnsyncedAudits(deviceId) {
 
 async function pullRemoteCoreData() {
   if (!supabaseClient || !authContext || !navigator.onLine) return {pulled:0};
-  const pendingIds=new Set((await getAllRecords('syncQueue')).filter(q=>q.status!=='synced').map(q=>`${q.entity}:${q.entityId}`));
+  const pendingIds=new Set((await pendingQueueV099(db.transaction('syncQueue','readonly'))).map(q=>`${q.entity}:${q.entityId}`));
   let pulled=0;
   const [{data:cash,error:cashError},{data:sales,error:salesError},{data:customers,error:customersError},{data:credits,error:creditsError},{data:remoteProducts,error:productsError}] = await Promise.all([
     supabaseClient.from('cash_sessions').select('*').eq('business_id',authContext.businessId),
@@ -1641,13 +1657,15 @@ async function pullRemoteCoreData() {
   ]);
   const firstError=[cashError,salesError,customersError,creditsError,productsError].find(Boolean); if(firstError)throw firstError;
   for(const row of cash||[]){if(pendingIds.has(`cashSessions:${row.id}`))continue;if(await applyRemoteRecordV099('cashSessions',{id:row.id,date:row.business_date,openedAt:row.opened_at,openingAmount:Number(row.opening_amount||0),closedAt:row.closed_at,closingAmount:row.counted_cash==null?null:Number(row.counted_cash),expectedAmount:row.expected_cash==null?null:Number(row.expected_cash),difference:row.difference==null?null:Number(row.difference),nextFund:row.next_fund==null?null:Number(row.next_fund),status:row.status,updatedAt:row.updated_at,appVersion:APP_VERSION,remote:true}))pulled++;}
-  for(const row of sales||[]){if(pendingIds.has(`sales:${row.id}`))continue;if(await applyRemoteRecordV099('sales',{id:row.id,date:row.business_date,orderNumber:Number(row.order_number),orderType:row.order_type==='takeaway'?'Para llevar':'Para la mesa',payment:row.payment_method==='qr'?'QR':row.payment_method==='credit'?'Fiado':'Efectivo',note:row.notes||'',total:Number(row.total||0),estimatedCost:Number(row.estimated_cost||0),inventoryConsumption:Array.isArray(row.inventory_consumption)?row.inventory_consumption:[],status:row.status==='cancelled'?'cancelled':'confirmed',cashSessionId:row.cash_session_id,customerId:row.customer_id,createdAt:row.created_at,updatedAt:row.updated_at,cancelledAt:row.cancelled_at,cancellationReason:row.cancelled_reason,items:(row.sale_items||[]).filter(i=>!i.deleted_at).map(i=>({id:i.payload?.local_product_id||i.product_id||i.id,remoteId:i.id,name:i.product_name,qty:Number(i.quantity),price:Number(i.unit_price)})),appVersion:APP_VERSION,remote:true}))pulled++;}
+  let salesChanged=false;
+  for(const row of sales||[]){if(pendingIds.has(`sales:${row.id}`))continue;if(await applyRemoteRecordV099('sales',{id:row.id,date:row.business_date,orderNumber:Number(row.order_number),orderType:row.order_type==='takeaway'?'Para llevar':'Para la mesa',payment:row.payment_method==='qr'?'QR':row.payment_method==='credit'?'Fiado':'Efectivo',note:row.notes||'',total:Number(row.total||0),estimatedCost:Number(row.estimated_cost||0),inventoryConsumption:Array.isArray(row.inventory_consumption)?row.inventory_consumption:[],status:row.status==='cancelled'?'cancelled':'confirmed',cashSessionId:row.cash_session_id,customerId:row.customer_id,createdAt:row.created_at,updatedAt:row.updated_at,cancelledAt:row.cancelled_at,cancellationReason:row.cancelled_reason,items:(row.sale_items||[]).filter(i=>!i.deleted_at).map(i=>({id:i.payload?.local_product_id||i.product_id||i.id,remoteId:i.id,name:i.product_name,qty:Number(i.quantity),price:Number(i.unit_price)})),appVersion:APP_VERSION,remote:true})){pulled++;salesChanged=true;}}
   for(const row of customers||[]){if(pendingIds.has(`clients:${row.id}`))continue;if(await applyRemoteRecordV099('clients',{id:row.id,name:row.name,phone:row.phone||'',note:row.notes||'',creditAllowed:Boolean(row.credit_allowed),balance:Number(row.balance||0),active:row.active!==false,createdAt:row.created_at,updatedAt:row.updated_at,appVersion:APP_VERSION,remote:true}))pulled++;}
   for(const row of credits||[]){if(pendingIds.has(`clientPayments:${row.id}`))continue;if(await applyRemoteRecordV099('clientPayments',{id:row.id,clientId:row.customer_id,type:row.movement_type==='charge'?'charge':'payment',amount:Number(row.amount),method:row.payment_method==='qr'?'QR':row.movement_type==='charge'?'Fiado':'Efectivo',detail:row.detail||'',date:String(row.created_at).slice(0,10),createdAt:row.created_at,updatedAt:row.updated_at,appVersion:APP_VERSION,remote:true}))pulled++;}
-  for(const row of remoteProducts||[]){const localId=row.payload?.local_id||`remote-${row.id}`;if(pendingIds.has(`productCatalog:${localId}`))continue;const category=row.product_categories?.code==='drinks'?'Bebidas':row.product_categories?.code==='extras'?'Extras':'Menú';if(await applyRemoteRecordV099('productCatalog',{id:localId,remoteId:row.id,name:row.name,price:Number(row.price||0),category,desc:row.description||'',badge:row.payload?.badge||'Good King',emoji:row.icon||'🍽️',status:row.availability==='sold_out'?'soldout':row.availability==='low_stock'?'low':'available',active:row.active!==false,sortOrder:Number(row.sort_order||0),createdAt:row.created_at,updatedAt:row.updated_at,appVersion:APP_VERSION,remote:true}))pulled++;}
-  await ensureDefaultCatalog(); renderProducts();
+  let catalogChanged=false;
+  for(const row of remoteProducts||[]){const localId=row.payload?.local_id||`remote-${row.id}`;if(pendingIds.has(`productCatalog:${localId}`))continue;const category=row.product_categories?.code==='drinks'?'Bebidas':row.product_categories?.code==='extras'?'Extras':'Menú';if(await applyRemoteRecordV099('productCatalog',{id:localId,remoteId:row.id,name:row.name,price:Number(row.price||0),category,desc:row.description||'',badge:row.payload?.badge||'Good King',emoji:row.icon||'🍽️',status:row.availability==='sold_out'?'soldout':row.availability==='low_stock'?'low':'available',active:row.active!==false,sortOrder:Number(row.sort_order||0),createdAt:row.created_at,updatedAt:row.updated_at,appVersion:APP_VERSION,remote:true})){pulled++;catalogChanged=true;}}
+  if(catalogChanged||!products.length){await ensureDefaultCatalog();renderProducts();}
   await putRecord('remoteSnapshots',{id:'last-pull',updatedAt:nowIso(),counts:{cash:(cash||[]).length,sales:(sales||[]).length,customers:(customers||[]).length,credits:(credits||[]).length,products:(remoteProducts||[]).length}});
-  await loadCash(); await repairOrderCounters(); await refreshOrderNumber();
+  await loadCash(); if(salesChanged)await repairOrderCounters(); await refreshOrderNumber();
   return {pulled};
 }
 
@@ -2138,7 +2156,7 @@ async function init() {
   await bootstrapAuthentication();
   const initialModule = location.hash.replace('#','');
   if (initialModule && initialModule !== 'sales') setTimeout(()=>navigate(initialModule),200);
-  setTimeout(() => createAutoBackup('inicio de V'+APP_VERSION).catch(console.error), 1800);
+  setTimeout(() => scheduleAutoBackup('inicio de V'+APP_VERSION), 1800);
   setTimeout(() => syncPendingRecords().catch(console.error), 3200);
 }
 

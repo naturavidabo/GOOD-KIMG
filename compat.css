@@ -78,3 +78,11 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 #printDialog .dialog-actions{flex-wrap:wrap;gap:7px}
 #printDialog .dialog-actions label{min-width:0;font-size:12px}
 #ticketCopy{max-width:100%;font-size:14px}
+
+/* Keep the receipt help visible without covering the ticket or navigation. */
+.gk-print-status{font-size:12px;line-height:1.4;color:#71470d;background:#fff7dd;padding:8px 10px;border-radius:8px;margin:5px 0}
+.gk-print-status[hidden],#gkPrinterHelp[hidden]{display:none!important}
+.gk-printer-help{font-size:12px;line-height:1.4;padding:5px 0}
+.gk-printer-help summary{font-weight:650;cursor:pointer}
+.gk-printer-help p{margin:5px 0}
+@media print{.gk-print-status,.gk-printer-help{display:none!important}}

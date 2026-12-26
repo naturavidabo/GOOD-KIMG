@@ -50,12 +50,13 @@ function renderSyncNoticeV0910(state){
   button.textContent=manualSyncV0910?'Sincronizando…':'Reintentar sincronización';
 }
 refreshStatus=async function(){
-  await originalRefreshStatusV092();
-  const q=await getAllRecords('syncQueue');
+  // One indexed read of outstanding rows, instead of cloning the historical queue three times.
+  const q=await pendingQueueV099(db.transaction('syncQueue','readonly'));
+  updateAuthenticatedUI();
   const pending=q.filter(i=>i.status==='pending').length,errors=q.filter(i=>i.status==='error').length,blocked=q.filter(i=>i.status==='blocked').length;
   const cloud=!navigator.onLine?'Nube pendiente':cloudHealthV092.state==='healthy'?'Nube activa':cloudHealthV092.state==='unreachable'?'Nube sin respuesta':'Nube verificando';
   const s=$('syncStatus');
-  if(s){s.textContent=(navigator.onLine?'Internet activo':'Sin internet')+' · '+cloud+' · '+pending+' pendiente(s)'+(errors?' · '+errors+' en reintento':'')+(blocked?' · '+blocked+' bloqueado(s)':'');s.title=cloudHealthV092.message||cloud;}
+  if(s){s.textContent=(navigator.onLine?'Internet activo':'Sin internet')+' · '+cloud+' · '+pending+' pendiente(s)'+(errors?' · '+errors+' en reintento':'')+(blocked?' · '+blocked+' bloqueado(s)':'');s.title=cloudHealthV092.message||cloud;s.className=navigator.onLine?(errors||blocked?'warning':'online'):'offline';}
   const state=syncNoticeStateV0910({queue:q,online:navigator.onLine,signedIn:!!authContext,offlineSession:!!authContext?.offline,cloudFailures:cloudHealthV092.failures||0,enabled:runtimeSupabaseConfig.enabled!==false,attemptFailed:lastSyncFailureV0910,role:authContext?.role,now:Date.now()});
   renderSyncNoticeV0910(state);
 };

@@ -1,5 +1,10 @@
 # Changelog Good King
 
+## V0.9.11
+- Recuperación de SUNMI sin pérdida de venta, control de doble toque y página de ayuda.
+- Menos lecturas y redibujados de ventas, catálogo y menú; respaldo automático diferido.
+- Conector Android 0.1.1, pendiente de verificación física y firma del dispositivo.
+
 ## V0.9.10
 - Avisos de sincronización con motivo visible, reintento y distinción de cola normal.
 - Sin cambios en el esquema ni eliminación de datos.
