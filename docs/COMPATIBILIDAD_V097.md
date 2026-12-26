@@ -17,7 +17,7 @@ npm test
 npx playwright install chromium
 npm run test:browser
 
-Pruebas locales: compilación y análisis ES2017, referencias de versión y caché, APIs de compatibilidad y elección de formato. El test navegador disponible en tests/browser-smoke.cjs no pudo ejecutarse en el entorno por falta de binario Chromium utilizable. No se verificó Android real, impresiones ni ventas contra producción.
+Pruebas locales: compilación y análisis ES2017, referencias de versión y caché, APIs de compatibilidad y elección de formato. Prueba de navegador Chromium local: tres perfiles aprobados (móvil 390×844, capacidades antiguas simuladas 360×640, PC 1280×800). Se verificaron pantalla de acceso, UUID, apertura de los dos tickets de ejemplo, ancho térmico de 204 px (~54 mm) y cambio de formato sin errores JavaScript. La prueba bloquea tráfico externo y no realiza ventas reales. Se eliminaron la carga duplicada de v092 y el registro duplicado del service worker; consultas de arranque esperan la apertura de IndexedDB. No se verificó Android/WebView antiguo real, impresora física ni ventas contra producción.
 
 ## Política de despliegue
 Rama de candidato: no fusionar hasta pasar pruebas de navegador, autenticación con cuenta de prueba, regresión de ventas y sincronización y comprobar que el service worker activa el shell completo. Android 7.1 no recibe parches modernos; restringir su uso a una red controlada y no almacenar credenciales de administración en él.

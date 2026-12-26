@@ -7,7 +7,7 @@ const {chromium}=require('playwright'),fs=require('node:fs'),http=require('node:
    const ctx=await browser.newContext({viewport:{width:profile.width,height:profile.height},serviceWorkers:'block'});
    await ctx.route('**/*',route=>route.request().url().startsWith(origin)?route.continue():route.abort());
    if(profile.legacy)await ctx.addInitScript(()=>{Object.fromEntries=undefined;String.prototype.padStart=undefined;Promise.prototype.finally=undefined;crypto.randomUUID=undefined;window.AbortController=undefined;CSS.supports=()=>false;});
-   const page=await ctx.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
+   const page=await ctx.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.stack||e.message));
    await page.goto(origin);await page.waitForTimeout(1500);
    assert(await page.locator('#authGate').isVisible());assert.equal(await page.title(),'Good King V0.9.7');
    const x=await page.evaluate(()=>({id:uid(),active:typeof GKPrinting==='object',legacy:document.documentElement.classList.contains('gk-legacy')}));

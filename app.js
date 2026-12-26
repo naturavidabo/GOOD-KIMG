@@ -61,6 +61,8 @@ const modules = [
 ];
 
 let db;
+let resolveStorageReadyV097;
+const storageReadyV097 = new Promise(resolve => { resolveStorageReadyV097 = resolve; });
 let products = [];
 let quickNotes = [...DEFAULT_QUICK_NOTES];
 let cart = [];
@@ -162,6 +164,7 @@ function openDB() {
     };
     request.onsuccess = () => {
       db = request.result;
+      resolveStorageReadyV097();
       db.onversionchange = () => {
         db.close();
         alert('Good King fue actualizado en otra pestaña. Recarga esta página para continuar.');

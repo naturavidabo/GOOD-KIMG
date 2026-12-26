@@ -422,6 +422,7 @@ function patchV09Ui() {
 }
 
 window.addEventListener('DOMContentLoaded', () => setTimeout(async()=>{
+  await storageReadyV097;
   patchV09Ui();
   await refreshStatus();
   // Sincronización de mantenimiento: no interrumpe ventas y respeta el bloqueo entre pestañas.
@@ -432,3 +433,4 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(async()=>{
     if (document.visibilityState === 'visible' && navigator.onLine && authContext && !authContext.offline) syncPendingRecords().catch(()=>{});
   });
 }, 20));
+
