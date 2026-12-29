@@ -1,0 +1,14 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'bo.goodking.pos'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'bo.goodking.pos'
+        minSdk 23
+        targetSdk 34
+        versionCode 1
+        versionName '0.9.16-apk.1'
+    }
+    sourceSets.main.java.srcDir '../../android-printer/app/src/main/java'
+}
+dependencies { implementation 'com.sunmi:printerlibrary:1.0.18' }
