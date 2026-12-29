@@ -28,7 +28,7 @@ renderProducts = function() {
   const pages=Math.max(1,Math.ceil(list.length/limit));
   catalogPageV0913=Math.min(catalogPageV0913,pages-1);
   const visible=list.slice(catalogPageV0913*limit,(catalogPageV0913+1)*limit);
-  const key=JSON.stringify([viewKey,catalogPageV0913,list.length,visible.map(p=>[p.id,p.name,p.category,p.status,p.price,p.desc,p.emoji,p.imageUrl,getCartQuantity(p.id)])]);
+  const key=JSON.stringify([viewKey,catalogPageV0913,list.length,visible.map(p=>[p.id,p.name,p.category,p.status,p.price,p.desc,p.emoji,p.imageUrl])]);
   const grid=$('productGrid'),paging=$('gkCatalogPaging');
   paging.hidden=pages<=1;
   $('gkCatalogPage').textContent=(catalogPageV0913+1)+' / '+pages;
@@ -47,6 +47,7 @@ renderProducts = function() {
       <div class="product-body"><h3>${escapeHTML(product.name)}</h3><p>${escapeHTML(product.desc || '')}</p><div class="product-price"><strong>${money(product.price)}</strong></div><div class="product-stepper"><button data-id="${escapeHTML(product.id)}" data-delta="-1" aria-label="Restar ${escapeHTML(product.name)}" ${quantity===0?'disabled':''}>−</button><b>${quantity}</b><button data-id="${escapeHTML(product.id)}" data-delta="1" aria-label="Agregar ${escapeHTML(product.name)}" ${soldOut?'disabled':''}>＋</button></div></div>
     </article>`;
   }).join('') || '<div class="empty-state">No se encontraron productos.</div>';
+  loadLiteCatalogPhotos(grid);
   grid.onclick=event=>{const button=event.target.closest('.product-stepper button');if(button&&!button.disabled)changeProductQuantity(button.dataset.id,Number(button.dataset.delta));};
   $('gkCatalogPrev').onclick=()=>{catalogPageV0913--;renderProducts();};
   $('gkCatalogNext').onclick=()=>{catalogPageV0913++;renderProducts();};

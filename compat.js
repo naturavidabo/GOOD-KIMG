@@ -145,6 +145,11 @@
       try{window.print();}catch(e){alert('No se pudo abrir la impresión web. La venta registrada no cambia.');}
     }
   };
+  function openPrinterDiagnosis(event){
+    if(event)event.preventDefault();
+    if(typeof cart!=='undefined'&&cart.length){printStatus('Termina el pedido actual antes de abrir el diagnóstico.');return;}
+    window.location.href=new URL('printer-setup.html',document.baseURI).href;
+  }
   document.addEventListener('DOMContentLoaded',function(){
     choose(readFormat());
     var copy=document.getElementById('ticketCopy');
@@ -156,8 +161,8 @@
     document.addEventListener('visibilitychange',nativeVisibility);
     window.addEventListener('pageshow',function(){if(nativeBusy&&nativeLeftPage)nativeVisibility();});
     if(nativeButton){nativeButton.hidden=!android;nativeButton.addEventListener('click',window.GKPrinting.nativePrint);}
-    if(testButton){testButton.hidden=!android;testButton.addEventListener('click',window.GKPrinting.testNative);}
-    [['printSunmiCompatBtn',window.GKPrinting.nativeCompat],['testSunmiCompatBtn',window.GKPrinting.testCompat],['copySunmiTicketBtn',window.GKPrinting.copyCurrent]].forEach(function(pair){var el=document.getElementById(pair[0]);if(el){el.hidden=!android;el.addEventListener('click',pair[1]);}});
+    if(testButton){testButton.hidden=!android;testButton.addEventListener('click',openPrinterDiagnosis);}
+    [['printSunmiCompatBtn',window.GKPrinting.nativeCompat],['testSunmiCompatBtn',openPrinterDiagnosis],['copySunmiTicketBtn',window.GKPrinting.copyCurrent]].forEach(function(pair){var el=document.getElementById(pair[0]);if(el){el.hidden=!android;el.addEventListener('click',pair[1]);}});
 
     var field=document.getElementById('ticketFormat');
     if(field)field.addEventListener('change',function(){choose(field.value);});

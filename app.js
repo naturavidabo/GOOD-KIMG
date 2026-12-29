@@ -1,7 +1,7 @@
 'use strict';
 
 const APP_ID = 'good-king';
-const APP_VERSION = '0.9.15';
+const APP_VERSION = '0.9.16';
 const PUBLIC_CONFIG = window.GOOD_KING_CONFIG || {};
 const PUBLIC_CONFIG_VERSION = String(PUBLIC_CONFIG.configVersion || 'unknown');
 const PUBLIC_CONFIG_BUILD = String(PUBLIC_CONFIG.build || 'unknown');
@@ -33,7 +33,7 @@ function togglePosLiteV0913(){
   document.documentElement.classList.toggle('gk-pos-lite',gkPosLiteV0913);
   try{localStorage.setItem('gk-pos-lite',gkPosLiteV0913?'on':'off');}catch(_){}
   updatePosLiteButtonV0913();renderProducts();
-  toast(gkPosLiteV0913?'Modo ligero: catálogo sin descargas de fotos.':'Modo normal: fotografías activadas.');
+  toast(gkPosLiteV0913?'Modo ligero: miniaturas con carga gradual.':'Modo normal: fotografías activadas.');
 }
 const moneyFormatter = new Intl.NumberFormat('es-BO', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 

@@ -17,4 +17,5 @@ g.testNative();assert.equal(nav.length,2);for(const [id,fn] of [...timers]){time
 assert(!byId.testSunmiBtn.disabled);assert.match(byId.gkTestPrintStatus.textContent,/No se pudo confirmar/);
 g.print();assert.equal(prints,1);assert.equal(nav.length,2);
 const event={currentTarget:{tagName:'A'},preventDefault(){this.prevented=true;}};g.nativeCompat(event);assert.match(event.currentTarget.href,/package=bo.goodking.print.compat/);assert.equal(nav.length,2);assert.match(sandbox.savedAttempt.text,/COCINA/);assert.doesNotMatch(sandbox.savedAttempt.text,/CLIENTE/);const duplicate={currentTarget:{tagName:'A'},preventDefault(){this.prevented=true;}};g.nativeCompat(duplicate);assert(duplicate.prevented);
+byId.testSunmiBtn.click({preventDefault(){}});assert.equal(nav[nav.length-1],'https://example.invalid/GOOD-KIMG/printer-setup.html');
 console.log('OK: intent fallback, no double dispatch, user gesture, return/timeout, cart protection, selected copy, web print.');

@@ -1,4 +1,6 @@
-# Good King V0.9.15
+# Good King V0.9.16
+
+Miniaturas graduales en modo ligero y diagnóstico local de instalación SUNMI.
 
 Versión de consolidación operativa previa a V1.0.0. Integra control remoto, sincronización resistente a fallos, protección de cambios locales pendientes, permisos reforzados y diagnóstico ampliado.
 
