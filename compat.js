@@ -17,6 +17,7 @@
   // The WebView may not expose a valid Android platform print service.
   var nativePrinter = /SUNMI|V2[ _-]?PRO|T5921/i.test(navigator.userAgent);
   var android = /Android/i.test(navigator.userAgent) || nativePrinter;
+  document.documentElement.classList.toggle('gk-native-pos',android);
   var currentSale = null;
   var copyMode='both';
   var format,printStage='client',pendingCopy='',ticketName='';
@@ -71,9 +72,11 @@
   function actualCopy(){return copyMode==='both'?(printStage==='cut'||printStage==='done'?'kitchen':'client'):copyMode;}
   function updatePrintFlow(){
     var main=document.getElementById('printSunmiCompatBtn'),retry=document.getElementById('gkRetryClientBtn'),step=document.getElementById('gkPrintStep');
-    if(main)main.textContent=copyMode==='both'?(printStage==='cut'?'2. Imprimir cocina':printStage==='done'?'Reimprimir cocina':'1. Imprimir cliente'):(copyMode==='client'?'Imprimir cliente':'Imprimir cocina');
+    if(main)main.textContent=copyMode==='both'?(printStage==='cut'?'Imprimir cocina':printStage==='done'?'Reimprimir cocina':'Imprimir cliente'):(copyMode==='client'?'Imprimir cliente':'Imprimir cocina');
     if(retry)retry.hidden=!(android&&copyMode==='both'&&printStage!=='client');
-    if(step){step.hidden=!android;step.textContent=copyMode==='both'?(printStage==='cut'?'Separa el ticket del cliente antes de imprimir cocina.':printStage==='done'?'Comprueba el ticket de cocina y pulsa Listo.':'Paso 1 de 2 · Cliente'):'Copia individual';}
+    var done=document.getElementById('printDoneBtn');if(done)done.textContent=printStage==='client'?'Listo sin imprimir':'Seguir vendiendo';
+    var nameRow=document.querySelector?document.querySelector('.gk-ticket-name'):null;if(nameRow)nameRow.hidden=android&&printStage!=='client';
+    if(step){step.hidden=!android||printStage!=='cut';step.textContent=printStage==='cut'?'Separa el papel del cliente.':'';}
     var selected=android?actualCopy():copyMode;
     document.documentElement.classList.toggle('gk-copy-kitchen',selected==='kitchen');
     document.documentElement.classList.toggle('gk-copy-client',selected==='client');
@@ -141,7 +144,7 @@
     if(document.visibilityState==='hidden'){nativeLeftPage=true;clearTimeout(nativeTimer);}
     else if(nativeLeftPage){
       if(copyMode==='both'&&pendingCopy==='client')printStage='cut';else if(copyMode==='both'&&pendingCopy==='kitchen')printStage='done';
-      pendingCopy='';updatePrintFlow();resetNative(printStage==='cut'?'Si salió el ticket, sepáralo y pulsa Imprimir cocina. Si no salió, reintenta cliente.':'Comprueba que salió el ticket. El pedido ya está guardado.');
+      pendingCopy='';updatePrintFlow();resetNative('');
     }
   }
   function chooseCopy(value){
@@ -174,10 +177,13 @@
     window.location.href=new URL('printer-setup.html',document.baseURI).href;
   }
   document.addEventListener('DOMContentLoaded',function(){
-    choose(readFormat());
+    choose(android?'thermal':readFormat());
     var copy=document.getElementById('ticketCopy');
     chooseCopy('both');if(copy)copy.addEventListener('change',function(){chooseCopy(copy.value);});
     var name=document.getElementById('gkTicketName');if(name)name.addEventListener('input',function(){setTicketName(name.value);});
+    var mic=document.getElementById('gkNameMic'),Speech=window.SpeechRecognition||window.webkitSpeechRecognition;
+    if(mic&&name&&Speech){mic.hidden=false;mic.addEventListener('click',function(){try{var recognition=new Speech();recognition.lang='es-BO';recognition.interimResults=false;recognition.onstart=function(){mic.disabled=true;mic.textContent='Escuchando';};recognition.onresult=function(e){name.value=String(e.results[0][0].transcript||'').slice(0,60);setTicketName(name.value);};recognition.onerror=function(){mic.disabled=false;mic.textContent='🎙';name.focus();};recognition.onend=function(){mic.disabled=false;mic.textContent='🎙';};recognition.start();}catch(e){mic.disabled=false;name.focus();}});}
+
     var retry=document.getElementById('gkRetryClientBtn');if(retry)retry.addEventListener('click',function(event){dispatchSale(event,'client');});
     var webPrint=document.getElementById('printBtn');if(webPrint&&android)webPrint.hidden=true;
     var help=document.getElementById('gkPrinterHelp');if(help)help.hidden=!android;

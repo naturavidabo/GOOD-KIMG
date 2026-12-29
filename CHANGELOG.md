@@ -1,5 +1,10 @@
 # Changelog Good King
 
+## V0.9.19
+- POS sin vista previa extensa ni selectores de formato; botones de impresión visibles, navegación y carrito simplificados.
+- Indicaciones rápidas sin redundancias, voz opcional para nombre si el navegador la soporta.
+- Detalle del error bloqueado visible a administradores; no elimina ni altera la cola de sincronización.
+
 ## V0.9.18
 - Solo conector compatible en ventas Android: cliente primero; cocina tras separar el papel y confirmar manualmente.
 - Ticket compacto de 32 columnas, pedido centrado, nombre opcional y vista previa por copia.

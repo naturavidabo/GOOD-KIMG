@@ -1,7 +1,7 @@
 'use strict';
 
 const APP_ID = 'good-king';
-const APP_VERSION = '0.9.18';
+const APP_VERSION = '0.9.19';
 const PUBLIC_CONFIG = window.GOOD_KING_CONFIG || {};
 const PUBLIC_CONFIG_VERSION = String(PUBLIC_CONFIG.configVersion || 'unknown');
 const PUBLIC_CONFIG_BUILD = String(PUBLIC_CONFIG.build || 'unknown');
@@ -60,7 +60,7 @@ const DEFAULT_PRODUCTS = [
   {id:'extra-huevo',category:'Extras',name:'Huevo adicional',price:3,emoji:'🍳',desc:'Una unidad',badge:'Extra'}
 ];
 
-const DEFAULT_QUICK_NOTES = ['Solo papa','Solo arroz','Papa y arroz','Sin arroz','Sin papa','Sin ensalada','Salsas aparte','Sin picante','Presa específica'];
+const DEFAULT_QUICK_NOTES = ['Solo papa','Solo arroz','Sin ensalada','Salsas aparte','Sin picante'];
 const modules = [
   ['orders','▤','Pedidos','Consulta, reimpresión y anulación con historial.'],
   ['cash','▣','Caja','Apertura, cierre, movimientos y fondo del día siguiente.'],
@@ -268,7 +268,7 @@ async function ensureDefaultCatalog() {
   products = (existing.length?existing:await getAllRecords('productCatalog'))
     .sort((a,b) => Number(a.sortOrder || 999) - Number(b.sortOrder || 999));
   const notes = await getRecord('settings', 'quick-notes');
-  quickNotes = Array.isArray(notes?.value) && notes.value.length ? notes.value : [...DEFAULT_QUICK_NOTES];
+  quickNotes = (Array.isArray(notes?.value) && notes.value.length ? notes.value : [...DEFAULT_QUICK_NOTES]).filter(note=>!['papa y arroz','sin arroz','sin papa','presa especifica'].includes(String(note).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')));
 }
 
 async function getDeviceId() {
@@ -391,7 +391,7 @@ function getCartQuantity(id) {
 function renderCategories() {
   const categories = ['Menú', 'Bebidas', 'Extras'];
   $('categoryTabs').innerHTML = categories.map(category =>
-    `<button class="${category === currentCategory ? 'active' : ''}" data-cat="${escapeHTML(category)}">${escapeHTML(category)}</button>`
+    `<button class="${category === currentCategory ? 'active' : ''}" data-cat="${escapeHTML(category)}" >${escapeHTML(category==='Menú'?'Comidas':category)}</button>`
   ).join('');
   $('categoryTabs').querySelectorAll('button').forEach(button => {
     button.onclick = () => {
@@ -464,6 +464,8 @@ function renderCart() {
   const count = cart.reduce((sum, item) => sum + item.qty, 0);
   const total = cart.reduce((sum, item) => sum + item.qty * item.price, 0);
   $('floatingCount').textContent = `${count} ${count === 1 ? 'producto' : 'productos'}`;
+  const micro=$('floatingItems');micro.textContent=cart.slice(0,2).map(i=>i.qty+' × '+i.name).join(' · ')+(cart.length>2?' · +'+(cart.length-2)+' más':'');micro.hidden=!cart.length;
+  $('clearOrderBtn').hidden=!cart.length;
   $('floatingTotal').textContent = money(total);
   $('cartTotal').textContent = money(total);
   $('cartItems').innerHTML = cart.length ? cart.map(item =>
@@ -492,7 +494,7 @@ function renderQuickNotes() {
   ).join('');
   $('quickNotes').querySelectorAll('button').forEach(button => {
     button.onclick = () => {
-      selectedNotes.has(button.dataset.note) ? selectedNotes.delete(button.dataset.note) : selectedNotes.add(button.dataset.note);
+      const note=button.dataset.note;if(selectedNotes.has(note))selectedNotes.delete(note);else{if(note==='Solo papa')selectedNotes.delete('Solo arroz');if(note==='Solo arroz')selectedNotes.delete('Solo papa');selectedNotes.add(note);}
       renderQuickNotes();
     };
   });
@@ -2138,6 +2140,7 @@ async function init() {
   $('gkPosLiteBtn').onclick=togglePosLiteV0913;updatePosLiteButtonV0913();
   $('gkCheckUpdateBtn').onclick=()=>checkForAppUpdate({interactive:true});
   $('floatingCart').onclick = openCart;
+  $('clearOrderBtn').onclick=()=>{if(isSaving||!cart.length||!confirm('¿Limpiar el pedido actual?'))return;cart=[];selectedNotes.clear();$('customNote').value='';cashReceivedV094='';resetCatalogQuantitiesV0911();renderQuickNotes();renderCart();};
   $('closeCartBtn').onclick = closeCart;
   $('cartBackdrop').onclick = closeCart;
   $('menuBtn').onclick = showSideMenu;
@@ -2146,7 +2149,7 @@ async function init() {
   $('openCashBtn').onclick = openCash;
   $('cashForm').onsubmit = confirmOpenCash;
   $('cancelOpenCash').onclick = () => $('cashDialog').close();
-  $('todayBtn').onclick = showSummary;
+  $('todayBtn').onclick = ()=>{closeSideMenu();showSummary();};
   $('confirmSaleBtn').onclick = confirmSale;
   $('closeCashBtn').onclick = prepareCloseCash;
   $('closeCashForm').onsubmit = confirmCloseCash;
@@ -2154,7 +2157,7 @@ async function init() {
   $('countedCash').oninput = updateCashDifference;
   $('printBtn').onclick = () => window.GKPrinting.print();
   $('dismissPrint').onclick = () => $('printDialog').close();
-  $('printDoneBtn').onclick = () => $('printDialog').close();
+  $('printDoneBtn').onclick = () => {$('printDialog').close();closeCart();navigate('sales');};
   $('dismissSummary').onclick = () => $('summaryDialog').close();
   $('summaryCloseButton').onclick = () => $('summaryDialog').close();
   $('dismissHealth').onclick = () => $('healthDialog').close();

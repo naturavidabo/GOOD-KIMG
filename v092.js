@@ -59,6 +59,7 @@ refreshStatus=async function(){
   if(s){s.textContent=(navigator.onLine?'Internet activo':'Sin internet')+' · '+cloud+' · '+pending+' pendiente(s)'+(errors?' · '+errors+' en reintento':'')+(blocked?' · '+blocked+' bloqueado(s)':'');s.title=cloudHealthV092.message||cloud;s.className=navigator.onLine?(errors||blocked?'warning':'online'):'offline';}
   const state=syncNoticeStateV0910({queue:q,online:navigator.onLine,signedIn:!!authContext,offlineSession:!!authContext?.offline,cloudFailures:cloudHealthV092.failures||0,enabled:runtimeSupabaseConfig.enabled!==false,attemptFailed:lastSyncFailureV0910,role:authContext?.role,now:Date.now()});
   renderSyncNoticeV0910(state);
+  const technical=$('gkSyncErrorInfo'),text=$('gkSyncErrorText');if(technical&&text){const blockedItem=q.find(i=>i.status==='blocked'&&i.lastError);technical.hidden=!(blockedItem&&authContext?.role!=='helper');text.textContent=blockedItem?String(blockedItem.entity||'Registro')+': '+String(blockedItem.lastError||'Sin detalle').slice(0,220):'';}
 };
 const syncBeforeNoticeV0910=syncPendingRecords;
 syncPendingRecords=async function(options={}){

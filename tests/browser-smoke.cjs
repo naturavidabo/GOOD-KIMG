@@ -3,13 +3,13 @@ const {chromium}=require('playwright'),fs=require('node:fs'),http=require('node:
  const server=http.createServer((req,res)=>{let p=path.resolve('.','.'+new URL(req.url,'http://localhost').pathname);if(p===path.resolve('.'))p=path.join(p,'index.html');if(!p.startsWith(path.resolve('.')+path.sep)||!fs.existsSync(p)){res.writeHead(404);return res.end();}res.setHeader('Content-Type',p.endsWith('.js')?'application/javascript':p.endsWith('.css')?'text/css':p.endsWith('.html')?'text/html':'application/json');res.end(fs.readFileSync(p));});
  await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port;
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_BIN||chromium.executablePath(),headless:true,args:['--no-sandbox']});
- try { for(const profile of [{name:'mobile',width:390,height:844},{name:'legacy-capabilities',width:360,height:640,legacy:true},{name:'desktop',width:1280,height:800}]){
-   const ctx=await browser.newContext({viewport:{width:profile.width,height:profile.height},serviceWorkers:'block'});
+ try { for(const profile of [{name:'mobile',width:390,height:844},{name:'legacy-capabilities',width:360,height:640,legacy:true},{name:'SUNMI-V2',width:360,height:640,legacy:true,android:true},{name:'desktop',width:1280,height:800}]){
+   const ctx=await browser.newContext({viewport:{width:profile.width,height:profile.height},serviceWorkers:'block',...(profile.android?{userAgent:'Mozilla/5.0 (Linux; Android 7.1.2; SUNMI V2) AppleWebKit/537.36 Chrome/55.0 Mobile Safari/537.36'}:{})});
    await ctx.route('**/*',route=>route.request().url().startsWith(origin)?route.continue():route.abort());
    if(profile.legacy)await ctx.addInitScript(()=>{Object.fromEntries=undefined;String.prototype.padStart=undefined;Promise.prototype.finally=undefined;crypto.randomUUID=undefined;window.AbortController=undefined;CSS.supports=()=>false;});
    const page=await ctx.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.stack||e.message));
    await page.goto(origin);await page.waitForTimeout(1500);
-   assert(await page.locator('#authGate').isVisible());assert.equal(await page.title(),'Good King V0.9.18');
+   assert(await page.locator('#authGate').isVisible());assert.equal(await page.title(),'Good King V0.9.19');
    await page.evaluate(()=>storageReadyV097);
    // Isolated localhost DB; all external requests blocked; no production credentials.
    const ui=await page.evaluate(()=>{
@@ -24,7 +24,7 @@ const {chromium}=require('playwright'),fs=require('node:fs'),http=require('node:
      cart=[];renderProducts();renderCart();
      return result;
    });
-   assert.equal(ui.version,'V0.9.18');assert(ui.menuWidth<=365 && ui.menuWidth>100);
+   assert.equal(ui.version,'V0.9.19');assert(ui.menuWidth<=365 && ui.menuWidth>100);
    assert.equal(ui.quantity,2);assert(ui.same);assert(!ui.toast);
    const ledger=await page.evaluate(async()=>{
      const session={id:uid(),date:localDateKey(),status:'open',openingAmount:80,openedAt:nowIso()};
@@ -45,6 +45,7 @@ const {chromium}=require('playwright'),fs=require('node:fs'),http=require('node:
    const x=await page.evaluate(()=>({id:uid(),active:typeof GKPrinting==='object',legacy:document.documentElement.classList.contains('gk-legacy')}));
    assert.match(x.id,/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i);assert(x.active);if(profile.legacy)assert(x.legacy);
    await page.evaluate(()=>{showPrint({orderNumber:1,createdAt:new Date().toISOString(),items:[{name:'Producto de prueba',qty:2,price:10}],total:20,orderType:'Para llevar',payment:'Efectivo',receivedAmount:30,changeAmount:10,note:'Sin sal'});});
+   if(profile.android){assert(!(await page.locator('#printContent').isVisible()));assert(!(await page.locator('#ticketFormat').isVisible()));assert(await page.locator('#printSunmiCompatBtn').isVisible());assert(await page.locator('#printDoneBtn').isVisible());const b=await page.locator('#printSunmiCompatBtn').boundingBox();assert(b.y+b.height<=profile.height);await page.locator('#printDoneBtn').click();assert(!(await page.locator('#printDialog').isVisible()));assert.equal(await page.locator('#categoryTabs button').first().textContent(),'Comidas');assert.equal(await page.locator('.bottom-nav button').count(),2);assert.deepEqual(errors,[]);console.log('OK SUNMI compact print and sales navigation');await ctx.close();continue;}
    await page.locator('#ticketFormat').selectOption('thermal');assert(await page.locator('html').evaluate(el=>el.classList.contains('gk-thermal')));
    await page.emulateMedia({media:'print'});const w=await page.locator('.ticket').first().evaluate(el=>el.getBoundingClientRect().width);assert(w<220&&w>180,'58mm layout width '+w);
    await page.emulateMedia({media:'screen'});await page.locator('#ticketFormat').selectOption('standard');assert(!(await page.locator('html').evaluate(el=>el.classList.contains('gk-thermal'))));

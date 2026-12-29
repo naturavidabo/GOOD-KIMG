@@ -119,3 +119,29 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .gk-ticket-name{display:block;font-size:13px;margin:6px 0}.gk-ticket-name input{display:block;width:100%;box-sizing:border-box;padding:8px;border:1px solid #ddd;border-radius:8px}
 #printSunmiCompatBtn{background:#c9101a;color:#fff;font-weight:bold}
 @media print{.gk-print-step,.gk-ticket-name,#gkRetryClientBtn{display:none!important}}
+
+/* Compact operating screen; the physical ticket is not an on-screen full-size preview. */
+.gk-native-pos #printDialog{width:calc(100% - 28px)!important;max-width:430px!important;max-height:calc(100vh - 32px)!important;box-sizing:border-box;overflow:auto}
+.gk-native-pos #printDialog .print-preview{padding:16px!important;min-height:0!important}
+.gk-native-pos #printContent,.gk-native-pos #printDialog .gk-print-select,.gk-native-pos #printDialog #dismissPrint{display:none!important}
+.gk-native-pos #printDialog .dialog-title-row{margin-bottom:4px}
+.gk-native-pos #printDialogTitle{font-size:25px!important;margin:0}
+.gk-native-pos .gk-print-info{font-size:15px;color:#4c4343;margin:4px 0 12px}
+.gk-native-pos #printDialog .gk-print-actions{display:flex!important;flex-direction:column!important;align-items:stretch!important;margin:8px 0 0!important;gap:8px!important}
+.gk-native-pos #printDialog #printSunmiCompatBtn{order:-2;display:block!important;padding:13px!important;text-align:center}
+.gk-native-pos #printDialog #printSunmiCompatBtn[hidden]{display:none!important}
+.gk-native-pos #printDialog #printDoneBtn{order:-1;min-height:44px}
+.gk-native-pos #printDialog #gkRetryClientBtn{font-size:13px;min-height:38px}
+.gk-native-pos #printDialog .gk-printer-help{font-size:12px;margin:6px 0}
+.gk-native-pos #printDialog .gk-print-status{font-size:12px;padding:5px;background:#fff!important;color:#514943}
+.gk-native-pos #printDialog .gk-print-step{background:none;padding:0;font-size:13px;color:#514943}
+.gk-ticket-name[hidden],#gkNameMic[hidden],#clearOrderBtn[hidden],#floatingItems[hidden]{display:none!important}
+.gk-name-entry{display:flex;gap:6px;align-items:center}.gk-name-entry input{flex:1;min-width:0}.gk-name-entry button{flex:0 0 auto;padding:7px}
+.gk-clear-order{border:1px solid rgba(255,255,255,.7);background:transparent;color:white;border-radius:8px;font-size:12px;padding:7px 6px;flex:0 0 auto}
+#floatingItems{display:block;font-size:11px;line-height:1.15;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.gk-summary-link{margin:4px 12px 8px}
+@media(max-width:760px){.product-grid .product-body h3{min-height:0!important;font-size:14px!important;line-height:1.2!important}.product-grid .product-body{gap:4px!important;padding:7px!important}.product-grid .product-price{margin:2px 0!important}.gk-native-pos #printDialog{margin:auto!important}.gk-native-pos #printDialog .dialog-actions button,.gk-native-pos #printDialog .dialog-actions a{width:100%;box-sizing:border-box}}
+@media print{.gk-native-pos #printContent{display:block!important}.gk-print-info{display:none!important}}
+
+@media(max-width:400px){#app .topbar{gap:5px;padding-left:7px;padding-right:7px}#app .topbar .brand{min-width:0;flex:1 1 auto;gap:4px}#app .topbar .brand img{width:36px;height:36px;flex:0 0 36px}#app .topbar .brand-copy{min-width:0}#app .topbar .brand-copy strong{font-size:16px;white-space:nowrap}#app .topbar .cash-pill{font-size:12px;padding:8px;white-space:nowrap}}
+#gkSyncErrorInfo[hidden]{display:none!important}

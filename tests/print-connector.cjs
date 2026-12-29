@@ -11,13 +11,13 @@ const sale={id:'sale-test',orderNumber:1,items:[{name:'Hamburguesa',qty:1,price:
 g.setSale(sale);g.setTicketName('Ana');g.nativeCompat();g.nativeCompat();
 assert.equal(nav.length,1);assert(byId.printSunmiCompatBtn.disabled);assert.match(nav[0],/package=bo.goodking.print.compat/);assert.match(decodeURIComponent(nav[0]),/CLIENTE/);assert.match(decodeURIComponent(nav[0]),/Nombre: Ana/);assert.doesNotMatch(decodeURIComponent(nav[0]),/COCINA/);
 document.visibilityState='hidden';listeners.visibilitychange();document.visibilityState='visible';listeners.visibilitychange();
-assert.equal(nav.length,1);assert(!byId.printSunmiCompatBtn.disabled);assert.match(byId.gkPrintStep.textContent,/Separa/);assert.match(byId.printSunmiCompatBtn.textContent,/2. Imprimir cocina/);
+assert.equal(nav.length,1);assert(!byId.printSunmiCompatBtn.disabled);assert.match(byId.gkPrintStep.textContent,/Separa/);assert.match(byId.printSunmiCompatBtn.textContent,/Imprimir cocina/);
 g.nativeCompat();assert.equal(nav.length,2);assert.match(decodeURIComponent(nav[1]),/COCINA/);assert.doesNotMatch(decodeURIComponent(nav[1]),/CLIENTE|Nombre: Ana/);
 document.visibilityState='hidden';listeners.visibilitychange();document.visibilityState='visible';listeners.visibilitychange();
-assert.match(byId.gkPrintStep.textContent,/Comprueba/);
+assert(byId.gkPrintStep.hidden);
 g.setSale(sale);sandbox.cart=[{id:'draft'}];g.nativeCompat();assert.equal(nav.length,2);assert.match(byId.gkTestPrintStatus.textContent,/pedido actual/);sandbox.cart=[];
 g.nativeCompat();assert.equal(nav.length,3);for(const [id,fn] of [...timers]){timers.delete(id);fn();}
-assert(!byId.printSunmiCompatBtn.disabled);assert.match(byId.gkTestPrintStatus.textContent,/No se pudo confirmar/);assert.match(byId.printSunmiCompatBtn.textContent,/1. Imprimir cliente/);
+assert(!byId.printSunmiCompatBtn.disabled);assert.match(byId.gkTestPrintStatus.textContent,/No se pudo confirmar/);assert.match(byId.printSunmiCompatBtn.textContent,/Imprimir cliente/);
 g.chooseCopy('kitchen');const event={currentTarget:{tagName:'A'},preventDefault(){this.prevented=true;}};g.nativeCompat(event);assert.match(event.currentTarget.href,/package=bo.goodking.print.compat/);assert.match(sandbox.savedAttempt.text,/COCINA/);assert.doesNotMatch(sandbox.savedAttempt.text,/CLIENTE/);const duplicate={currentTarget:{tagName:'A'},preventDefault(){this.prevented=true;}};g.nativeCompat(duplicate);assert(duplicate.prevented);
 g.print();assert.equal(prints,1);byId.testSunmiCompatBtn.click({preventDefault(){}});assert.equal(nav[nav.length-1],'https://example.invalid/GOOD-KIMG/printer-setup.html');
 console.log('OK: customer first, explicit kitchen after return, no double dispatch, timeout stays on customer, optional name and selected copy.');
