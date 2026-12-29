@@ -1,3 +1,7 @@
+## 0.9.20
+- Carrito vertical, búsqueda oculta, limpieza visible, cuatro indicaciones rápidas, QR sin efectivo y billetes de Bs 10 a 200.
+- Flujo SUNMI opcional con dos tickets y encabezado grande.
+
 # Changelog Good King
 
 ## V0.9.19

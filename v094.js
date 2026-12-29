@@ -1,10 +1,10 @@
 'use strict';
-/* Good King V0.9.19 · caja, tickets, sesión, costos y flujo receta→mercado */
+/* Good King V0.9.20 · caja, tickets, sesión, costos y flujo receta→mercado */
 const V094_VERSION=APP_VERSION;
 let cashReceivedV094='';
 function saleTotalV094(){return cart.reduce((sum,item)=>sum+Math.round(Number(item.price||0)*100)*Number(item.qty||0),0)/100}
 function numericCashV094(){const n=Number(String(cashReceivedV094).replace(',','.'));return Number.isFinite(n)?n:0}
-function cashPresetValuesV094(total){return [10,20,50,100,200,500].filter(v=>v>=total).slice(0,4)}
+function cashPresetValuesV094(total){return [10,20,50,100,200]}
 function ensureCashReceivedPanelV094(){
   const paymentGroup=$('paymentGroup');if(!paymentGroup)return;
   let panel=$('cashReceivedPanelV094');
@@ -82,7 +82,7 @@ confirmSale=async function(){
   if(!cart.length)return toast('Agrega al menos un producto.');
   const items=cart.map(item=>({id:item.id,name:item.name,qty:item.qty,price:item.price})),total=items.reduce((sum,item)=>sum+Math.round(Number(item.price)*100)*Number(item.qty),0)/100;
   let receivedAmount=total,changeAmount=0;
-  if(payment==='QR'){if(!confirm('¿Confirmas que el pago QR ya fue verificado?'))return}
+  if(payment==='QR'){/* El botón Confirmar pedido QR certifica la verificación del operador. */}
   else {
     receivedAmount=numericCashV094();
     if(!cashReceivedV094||receivedAmount<total){ensureCashReceivedPanelV094();$('cashReceivedInputV094')?.focus();return toast(receivedAmount?`Faltan ${money(total-receivedAmount)} para completar el pago.`:'Ingresa el monto recibido para calcular el cambio.',4200)}

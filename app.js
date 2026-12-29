@@ -1,7 +1,7 @@
 'use strict';
 
 const APP_ID = 'good-king';
-const APP_VERSION = '0.9.19';
+const APP_VERSION = '0.9.20';
 const PUBLIC_CONFIG = window.GOOD_KING_CONFIG || {};
 const PUBLIC_CONFIG_VERSION = String(PUBLIC_CONFIG.configVersion || 'unknown');
 const PUBLIC_CONFIG_BUILD = String(PUBLIC_CONFIG.build || 'unknown');
@@ -60,7 +60,7 @@ const DEFAULT_PRODUCTS = [
   {id:'extra-huevo',category:'Extras',name:'Huevo adicional',price:3,emoji:'🍳',desc:'Una unidad',badge:'Extra'}
 ];
 
-const DEFAULT_QUICK_NOTES = ['Solo papa','Solo arroz','Sin ensalada','Salsas aparte','Sin picante'];
+const DEFAULT_QUICK_NOTES = ['Solo papa','Solo arroz','Sin ensalada','Salsas aparte'];
 const modules = [
   ['orders','▤','Pedidos','Consulta, reimpresión y anulación con historial.'],
   ['cash','▣','Caja','Apertura, cierre, movimientos y fondo del día siguiente.'],
@@ -231,7 +231,7 @@ function setSaving(value) {
   isSaving = value;
   const button = $('confirmSaleBtn');
   button.disabled = value;
-  button.textContent = value ? 'Guardando…' : 'Confirmar pedido';
+  button.textContent = value ? 'Guardando…' : payment==='QR'?'Confirmar pedido QR':'Confirmar pedido';
 }
 
 async function writeAudit(action, entity, entityId, details = {}) {
@@ -267,8 +267,7 @@ async function ensureDefaultCatalog() {
   }
   products = (existing.length?existing:await getAllRecords('productCatalog'))
     .sort((a,b) => Number(a.sortOrder || 999) - Number(b.sortOrder || 999));
-  const notes = await getRecord('settings', 'quick-notes');
-  quickNotes = (Array.isArray(notes?.value) && notes.value.length ? notes.value : [...DEFAULT_QUICK_NOTES]).filter(note=>!['papa y arroz','sin arroz','sin papa','presa especifica'].includes(String(note).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')));
+  quickNotes = [...DEFAULT_QUICK_NOTES];
 }
 
 async function getDeviceId() {
@@ -464,7 +463,7 @@ function renderCart() {
   const count = cart.reduce((sum, item) => sum + item.qty, 0);
   const total = cart.reduce((sum, item) => sum + item.qty * item.price, 0);
   $('floatingCount').textContent = `${count} ${count === 1 ? 'producto' : 'productos'}`;
-  const micro=$('floatingItems');micro.textContent=cart.slice(0,2).map(i=>i.qty+' × '+i.name).join(' · ')+(cart.length>2?' · +'+(cart.length-2)+' más':'');micro.hidden=!cart.length;
+  const micro=$('floatingItems');micro.textContent=cart.map(i=>i.qty+' × '+i.name).join('\n');micro.hidden=!cart.length;
   $('clearOrderBtn').hidden=!cart.length;
   $('floatingTotal').textContent = money(total);
   $('cartTotal').textContent = money(total);
@@ -2189,7 +2188,7 @@ async function init() {
   $('testSupabaseBtn').onclick = handleSupabaseTest;
   $('backToSales').onclick = () => navigate('sales');
   setupSegment('orderTypeGroup', value => orderType = value);
-  setupSegment('paymentGroup', value => payment = value);
+  setupSegment('paymentGroup', value => {payment = value;ensureCashReceivedPanelV094();if(!isSaving)setSaving(false);});
   document.querySelectorAll('.bottom-nav button').forEach(button => button.onclick = () => navigate(button.dataset.module));
 
   window.addEventListener('online', async () => { await refreshStatus(); if(authSession||authContext){try{const session=await ensureAuthSession();if(session&&authContext?.offline)await completeAuthentication(session,{expectedIdentity:authContext});}catch(error){await logAppError('online-auth-refresh',error);}syncPendingRecords().catch(console.error);} });

@@ -87,6 +87,11 @@
     if(nativeBusy){if(event)event.preventDefault();return;}
     try{styledPrinter=!/GoodKingAndroid/i.test(navigator.userAgent)&&localStorage.getItem('gk-styled-printer')==='on';}catch(e){}
     pendingCopy=selected||actualCopy();
+    var flow=false;try{flow=!/GoodKingAndroid/i.test(navigator.userAgent)&&localStorage.getItem('gk-flow-printer')==='on';}catch(e){}
+    if(flow){
+      var first=makeTicket(currentSale,pendingCopy,ticketName),second=!selected&&copyMode==='both'&&printStage==='client'?makeTicket(currentSale,'kitchen',ticketName):'';
+      if(encodeURIComponent(first).length+encodeURIComponent(second).length<10000){pendingCopy='flow';nativePrint(first,'flow',event,second);return;}
+    }
     nativePrint(makeTicket(currentSale,pendingCopy,ticketName),styledPrinter?'styled':'compat',event);
   }
   var testTicket='GOOD KING\nPrueba de impresora 58 mm\n--------------------------------\n01234567890123456789012345678901\nImpresion correcta si se lee todo.\n';
@@ -94,11 +99,11 @@
   var nativeBusy=false, nativeTimer=null, nativeLeftPage=false;
   // The compatibility APK has its own package, avoiding a signature conflict
   // with a previously installed debug connector. No automatic second attempt.
-  function nativeUrl(ticket,mode) {
+  function nativeUrl(ticket,mode,kitchenTicket) {
     if(typeof ticket!=='string'||!ticket.trim()||ticket.length>7000)throw new Error('Ticket vacío o demasiado largo.');
     var fallback=new URL('printer-help.html',document.baseURI).href;
-    var enhanced=mode==='styled',scheme=enhanced?'goodkingformat':'goodkingprint',pkg=enhanced?'bo.goodking.print.format':'bo.goodking.print.compat';
-    return 'intent://print/#Intent;scheme='+scheme+';package='+pkg+';action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;S.ticket='+encodeURIComponent(ticket)+';S.browser_fallback_url='+encodeURIComponent(fallback)+';end';
+    var enhanced=mode==='styled',flow=mode==='flow',scheme=flow?'goodkingflow':enhanced?'goodkingformat':'goodkingprint',pkg=flow?'bo.goodking.print.flow':enhanced?'bo.goodking.print.format':'bo.goodking.print.compat';
+    return 'intent://print/#Intent;scheme='+scheme+';package='+pkg+';action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;S.ticket='+encodeURIComponent(ticket)+(flow&&kitchenTicket?';S.kitchenTicket='+encodeURIComponent(kitchenTicket):'')+';S.browser_fallback_url='+encodeURIComponent(fallback)+';end';
   }
   function rememberTicket(ticket){
     try{sessionStorage.setItem('gk-print-attempt',JSON.stringify({text:ticket,at:Date.now()}));}catch(e){}
@@ -122,11 +127,11 @@
   function resetNative(message){
     clearTimeout(nativeTimer);setNativeBusy(false);nativeLeftPage=false;printStatus(message);
   }
-  function nativePrint(ticket,mode,event) {
+  function nativePrint(ticket,mode,event,kitchenTicket) {
     if(!android||nativeBusy){if(event)event.preventDefault();return;}
     if(typeof cart!=='undefined'&&cart.length){if(event)event.preventDefault();printStatus('Termina o vacía el pedido actual antes de abrir el conector.');return;}
     var url;
-    try {url=nativeUrl(ticket,mode);}
+    try {url=nativeUrl(ticket,mode,kitchenTicket);}
     catch(e){if(event)event.preventDefault();printStatus(e.message||'No se pudo preparar el ticket.');return;}
     rememberTicket(ticket);
     setNativeBusy(true);nativeLeftPage=false;
@@ -143,6 +148,7 @@
     if(!nativeBusy)return;
     if(document.visibilityState==='hidden'){nativeLeftPage=true;clearTimeout(nativeTimer);}
     else if(nativeLeftPage){
+      if(pendingCopy==='flow'){pendingCopy='';resetNative('');var done=document.getElementById('printDoneBtn');if(done)done.click();return;}
       if(copyMode==='both'&&pendingCopy==='client')printStage='cut';else if(copyMode==='both'&&pendingCopy==='kitchen')printStage='done';
       pendingCopy='';updatePrintFlow();resetNative('');
     }
@@ -182,7 +188,17 @@
     chooseCopy('both');if(copy)copy.addEventListener('change',function(){chooseCopy(copy.value);});
     var name=document.getElementById('gkTicketName');if(name)name.addEventListener('input',function(){setTicketName(name.value);});
     var mic=document.getElementById('gkNameMic'),Speech=window.SpeechRecognition||window.webkitSpeechRecognition;
-    if(mic&&name&&Speech){mic.hidden=false;mic.addEventListener('click',function(){try{var recognition=new Speech();recognition.lang='es-BO';recognition.interimResults=false;recognition.onstart=function(){mic.disabled=true;mic.textContent='Escuchando';};recognition.onresult=function(e){name.value=String(e.results[0][0].transcript||'').slice(0,60);setTicketName(name.value);};recognition.onerror=function(){mic.disabled=false;mic.textContent='🎙';name.focus();};recognition.onend=function(){mic.disabled=false;mic.textContent='🎙';};recognition.start();}catch(e){mic.disabled=false;name.focus();}});}
+    if(mic&&name&&Speech){mic.hidden=false;mic.addEventListener('click',function(){
+      var recognition,timer,finished=false,gotResult=false;
+      function finish(failed){if(finished)return;finished=true;clearTimeout(timer);mic.disabled=false;mic.textContent='🎙';if(failed){name.focus();name.placeholder='Escribe o dicta con el teclado';}}
+      mic.disabled=true;mic.textContent='Escuchando…';
+      try{recognition=new Speech();recognition.lang='es-BO';recognition.interimResults=false;
+        recognition.onresult=function(e){if(finished)return;gotResult=true;name.value=String(e.results[0][0].transcript||'').slice(0,60);setTicketName(name.value);finish(false);};
+        recognition.onerror=function(){finish(true);};
+        recognition.onend=function(){finish(!gotResult);};
+        timer=setTimeout(function(){finish(true);try{recognition.abort();}catch(e){}},10000);recognition.start();
+      }catch(e){finish(true);}
+    });}
 
     var retry=document.getElementById('gkRetryClientBtn');if(retry)retry.addEventListener('click',function(event){dispatchSale(event,'client');});
     var webPrint=document.getElementById('printBtn');if(webPrint&&android)webPrint.hidden=true;

@@ -9,7 +9,7 @@ const {chromium}=require('playwright'),fs=require('node:fs'),http=require('node:
    if(profile.legacy)await ctx.addInitScript(()=>{Object.fromEntries=undefined;String.prototype.padStart=undefined;Promise.prototype.finally=undefined;crypto.randomUUID=undefined;window.AbortController=undefined;CSS.supports=()=>false;});
    const page=await ctx.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.stack||e.message));
    await page.goto(origin);await page.waitForTimeout(1500);
-   assert(await page.locator('#authGate').isVisible());assert.equal(await page.title(),'Good King V0.9.19');
+   assert(await page.locator('#authGate').isVisible());assert.equal(await page.title(),'Good King V0.9.20');
    await page.evaluate(()=>storageReadyV097);
    // Isolated localhost DB; all external requests blocked; no production credentials.
    const ui=await page.evaluate(()=>{
@@ -24,8 +24,19 @@ const {chromium}=require('playwright'),fs=require('node:fs'),http=require('node:
      cart=[];renderProducts();renderCart();
      return result;
    });
-   assert.equal(ui.version,'V0.9.19');assert(ui.menuWidth<=365 && ui.menuWidth>100);
+   assert.equal(ui.version,'V0.9.20');assert(ui.menuWidth<=365 && ui.menuWidth>100);
    assert.equal(ui.quantity,2);assert(ui.same);assert(!ui.toast);
+   const controls=await page.evaluate(()=>{
+     cart=[{id:'a',name:'Hamburguesa doble',qty:1,price:25},{id:'b',name:'Cuarto pierna y contra',qty:1,price:26},{id:'c',name:'Broaster económico',qty:1,price:18}];renderCart();
+     const items=$('floatingItems').textContent,search=getComputedStyle($('searchInput').parentElement).display;
+     document.querySelector('#paymentGroup [data-value="QR"]').click();
+     const hidden=getComputedStyle($('cashReceivedPanelV094')).display,qr=$('confirmSaleBtn').textContent;
+     document.querySelector('#paymentGroup [data-value="Efectivo"]').click();
+     const cash=Array.from(document.querySelectorAll('[data-cash]')).map(b=>b.dataset.cash);
+     cart=[];renderCart();return {items,search,hidden,qr,cash};
+   });
+   assert.equal(controls.items,'1 × Hamburguesa doble\n1 × Cuarto pierna y contra\n1 × Broaster económico');
+   assert.equal(controls.search,'none');assert.equal(controls.hidden,'none');assert.equal(controls.qr,'Confirmar pedido QR');assert.deepEqual(controls.cash,['exact','10','20','50','100','200']);
    const ledger=await page.evaluate(async()=>{
      const session={id:uid(),date:localDateKey(),status:'open',openingAmount:80,openedAt:nowIso()};
      await putRecord('cashSessions',session);currentCash=session;
