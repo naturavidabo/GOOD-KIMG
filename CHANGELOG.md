@@ -1,3 +1,8 @@
+## 0.9.25
+- Catálogo de apertura, cuatro categorías y precios indicados.
+- Cliente antes de cocina, menú sin duplicados, dictado en campos de texto.
+- Limpieza única de datos ficticios anteriores al corte; preserva operaciones posteriores.
+
 ## 0.9.24
 - Prioriza Impresora Lite Good King 0.3.2 en el SUNMI y Android 7.1.2 dedicado; el respaldo se elige explícitamente.
 - Envía cliente y cocina al mismo conector, y recupera la misma ruta sin reimpresión automática.

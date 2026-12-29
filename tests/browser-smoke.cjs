@@ -9,7 +9,7 @@ const {chromium}=require('playwright'),fs=require('node:fs'),http=require('node:
    if(profile.legacy)await ctx.addInitScript(()=>{Object.fromEntries=undefined;String.prototype.padStart=undefined;Promise.prototype.finally=undefined;crypto.randomUUID=undefined;window.AbortController=undefined;CSS.supports=()=>false;});
    const page=await ctx.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.stack||e.message));
    await page.goto(origin);await page.waitForTimeout(1500);
-   assert(await page.locator('#authGate').isVisible());assert.equal(await page.title(),'Good King V0.9.24');
+   assert(await page.locator('#authGate').isVisible());assert.equal(await page.title(),'Good King V0.9.25');
    await page.evaluate(()=>storageReadyV097);
    // Isolated localhost DB; all external requests blocked; no production credentials.
    const ui=await page.evaluate(()=>{
@@ -24,7 +24,7 @@ const {chromium}=require('playwright'),fs=require('node:fs'),http=require('node:
      cart=[];renderProducts();renderCart();
      return result;
    });
-   assert.equal(ui.version,'V0.9.24');assert(ui.menuWidth<=365 && ui.menuWidth>100);
+   assert.equal(ui.version,'V0.9.25');assert(ui.menuWidth<=365 && ui.menuWidth>100);
    assert.equal(ui.quantity,2);assert(ui.same);assert(!ui.toast);
    const controls=await page.evaluate(()=>{
      cart=[{id:'a',name:'Hamburguesa doble',qty:1,price:25},{id:'b',name:'Cuarto pierna y contra',qty:1,price:26},{id:'c',name:'Broaster económico',qty:1,price:18}];renderCart();
@@ -63,7 +63,7 @@ const {chromium}=require('playwright'),fs=require('node:fs'),http=require('node:
    const x=await page.evaluate(()=>({id:uid(),active:typeof GKPrinting==='object',legacy:document.documentElement.classList.contains('gk-legacy')}));
    assert.match(x.id,/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i);assert(x.active);if(profile.legacy)assert(x.legacy);
    await page.evaluate(()=>{showPrint({orderNumber:1,createdAt:new Date().toISOString(),items:[{name:'Producto de prueba',qty:2,price:10}],total:20,orderType:'Para llevar',payment:'Efectivo',receivedAmount:30,changeAmount:10,note:'Sin sal'});});
-   if(profile.android){assert(!(await page.locator('#printContent').isVisible()));assert(!(await page.locator('#ticketFormat').isVisible()));assert(await page.locator('#printSunmiCompatBtn').isVisible());assert(await page.locator('#printDoneBtn').isVisible());const b=await page.locator('#printSunmiCompatBtn').boundingBox();assert(b.y+b.height<=profile.height);await page.locator('#printDoneBtn').click();assert(!(await page.locator('#printDialog').isVisible()));assert.equal(await page.locator('#categoryTabs button').first().textContent(),'Comidas');assert.equal(await page.locator('.bottom-nav button').count(),2);assert.deepEqual(errors,[]);console.log('OK SUNMI compact print and sales navigation');await ctx.close();continue;}
+   assert(await page.locator('#printContent .ticket').first().evaluate(el=>el.classList.contains('client-ticket-v094')));assert.deepEqual(await page.locator('#categoryTabs button').allTextContents(),['Pollo','Comidas','Bebidas','Extras']);assert.equal(await page.locator('#sideLinks button[data-module=orders]').count(),0);if(profile.android){assert(!(await page.locator('#printContent').isVisible()));assert(!(await page.locator('#ticketFormat').isVisible()));assert(await page.locator('#printSunmiCompatBtn').isVisible());assert(await page.locator('#printDoneBtn').isVisible());const b=await page.locator('#printSunmiCompatBtn').boundingBox();assert(b.y+b.height<=profile.height);await page.locator('#printDoneBtn').click();assert(!(await page.locator('#printDialog').isVisible()));assert.equal(await page.locator('#categoryTabs button').first().textContent(),'Pollo');assert.equal(await page.locator('.bottom-nav button').count(),2);assert.deepEqual(errors,[]);console.log('OK SUNMI compact print and sales navigation');await ctx.close();continue;}
    await page.locator('#ticketFormat').selectOption('thermal');assert(await page.locator('html').evaluate(el=>el.classList.contains('gk-thermal')));
    await page.emulateMedia({media:'print'});const w=await page.locator('.ticket').first().evaluate(el=>el.getBoundingClientRect().width);assert(w<220&&w>180,'58mm layout width '+w);
    await page.emulateMedia({media:'screen'});await page.locator('#ticketFormat').selectOption('standard');assert(!(await page.locator('html').evaluate(el=>el.classList.contains('gk-thermal'))));

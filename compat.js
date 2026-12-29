@@ -216,6 +216,18 @@
       }catch(e){finish(true);}
     });}
 
+    document.addEventListener('focusin',function(event){
+      var field=event.target;if(!field||!field.matches||!field.matches('input:not([type]),input[type="text"],textarea')||field.readOnly||field.disabled||!field.id||field.id==='gkTicketName'||field.id==='gkTicketClipboard'||/auth|supabase|password|token|key/i.test(field.id)||field.getAttribute('data-gk-voice'))return;
+      field.setAttribute('data-gk-voice','1');var button=document.createElement('button');button.type='button';button.className='gk-dictate';button.textContent='🎙 Dictar';button.setAttribute('aria-label','Dictar texto');
+      field.insertAdjacentElement('afterend',button);
+      button.onclick=function(){
+        if(!Speech){field.focus();if(typeof toast==='function')toast('Usa el micrófono del teclado si está disponible.');return;}
+        var recognition,timer,finished=false;
+        function finish(){if(finished)return;finished=true;clearTimeout(timer);button.disabled=false;button.textContent='🎙 Dictar';}
+        button.disabled=true;button.textContent='Escuchando…';
+        try{recognition=new Speech();recognition.lang='es-BO';recognition.interimResults=false;recognition.onresult=function(e){if(finished)return;var value=String(e.results[0][0].transcript||'');field.value=(field.value?field.value+' ':'')+value;field.dispatchEvent(new Event('input',{bubbles:true}));finish();};recognition.onerror=function(){finish();field.focus();};recognition.onend=finish;timer=setTimeout(function(){finish();try{recognition.abort();}catch(e){}},10000);recognition.start();}catch(e){finish();field.focus();}
+      };
+    });
     var retry=document.getElementById('gkRetryClientBtn');if(retry)retry.addEventListener('click',function(event){dispatchSale(event,'client');});
     var webPrint=document.getElementById('printBtn');if(webPrint&&android)webPrint.hidden=true;
     var help=document.getElementById('gkPrinterHelp');if(help)help.hidden=!android;

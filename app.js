@@ -1,7 +1,7 @@
 'use strict';
 
 const APP_ID = 'good-king';
-const APP_VERSION = '0.9.24';
+const APP_VERSION = '0.9.25';
 const PUBLIC_CONFIG = window.GOOD_KING_CONFIG || {};
 const PUBLIC_CONFIG_VERSION = String(PUBLIC_CONFIG.configVersion || 'unknown');
 const PUBLIC_CONFIG_BUILD = String(PUBLIC_CONFIG.build || 'unknown');
@@ -38,26 +38,338 @@ function togglePosLiteV0913(){
 const moneyFormatter = new Intl.NumberFormat('es-BO', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 const DEFAULT_PRODUCTS = [
-  {id:'hamb-simple',category:'Menú',name:'Hamburguesa simple',price:18,emoji:'🍔',desc:'Carne, mozzarella, ensalada y papas',badge:'Más pedida'},
-  {id:'hamb-double',category:'Menú',name:'Hamburguesa doble',price:25,emoji:'🍔',desc:'Doble carne, doble mozzarella y papas',badge:'Doble'},
-  {id:'broaster-eco',category:'Menú',name:'Broaster económico',price:18,emoji:'🍗',desc:'Una presa, arroz y papas',badge:'1 presa'},
-  {id:'cuarto-pierna',category:'Menú',name:'Cuarto pierna y contra',price:26,emoji:'🍗',desc:'Dos presas, arroz y papas',badge:'Bs 26'},
-  {id:'cuarto-mixto',category:'Menú',name:'Cuarto mixto',price:27,emoji:'🍗',desc:'Combinación mixta, arroz y papas',badge:'Bs 27'},
-  {id:'cuarto-pecho',category:'Menú',name:'Cuarto pecho y ala',price:28,emoji:'🍗',desc:'Pecho y ala, arroz y papas',badge:'Bs 28'},
-  {id:'salchipapa',category:'Menú',name:'Salchipapa',price:15,emoji:'🍟',desc:'Porción grande de papas y salchicha',badge:'Clásica'},
-  {id:'salchicarne',category:'Menú',name:'Salchicarne',price:22,emoji:'🥩',desc:'Papas, salchicha y carne picada',badge:'Completa'},
-  {id:'lomo',category:'Menú',name:'Lomo montado',price:28,emoji:'🥩',desc:'Bife, huevo, arroz, papa y ensalada',badge:'Especial'},
-  {id:'coca-mini',category:'Bebidas',name:'Coca-Cola mini',price:3,emoji:'🥤',desc:'Presentación mini',badge:'Mini'},
-  {id:'coca-pop',category:'Bebidas',name:'Coca-Cola popular',price:5,emoji:'🥤',desc:'Presentación popular',badge:'Popular'},
-  {id:'coca-2l',category:'Bebidas',name:'Coca-Cola 2 litros',price:14,emoji:'🍾',desc:'Botella de 2 litros',badge:'2 L'},
-  {id:'coca-3l',category:'Bebidas',name:'Coca-Cola 3 litros',price:18,emoji:'🍾',desc:'Botella de 3 litros',badge:'3 L'},
-  {id:'jugo',category:'Bebidas',name:'Jugo embotellado',price:6,emoji:'🧃',desc:'Sabor según disponibilidad',badge:'Frío'},
-  {id:'limonada',category:'Bebidas',name:'Limonada',price:7,emoji:'🍋',desc:'Preparación de la casa',badge:'Casa'},
-  {id:'extra-arroz',category:'Extras',name:'Porción de arroz',price:5,emoji:'🍚',desc:'Porción adicional',badge:'Extra'},
-  {id:'extra-papa',category:'Extras',name:'Porción de papa',price:7,emoji:'🍟',desc:'Porción adicional',badge:'Extra'},
-  {id:'extra-salchi',category:'Extras',name:'Porción de salchicha',price:6,emoji:'🌭',desc:'Porción adicional',badge:'Extra'},
-  {id:'extra-ensalada',category:'Extras',name:'Porción de ensalada',price:5,emoji:'🥗',desc:'Porción adicional',badge:'Extra'},
-  {id:'extra-huevo',category:'Extras',name:'Huevo adicional',price:3,emoji:'🍳',desc:'Una unidad',badge:'Extra'}
+  {
+    "id": "eco-pecho",
+    "remoteId": "d7a5f9f1-7633-5ee7-bef7-f17d61401b0d",
+    "category": "Pollo",
+    "name": "Económico pecho",
+    "price": 20,
+    "emoji": "🍗",
+    "desc": "",
+    "badge": "",
+    "sortOrder": 1,
+    "active": true,
+    "status": "available"
+  },
+  {
+    "id": "eco-ala",
+    "remoteId": "852f4d5f-d416-586d-9cab-b98c1ad33615",
+    "category": "Pollo",
+    "name": "Económico ala",
+    "price": 19,
+    "emoji": "🍗",
+    "desc": "",
+    "badge": "",
+    "sortOrder": 2,
+    "active": true,
+    "status": "available"
+  },
+  {
+    "id": "broaster-eco",
+    "remoteId": "82a80894-a4ea-4a26-89d3-ef34456c4149",
+    "category": "Pollo",
+    "name": "Económico contra",
+    "price": 18,
+    "emoji": "🍗",
+    "desc": "",
+    "badge": "",
+    "sortOrder": 3,
+    "active": true,
+    "status": "available"
+  },
+  {
+    "id": "eco-pierna",
+    "remoteId": "7f13b30b-3eaf-584a-af98-c6cea05bff69",
+    "category": "Pollo",
+    "name": "Económico pierna",
+    "price": 17,
+    "emoji": "🍗",
+    "desc": "",
+    "badge": "",
+    "sortOrder": 4,
+    "active": true,
+    "status": "available"
+  },
+  {
+    "id": "cuarto-pecho",
+    "remoteId": "ed51d025-f176-4063-b010-22b5d3e0e2cd",
+    "category": "Pollo",
+    "name": "Cuarto pecho",
+    "price": 28,
+    "emoji": "🍗",
+    "desc": "",
+    "badge": "",
+    "sortOrder": 5,
+    "active": true,
+    "status": "available",
+    "imageUrl": "https://iufpbpwkvrrvbolfnptw.supabase.co/storage/v1/object/public/product-images/8a4a3515-304f-4db5-b6fa-fafb6fd4547a/cuarto-pecho.png"
+  },
+  {
+    "id": "cuarto-pierna",
+    "remoteId": "753a76f5-93c2-4e91-af40-d9028136167e",
+    "category": "Pollo",
+    "name": "Cuarto pierna",
+    "price": 26,
+    "emoji": "🍗",
+    "desc": "",
+    "badge": "",
+    "sortOrder": 6,
+    "active": true,
+    "status": "available"
+  },
+  {
+    "id": "salchipapa",
+    "remoteId": "d02278c5-c015-4526-806e-810398884bb7",
+    "category": "Menú",
+    "name": "Salchipapa",
+    "price": 18,
+    "emoji": "🍟",
+    "desc": "",
+    "badge": "",
+    "sortOrder": 7,
+    "active": true,
+    "status": "available"
+  },
+  {
+    "id": "salchicarne",
+    "remoteId": "14de41c3-ac1a-4734-9a28-5a3ca2c16e9c",
+    "category": "Menú",
+    "name": "Salchicarne",
+    "price": 28,
+    "emoji": "🥩",
+    "desc": "",
+    "badge": "",
+    "sortOrder": 8,
+    "active": true,
+    "status": "available",
+    "imageUrl": "https://iufpbpwkvrrvbolfnptw.supabase.co/storage/v1/object/public/product-images/8a4a3515-304f-4db5-b6fa-fafb6fd4547a/salchicarne.png"
+  },
+  {
+    "id": "hamb-simple",
+    "remoteId": "62517940-56b9-4174-a814-c2eb36724de5",
+    "category": "Menú",
+    "name": "Hamburguesa simple",
+    "price": 19,
+    "emoji": "🍔",
+    "desc": "",
+    "badge": "",
+    "sortOrder": 9,
+    "active": true,
+    "status": "available"
+  },
+  {
+    "id": "hamb-double",
+    "remoteId": "494efcc6-2166-42d1-b54d-3cd3401d2bc4",
+    "category": "Menú",
+    "name": "Hamburguesa doble",
+    "price": 28,
+    "emoji": "🍔",
+    "desc": "",
+    "badge": "",
+    "sortOrder": 10,
+    "active": true,
+    "status": "available",
+    "imageUrl": "https://iufpbpwkvrrvbolfnptw.supabase.co/storage/v1/object/public/product-images/8a4a3515-304f-4db5-b6fa-fafb6fd4547a/hamb-double.png"
+  },
+  {
+    "id": "lomo",
+    "remoteId": "886b1b64-7b6a-4a7a-a51f-71ade1884552",
+    "category": "Menú",
+    "name": "Lomo montado",
+    "price": 28,
+    "emoji": "🥩",
+    "desc": "",
+    "badge": "",
+    "sortOrder": 11,
+    "active": true,
+    "status": "available"
+  },
+  {
+    "id": "coca-mini",
+    "remoteId": "834a5c1c-3cd0-4bfc-be17-69fac05e1f36",
+    "category": "Bebidas",
+    "name": "Coca-Cola mini 190 ml",
+    "price": 3,
+    "emoji": "🥤",
+    "desc": "Vidrio retornable de 190 ml",
+    "badge": "",
+    "sortOrder": 12,
+    "active": true,
+    "status": "available",
+    "imageUrl": "https://naturavidabo.github.io/GOOD-KIMG/assets/products/coca-mini.jpg"
+  },
+  {
+    "id": "coca-cola-peque-mt5nhldi",
+    "remoteId": "a9bddd37-252a-4b42-978a-4ab4d9c62736",
+    "category": "Bebidas",
+    "name": "Coca-Cola peque",
+    "price": 5,
+    "emoji": "🥤",
+    "desc": "",
+    "badge": "",
+    "sortOrder": 13,
+    "active": true,
+    "status": "available",
+    "imageUrl": "https://naturavidabo.github.io/GOOD-KIMG/assets/products/coca-peque.jpg"
+  },
+  {
+    "id": "coca-pop",
+    "remoteId": "9508e23a-3faa-4d93-8227-e1ca26949b3e",
+    "category": "Bebidas",
+    "name": "Coca-Cola popular",
+    "price": 8,
+    "emoji": "🥤",
+    "desc": "",
+    "badge": "",
+    "sortOrder": 14,
+    "active": true,
+    "status": "available"
+  },
+  {
+    "id": "coca-2l",
+    "remoteId": "9756cb55-9a61-4f8d-b70e-46a21326f29c",
+    "category": "Bebidas",
+    "name": "Coca-Cola 2 litros",
+    "price": 18,
+    "emoji": "🍾",
+    "desc": "",
+    "badge": "",
+    "sortOrder": 15,
+    "active": true,
+    "status": "available"
+  },
+  {
+    "id": "coca-3l",
+    "remoteId": "44bcfd51-b74d-415e-bd47-852cb753bbe6",
+    "category": "Bebidas",
+    "name": "Coca-Cola 3 litros",
+    "price": 24,
+    "emoji": "🍾",
+    "desc": "",
+    "badge": "",
+    "sortOrder": 16,
+    "active": true,
+    "status": "available"
+  },
+  {
+    "id": "jugo",
+    "remoteId": "db915748-ad58-4786-b798-e319d65e3e96",
+    "category": "Bebidas",
+    "name": "Tropifrut popular",
+    "price": 8,
+    "emoji": "🧃",
+    "desc": "",
+    "badge": "",
+    "sortOrder": 17,
+    "active": true,
+    "status": "available"
+  },
+  {
+    "id": "tropifrut-1l",
+    "remoteId": "3e24e338-62c4-42c2-baf0-7e58a5cff0ca",
+    "category": "Bebidas",
+    "name": "Tropifrut 1 litro",
+    "price": 13,
+    "emoji": "🧃",
+    "desc": "",
+    "badge": "",
+    "sortOrder": 18,
+    "active": true,
+    "status": "available"
+  },
+  {
+    "id": "limonada",
+    "remoteId": "655a555d-66d7-4b62-affb-ecc7fef1df9a",
+    "category": "Bebidas",
+    "name": "Limonada",
+    "price": 3,
+    "emoji": "🍋",
+    "desc": "",
+    "badge": "",
+    "sortOrder": 19,
+    "active": true,
+    "status": "available"
+  },
+  {
+    "id": "extra-arroz",
+    "remoteId": "3d68c2ac-5533-4f93-b270-9c6c17b94b6d",
+    "category": "Extras",
+    "name": "Porción de arroz",
+    "price": 8,
+    "emoji": "🍚",
+    "desc": "",
+    "badge": "",
+    "sortOrder": 20,
+    "active": true,
+    "status": "available"
+  },
+  {
+    "id": "extra-papa",
+    "remoteId": "539b1d44-d274-462c-bfc5-92ac34dfdf33",
+    "category": "Extras",
+    "name": "Porción de papa",
+    "price": 9,
+    "emoji": "🍟",
+    "desc": "",
+    "badge": "",
+    "sortOrder": 21,
+    "active": true,
+    "status": "available"
+  },
+  {
+    "id": "extra-salchi",
+    "remoteId": "eb8513e7-379e-4f0c-a25f-f353e80e387a",
+    "category": "Extras",
+    "name": "Porción de salchicha",
+    "price": 8,
+    "emoji": "🌭",
+    "desc": "",
+    "badge": "",
+    "sortOrder": 22,
+    "active": true,
+    "status": "available",
+    "imageUrl": "https://naturavidabo.github.io/GOOD-KIMG/assets/products/salchicha.jpg"
+  },
+  {
+    "id": "extra-ensalada",
+    "remoteId": "60d6e021-4ac5-49b9-a9e5-f7638b6e4ebe",
+    "category": "Extras",
+    "name": "Porción de ensalada",
+    "price": 5,
+    "emoji": "🥗",
+    "desc": "",
+    "badge": "",
+    "sortOrder": 23,
+    "active": true,
+    "status": "available"
+  },
+  {
+    "id": "extra-huevo",
+    "remoteId": "3786ead0-9abd-4d2f-b9c3-8dc289eea56b",
+    "category": "Extras",
+    "name": "Huevo adicional",
+    "price": 3,
+    "emoji": "🍳",
+    "desc": "",
+    "badge": "",
+    "sortOrder": 24,
+    "active": true,
+    "status": "available",
+    "imageUrl": "https://naturavidabo.github.io/GOOD-KIMG/assets/products/huevo.jpg"
+  },
+  {
+    "id": "cuarto-mixto",
+    "remoteId": "f0d8afa6-bd00-4ad4-8572-82f779ef0230",
+    "category": "Pollo",
+    "name": "Cuarto mixto",
+    "price": 27,
+    "emoji": "🍗",
+    "desc": "",
+    "badge": "",
+    "sortOrder": 25,
+    "active": false,
+    "status": "available"
+  }
 ];
 
 const DEFAULT_QUICK_NOTES = ['Solo papa','Solo arroz','Sin ensalada','Salsas aparte'];
@@ -65,9 +377,9 @@ const modules = [
   ['orders','▤','Pedidos','Consulta, reimpresión y anulación con historial.'],
   ['cash','▣','Caja','Apertura, cierre, movimientos y fondo del día siguiente.'],
   ['clients','👤','Clientes y fiados','Clientes autorizados, saldos y abonos.'],
-  ['products','🍔','Productos','Platos, bebidas, extras, fotos y precios.'],
+  ['products','🍔','Productos · catálogo','Platos, bebidas, extras, fotos y precios.'],
   ['recipes','◫','Recetas y costos','Ingredientes, porciones y costo estimado.'],
-  ['inventory','▦','Inventario','Stock referencial, alertas, ajustes y mermas.'],
+  ['inventory','▦','Inventario · insumos','Stock referencial, alertas, ajustes y mermas.'],
   ['market','✓','Lista de mercado','Ayuda memoria y sugerencias de faltantes.'],
   ['purchases','🛍','Compras','Ingreso de compras y actualización de stock.'],
   ['expenses','↘','Gastos','Servicios, sueldos, gas, transporte y otros.'],
@@ -83,7 +395,7 @@ const storageReadyV097 = new Promise(resolve => { resolveStorageReadyV097 = reso
 let products = [];
 let quickNotes = [...DEFAULT_QUICK_NOTES];
 let cart = [];
-let currentCategory = 'Menú';
+let currentCategory = 'Pollo';
 let orderType = 'Para la mesa';
 let payment = 'Efectivo';
 let selectedNotes = new Set();
@@ -254,14 +566,45 @@ function queueRecord(entity, payload, operation = 'upsert') {
 }
 
 
+const GK_CATALOG_RESET_CUTOFF='2026-12-29T15:30:28.563Z';
+function prelaunchTrialV0925(record){const t=Date.parse(record.openedAt||record.createdAt||record.updatedAt||'');return Number.isFinite(t)&&t<=Date.parse(GK_CATALOG_RESET_CUTOFF);}
+async function resetTrialsV0925(){
+  const names=['appMeta','sales','cashSessions','movements','syncQueue','syncConflicts','settings','productCatalog','inventoryMovementsLocal','inventoryIngredients','clientPayments','clients'];
+  const tx=db.transaction(names,'readwrite'),done=transactionPromise(tx),store=name=>tx.objectStore(name);
+  if(await requestPromise(store('appMeta').get('launch-reset-v0925'))){await done;return;}
+  const rows={};for(const name of names)rows[name]=await requestPromise(store(name).getAll());
+  const sales=new Set(rows.sales.filter(prelaunchTrialV0925).map(r=>r.id)),cash=new Set(rows.cashSessions.filter(prelaunchTrialV0925).map(r=>r.id));
+  const trialIds=new Set([...sales,...cash]),stockIds=new Set(),creditIds=new Set();
+  for(const id of sales)store('sales').delete(id);
+  for(const id of cash)store('cashSessions').delete(id);
+  for(const r of rows.movements)if(sales.has(r.saleId)||cash.has(r.cashSessionId)||(['sale','sale_reversal'].includes(r.type)&&prelaunchTrialV0925(r)))store('movements').delete(r.id);
+  const stock=new Map();
+  for(const r of rows.inventoryMovementsLocal)if(r.referenceType==='sale'&&(sales.has(r.referenceId)||prelaunchTrialV0925(r))){stockIds.add(r.id);stock.set(r.ingredientId,(stock.get(r.ingredientId)||0)-Number(r.quantity||0));store('inventoryMovementsLocal').delete(r.id);}
+  for(const r of rows.inventoryIngredients)if(stock.has(r.id))store('inventoryIngredients').put({...r,theoreticalQuantity:Number(r.theoreticalQuantity||0)+stock.get(r.id)});
+  const balances=new Map();
+  for(const r of rows.clientPayments)if(sales.has(r.saleId)){creditIds.add(r.id);balances.set(r.clientId,(balances.get(r.clientId)||0)-Number(r.amount||0)*(r.type==='charge'?1:-1));store('clientPayments').delete(r.id);}
+  for(const r of rows.clients)if(balances.has(r.id))store('clients').put({...r,balance:Number(r.balance||0)+balances.get(r.id)});
+  const known=new Set(DEFAULT_PRODUCTS.map(r=>r.id));
+  function obsolete(q){const id=q.entityId||q.payload?.id;return (['sales','cashSessions'].includes(q.entity)&&(trialIds.has(id)||prelaunchTrialV0925(q.payload||q)))||(q.entity==='inventoryMovementsLocal'&&(stockIds.has(id)||q.payload?.referenceType==='sale'&&prelaunchTrialV0925(q.payload)))||(q.entity==='clientPayments'&&creditIds.has(id))||(q.entity==='productCatalog'&&known.has(id));}
+  for(const q of rows.syncQueue)if(obsolete(q))store('syncQueue').delete(q.id);
+  for(const q of rows.syncConflicts)if(trialIds.has(q.entityId)||stockIds.has(q.entityId)||creditIds.has(q.entityId)||(q.entity==='productCatalog'&&known.has(q.entityId)))store('syncConflicts').delete(q.id);
+  for(const r of rows.settings)if(/^order-counter-/.test(r.id))store('settings').delete(r.id);
+  for(const product of DEFAULT_PRODUCTS){
+    const old=rows.productCatalog.find(r=>r.id===product.id);
+    store('productCatalog').put({...old,...product,imageUrl:product.imageUrl||old?.imageUrl||'',createdAt:old?.createdAt||GK_CATALOG_RESET_CUTOFF,updatedAt:GK_CATALOG_RESET_CUTOFF,appVersion:APP_VERSION});
+  }
+  store('appMeta').put({id:'launch-reset-v0925',completedAt:nowIso(),cutoff:GK_CATALOG_RESET_CUTOFF,removedSales:sales.size,removedCash:cash.size});
+  await done;
+}
+
 async function ensureDefaultCatalog() {
   const existing = await getAllRecords('productCatalog');
   if (!existing.length) {
     const transaction = db.transaction('productCatalog', 'readwrite');
     const store = transaction.objectStore('productCatalog');
     DEFAULT_PRODUCTS.forEach((item, index) => store.put({
-      ...item, active:true, status:'available', sortOrder:index + 1,
-      createdAt:nowIso(), updatedAt:nowIso(), appVersion:APP_VERSION
+      ...item, active:item.active!==false, status:'available', sortOrder:index + 1,
+      createdAt:GK_CATALOG_RESET_CUTOFF, updatedAt:GK_CATALOG_RESET_CUTOFF, appVersion:APP_VERSION
     }));
     await transactionPromise(transaction);
   }
@@ -333,6 +676,7 @@ async function prepareV05MigrationQueue() {
   for (const [storeName,entity] of sources) {
     const records = await requestPromise(transaction.objectStore(storeName).getAll());
     for (const record of records) {
+      if(entity==='productCatalog'&&record.remoteId)continue;
       queueStore.put({...queueRecord(entity,record),migration:'v0.5-real-tables'});
       queued++;
     }
@@ -388,7 +732,7 @@ function getCartQuantity(id) {
 }
 
 function renderCategories() {
-  const categories = ['Menú', 'Bebidas', 'Extras'];
+  const categories = ['Pollo', 'Menú', 'Bebidas', 'Extras'];
   $('categoryTabs').innerHTML = categories.map(category =>
     `<button class="${category === currentCategory ? 'active' : ''}" data-cat="${escapeHTML(category)}" >${escapeHTML(category==='Menú'?'Comidas':category)}</button>`
   ).join('');
@@ -981,8 +1325,8 @@ function closeSideMenu() {
 
 function renderSideLinks() {
   const restricted = new Set(['clients','products','recipes','inventory','market','purchases','expenses','dashboard','reports','users','settings']);
-  const visibleModules = authContext?.role === 'helper' ? modules.filter(module => !restricted.has(module[0])) : modules;
-  $('sideLinks').innerHTML = `<button data-module="sales"><i>⌂</i>Venta rápida</button>` + visibleModules.map(module =>
+  const visibleModules = ['products','inventory','cash','clients','recipes','market','purchases','expenses','dashboard','reports','users','settings'].map(key=>modules.find(m=>m[0]===key)).filter(module=>authContext?.role!=='helper'||!restricted.has(module[0]));
+  $('sideLinks').innerHTML = visibleModules.map(module =>
     `<button data-module="${escapeHTML(module[0])}"><i>${module[1]}</i>${escapeHTML(module[2])}</button>`
   ).join('');
   $('sideLinks').querySelectorAll('button').forEach(button => {
@@ -1568,10 +1912,12 @@ async function getRemoteCategoryMap() {
 }
 
 function categoryCode(category) {
-  return category==='Bebidas'?'drinks':category==='Extras'?'extras':'menu';
+  return category==='Pollo'?'chicken':category==='Bebidas'?'drinks':category==='Extras'?'extras':'menu';
 }
 
 async function ensureProductRemoteId(product) {
+  const canonical=DEFAULT_PRODUCTS.find(p=>p.id===product.id);
+  if(canonical&&product.remoteId!==canonical.remoteId){const fixed={...product,remoteId:canonical.remoteId};await putRecord('productCatalog',fixed);return fixed;}
   if (product.remoteId) return product;
   const updated={...product,remoteId:uid(),updatedAt:nowIso()};
   await putRecord('productCatalog',updated);
@@ -1616,6 +1962,7 @@ function sameRemoteFieldsV0911(current,record){
   return !!current&&Object.keys(record).every(key=>JSON.stringify(current[key])===JSON.stringify(record[key]));
 }
 async function applyRemoteRecordV099(storeName,record,merge=false){
+  if((storeName==='sales'||storeName==='cashSessions')&&prelaunchTrialV0925(record))return false;
   const tx=db.transaction([storeName,'syncQueue'],'readwrite'),done=transactionPromise(tx);
   const store=tx.objectStore(storeName);
   const current=await requestPromise(store.get(record.id));
@@ -1676,7 +2023,7 @@ async function pushQueueItem(item, deviceId) {
   } else if (item.entity==='productCatalog') {
     payload=await ensureProductRemoteId(payload); item.payload=payload;
     const categories=await getRemoteCategoryMap();
-    const row={id:payload.remoteId,business_id:businessId,category_id:categories[categoryCode(payload.category)]||null,name:payload.name,description:payload.desc||null,price:Number(payload.price||0),icon:payload.emoji||null,availability:payload.status==='soldout'?'sold_out':payload.status==='low'?'low_stock':'available',sort_order:Number(payload.sortOrder||0),active:payload.active!==false,payload:{local_id:payload.id,badge:payload.badge||''},created_by:userId,device_id:deviceId,created_at:payload.createdAt||nowIso(),updated_at:payload.updatedAt||nowIso()};
+    const row={id:payload.remoteId,business_id:businessId,category_id:categories[categoryCode(payload.category)]||null,name:payload.name,description:payload.desc||null,price:Number(payload.price||0),icon:payload.emoji||null,availability:payload.status==='soldout'?'sold_out':payload.status==='low'?'low_stock':'available',sort_order:Number(payload.sortOrder||0),active:payload.active!==false,payload:{local_id:payload.id,app_version:APP_VERSION,badge:payload.badge||''},created_by:userId,device_id:deviceId,created_at:payload.createdAt||nowIso(),updated_at:payload.updatedAt||nowIso()};
     const {error}=await client.from('products').upsert(row,{onConflict:'id'});if(error)throw error;
   }
   const eventRow={id:item.id,business_id:businessId,device_id:deviceId,user_id:userId,entity:item.entity,entity_id:String(item.entityId),operation:item.operation||'upsert',payload:item.payload||{},sync_status:'processed',created_at:item.createdAt||nowIso(),updated_at:nowIso()};
@@ -1714,7 +2061,7 @@ async function pullRemoteCoreData() {
   for(const row of customers||[]){if(pendingIds.has(`clients:${row.id}`))continue;if(await applyRemoteRecordV099('clients',{id:row.id,name:row.name,phone:row.phone||'',note:row.notes||'',creditAllowed:Boolean(row.credit_allowed),balance:Number(row.balance||0),active:row.active!==false,createdAt:row.created_at,updatedAt:row.updated_at,appVersion:APP_VERSION,remote:true}))pulled++;}
   for(const row of credits||[]){if(pendingIds.has(`clientPayments:${row.id}`))continue;if(await applyRemoteRecordV099('clientPayments',{id:row.id,clientId:row.customer_id,type:row.movement_type==='charge'?'charge':'payment',amount:Number(row.amount),method:row.payment_method==='qr'?'QR':row.movement_type==='charge'?'Fiado':'Efectivo',detail:row.detail||'',date:String(row.created_at).slice(0,10),createdAt:row.created_at,updatedAt:row.updated_at,appVersion:APP_VERSION,remote:true}))pulled++;}
   let catalogChanged=false;
-  for(const row of remoteProducts||[]){const localId=row.payload?.local_id||`remote-${row.id}`;if(pendingIds.has(`productCatalog:${localId}`))continue;const category=row.product_categories?.code==='drinks'?'Bebidas':row.product_categories?.code==='extras'?'Extras':'Menú';if(await applyRemoteRecordV099('productCatalog',{id:localId,remoteId:row.id,name:row.name,price:Number(row.price||0),category,desc:row.description||'',badge:row.payload?.badge||'Good King',emoji:row.icon||'🍽️',imageUrl:row.image_url??undefined,imagePath:row.payload?.image_path??undefined,status:row.availability==='sold_out'?'soldout':row.availability==='low_stock'?'low':'available',active:row.active!==false,sortOrder:Number(row.sort_order||0),createdAt:row.created_at,updatedAt:row.updated_at,appVersion:APP_VERSION,remote:true})){pulled++;catalogChanged=true;}}
+  for(const row of remoteProducts||[]){const localId=row.payload?.local_id||`remote-${row.id}`;if(pendingIds.has(`productCatalog:${localId}`))continue;const category=row.product_categories?.code==='chicken'?'Pollo':row.product_categories?.code==='drinks'?'Bebidas':row.product_categories?.code==='extras'?'Extras':'Menú';if(await applyRemoteRecordV099('productCatalog',{id:localId,remoteId:row.id,name:row.name,price:Number(row.price||0),category,desc:row.description||'',badge:row.payload?.badge||'Good King',emoji:row.icon||'🍽️',imageUrl:row.image_url??undefined,imagePath:row.payload?.image_path??undefined,status:row.availability==='sold_out'?'soldout':row.availability==='low_stock'?'low':'available',active:row.active!==false,sortOrder:Number(row.sort_order||0),createdAt:row.created_at,updatedAt:row.updated_at,appVersion:APP_VERSION,remote:true})){pulled++;catalogChanged=true;}}
   if(catalogChanged||!products.length){await ensureDefaultCatalog();renderProducts();}
   await putRecord('remoteSnapshots',{id:'last-pull',updatedAt:nowIso(),counts:{cash:(cash||[]).length,sales:(sales||[]).length,customers:(customers||[]).length,credits:(credits||[]).length,products:(remoteProducts||[]).length}});
   await loadCash(); if(salesChanged)await repairOrderCounters(); await refreshOrderNumber();
@@ -2118,6 +2465,7 @@ async function init() {
   await openDB();
   await ensureMetadata();
   await seedSupabaseConfig();
+  await resetTrialsV0925();
   await ensureDefaultCatalog();
   await prepareV05MigrationQueue();
   await getDeviceId();

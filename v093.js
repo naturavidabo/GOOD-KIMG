@@ -2,16 +2,17 @@
 /* Good King V0.9.3 · catálogo visual y pedido móvil optimizado */
 const V093_VERSION='0.9.3';
 const BUILTIN_PRODUCT_PHOTOS_V093={
-'coca-mini':'https://www.coca-cola.com/content/dam/onexp/bo/es/brands/coca-cola/new/coca_cola_300ml.jpg',
+'coca-mini':'./assets/products/coca-mini.jpg',
+'coca-cola-peque-mt5nhldi':'./assets/products/coca-peque.jpg',
 'coca-pop':'https://www.coca-cola.com/content/dam/onexp/bo/es/brands/coca-cola/new/coca_cola_600ml.png',
 'coca-2l':'https://www.coca-cola.com/content/dam/onexp/bo/es/brands/coca-cola/new/coca_cola_2l.jpg',
 'coca-3l':'https://www.coca-cola.com/content/dam/onexp/bo/es/brands/coca-cola/new/coca_cola_3l.jpg',
 'jugo':'https://www.jugosbolivianos.com.bo/wp-content/uploads/2023/10/Popular-durazno-700x700.jpg',
 'extra-arroz':'https://images.pexels.com/photos/8923092/pexels-photo-8923092.jpeg?auto=compress&dpr=1&h=360&w=600',
 'extra-papa':'https://images.pexels.com/photos/3727186/pexels-photo-3727186.jpeg?auto=compress&dpr=1&h=360&w=600',
-'extra-salchi':'https://images.pexels.com/photos/14018214/pexels-photo-14018214.png?auto=compress&dpr=1&h=360&w=600',
+'extra-salchi':'./assets/products/salchicha.jpg',
 'extra-ensalada':'https://images.pexels.com/photos/4887993/pexels-photo-4887993.jpeg?auto=compress&dpr=1&h=360&w=600',
-'extra-huevo':'https://images.pexels.com/photos/32972557/pexels-photo-32972557.jpeg?auto=compress&dpr=1&h=360&w=600'};
+'extra-huevo':'./assets/products/huevo.jpg'};
 function normalizeProductNameV093(v){return String(v||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')}
 function builtinPhotoForProductV093(p){if(!p)return'';if(BUILTIN_PRODUCT_PHOTOS_V093[p.id])return BUILTIN_PRODUCT_PHOTOS_V093[p.id];const n=normalizeProductNameV093(p.name);if(n.includes('coca')&&(n.includes('mini')||n.includes('300')))return BUILTIN_PRODUCT_PHOTOS_V093['coca-mini'];if(n.includes('coca')&&(n.includes('popular')||n.includes('500')||n.includes('600')))return BUILTIN_PRODUCT_PHOTOS_V093['coca-pop'];if(n.includes('coca')&&n.includes('2')&&n.includes('lit'))return BUILTIN_PRODUCT_PHOTOS_V093['coca-2l'];if(n.includes('coca')&&n.includes('3')&&n.includes('lit'))return BUILTIN_PRODUCT_PHOTOS_V093['coca-3l'];if(n.includes('tropi')||n.includes('jugo embotellado'))return BUILTIN_PRODUCT_PHOTOS_V093['jugo'];if(n.includes('porcion')&&n.includes('arroz'))return BUILTIN_PRODUCT_PHOTOS_V093['extra-arroz'];if(n.includes('porcion')&&(n.includes('papa')||n.includes('frita')))return BUILTIN_PRODUCT_PHOTOS_V093['extra-papa'];if(n.includes('porcion')&&n.includes('salchi'))return BUILTIN_PRODUCT_PHOTOS_V093['extra-salchi'];if(n.includes('porcion')&&n.includes('ensalada'))return BUILTIN_PRODUCT_PHOTOS_V093['extra-ensalada'];if(n.includes('huevo'))return BUILTIN_PRODUCT_PHOTOS_V093['extra-huevo'];return''}
 // The small POS keeps real photos, but never queues the entire catalogue at once.
@@ -41,7 +42,7 @@ function loadLiteCatalogPhotos(grid){
   }else{Array.prototype.forEach.call(list,img=>pending.push(img));pump();}
 }
 productVisualHTML=function(product,admin=false){
-  const src=product?.imageUrl||builtinPhotoForProductV093(product),emoji=escapeHTML(product?.emoji||'🍽️');
+  const original=product?.imageUrl||builtinPhotoForProductV093(product),src=original.replace('https://naturavidabo.github.io/GOOD-KIMG/assets/products/','./assets/products/'),emoji=escapeHTML(product?.emoji||'🍽️');
   const cls=admin?'admin-product-photo':'product-photo',fb=admin?'admin-fallback image-fallback-v093':'food-emoji image-fallback-v093',alt=escapeHTML(product?.name||'Producto');
   if(!src)return`<span class="food-emoji">${emoji}</span>`;
   if(gkPosLiteV0913&&!admin)return`<img class="${cls} gk-lite-photo" data-lite-src="${escapeHTML(src)}" alt="${alt}" decoding="async" referrerpolicy="no-referrer" hidden><span class="${fb}">${emoji}</span>`;

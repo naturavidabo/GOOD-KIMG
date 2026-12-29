@@ -510,7 +510,7 @@ pushQueueItem = async function(item, deviceId) {
       name: product.name, description: product.desc || null, price: numberInput(product.price), image_url: product.imageUrl || null,
       icon: product.emoji || null, availability: product.status === 'soldout' ? 'sold_out' : product.status === 'low' ? 'low_stock' : 'available',
       sort_order: numberInput(product.sortOrder), active: product.active !== false,
-      payload: { local_id: product.id, badge: product.badge || '', image_path: product.imagePath || '' },
+      payload: { local_id: product.id, app_version:APP_VERSION, badge: product.badge || '', image_path: product.imagePath || '' },
       created_by: userId, device_id: deviceId, created_at: product.createdAt || nowIso(), updated_at: product.updatedAt || nowIso()
     }, { onConflict: 'id' });
     if (error) throw error;

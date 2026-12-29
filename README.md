@@ -1,4 +1,4 @@
-# Good King V0.9.24
+# Good King V0.9.25
 
 Pantalla de venta y diálogo SUNMI compactos; dos pasos de impresión con el conector confirmado.
 
