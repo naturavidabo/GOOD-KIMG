@@ -1,8 +1,8 @@
 /* Good King 0.9.20: one complete version per active worker. */
 const VERSION='0.9.20';
-const BUILD='2026-12-29-v0920-r1';
+const BUILD='2026-12-29-v0920-r2';
 const CACHE_PREFIX='good-king-';
-const CACHE_NAME=CACHE_PREFIX+'v0920-r1-shell';
+const CACHE_NAME=CACHE_PREFIX+'v0920-r2-shell';
 const IMAGE_CACHE_NAME='good-king-v0913-product-images';
 const LEGACY_IMAGE_CACHE='good-king-v097-product-images';
 const IMAGE_LIMIT=8;

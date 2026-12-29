@@ -21,3 +21,11 @@ assert(!byId.printSunmiCompatBtn.disabled);assert.match(byId.gkTestPrintStatus.t
 g.chooseCopy('kitchen');const event={currentTarget:{tagName:'A'},preventDefault(){this.prevented=true;}};g.nativeCompat(event);assert.match(event.currentTarget.href,/package=bo.goodking.print.compat/);assert.match(sandbox.savedAttempt.text,/COCINA/);assert.doesNotMatch(sandbox.savedAttempt.text,/CLIENTE/);const duplicate={currentTarget:{tagName:'A'},preventDefault(){this.prevented=true;}};g.nativeCompat(duplicate);assert(duplicate.prevented);
 g.print();assert.equal(prints,1);byId.testSunmiCompatBtn.click({preventDefault(){}});assert.equal(nav[nav.length-1],'https://example.invalid/GOOD-KIMG/printer-setup.html');
 console.log('OK: customer first, explicit kitchen after return, no double dispatch, timeout stays on customer, optional name and selected copy.');
+
+document.visibilityState='hidden';listeners.visibilitychange();document.visibilityState='visible';listeners.visibilitychange();
+sandbox.localStorage.getItem=key=>key==='gk-flow-printer'?'on':null;
+let returned=0;byId.printDoneBtn=node();byId.printDoneBtn.click=()=>returned++;
+g.setSale(sale);g.nativeCompat();
+const both=decodeURIComponent(nav[nav.length-1]);assert.match(both,/package=bo.goodking.print.flow/);assert.match(both,/S.ticket=[\s\S]*CLIENTE[\s\S]*S.kitchenTicket=[\s\S]*COCINA/);
+document.visibilityState='hidden';listeners.visibilitychange();document.visibilityState='visible';listeners.visibilitychange();
+assert.equal(returned,1);console.log('OK flow: both copies travel in one intent and return closes the saved-sale modal.');
