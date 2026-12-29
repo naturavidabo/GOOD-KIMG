@@ -3,6 +3,7 @@
 ## V0.9.18
 - Solo conector compatible en ventas Android: cliente primero; cocina tras separar el papel y confirmar manualmente.
 - Ticket compacto de 32 columnas, pedido centrado, nombre opcional y vista previa por copia.
+- Piloto opcional de impresión gráfica de 58 mm, con confirmación física antes de activarlo; conserva el conector 0.1.2 por defecto.
 
 ## V0.9.17
 - Diagnóstico permite abrir directamente el conector instalado por esquema Android, sin iniciar Play Store ni volver a descargar el APK.
