@@ -1,8 +1,17 @@
+3d91346d2a15cd3adff1d689602f838db88d689dfd403f84194ec0b72f5a46ae  ./.github/workflows/android-pos.yml
 c73ce69075384761cc2125a3317ccc88e888f311dec920d412de79c5a9285769  ./.github/workflows/android-printer.yml
 c3a9ba54c97395694966acbc47ffc949a5f10c6de95007e213bc4f5e756a420c  ./CHANGELOG.md
 93c772c47dc35711edf22e2a0c23974e46a81ea49cfbf16191d6dca462f99bcd  ./README.md
 ace82c4c6688c03f84ff21487c5f933935cffd88ff69fec693e1cd421677b5a7  ./README.txt
 93bff048e9b39ad1687f8c82f57bb92b01423f946568d6144fdf06000b23f981  ./TEST_REPORT.md
+35fc0e51d634a09726d72f38334cf973a533f015b8e37bc4c01401e65fac3b05  ./android-download.html
+3c66f14421a7bb8bd4436281acb745a4859ec51b3dc625d1f47cc02d336c2dbb  ./android-pos/README.md
+5a7f8362e20c7da006936d7f81e5c91f7ce5f6514b88e90c8b4f5281bf4609ba  ./android-pos/app/build.gradle
+5e3cc77129831f0678655c8e15f45b42dece2d736881079dfb319e3248368ef5  ./android-pos/app/src/main/AndroidManifest.xml
+d37c426fa864475cae8820ce536184ebf848733555791598fa66a4d5fe363e03  ./android-pos/app/src/main/java/bo/goodking/pos/MainActivity.java
+e699c6a8dfeabb5bf471f51dd4b5138564de3b54423239cfba74521fbc3236fa  ./android-pos/app/src/main/res/drawable/gk_icon.png
+c3c0cf04da0fc239f391c774554d97d890018ab6e37e87cc62f6070d0c8c9909  ./android-pos/build.gradle
+2335916b782028e44a4a6718fbccebd7b24cb5e28b181646e67e5142bd36a8ac  ./android-pos/settings.gradle
 97080e58e81a82b102790db314db02a3ea56a7835e6edc99b8435c43e860577a  ./android-printer/README.md
 59a4e7c26d22ee0b1731f758dd976cbbeae2d866c288774a860ce6b5cfcff626  ./android-printer/app/build.gradle
 48fd23e4ed80d429cff8b4376dc53e22a812f6dfb88fc97d27907f15b3ac424f  ./android-printer/app/src/main/AndroidManifest.xml
@@ -31,6 +40,7 @@ d3053b7bb71f9442b33819437f12a033a37e798dc098100168f997e5425050d9  ./docs/CORRECC
 b281bbbaecb058b3e79e2cda34cf515a720f0a1bc3b324af9da0c3bea5dd359d  ./docs/CORRECCION_V0914.md
 41b6c2bffaca4f6b22ecd754550238d0abe35a76288a700fa27870c1fdd5fe19  ./docs/ESTABILIZACION_V098.md
 4bc1896395d2275264f99bae624fad14a9c77121e49c006fc2b766df8861ee75  ./docs/ESTABILIZACION_V099.md
+c428ef4788e0d8c4c31b5a90d2f4fb0152de70008e077d21c671b3d77081a1fd  ./downloads/Good-King-Android-0.9.16.apk
 10a07885fc5b2be1f32dea32600490235e94a7b813f439eabfab3af50795a079  ./downloads/Good-King-Impresora-Compat-0.1.2.apk
 01fd89d8124b407451cb6c909183ee3412db065d57942ec2c036ff1bb15e1cf6  ./good-king.compat.js
 f78c2a3f94356109162fa16809893736a25fc647fe1406fcf9c1e20779ddf183  ./index.html
