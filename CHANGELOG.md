@@ -1,5 +1,8 @@
 # Changelog Good King
 
+## V0.9.15
+- Descarga del candidato Android 0.1.2 desde el propio POS. Instalación explícita de Android; no modifica datos web ni instala automáticamente.
+
 ## V0.9.14
 - Enlace explícito para conector original y candidato de compatibilidad separado; evita conflictos de firma.
 - Impresión de texto sin buffer y diagnóstico del servicio SUNMI, sin reintentos de impresión automáticos.

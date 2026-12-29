@@ -152,6 +152,7 @@
     chooseCopy(preferred);if(copy)copy.addEventListener('change',function(){chooseCopy(copy.value);});
     var nativeButton=document.getElementById('printSunmiBtn'),testButton=document.getElementById('testSunmiBtn');
     var help=document.getElementById('gkPrinterHelp');if(help)help.hidden=!android;
+    var install=document.getElementById('gkInstallPrinterBtn');if(install)install.hidden=!android;
     document.addEventListener('visibilitychange',nativeVisibility);
     window.addEventListener('pageshow',function(){if(nativeBusy&&nativeLeftPage)nativeVisibility();});
     if(nativeButton){nativeButton.hidden=!android;nativeButton.addEventListener('click',window.GKPrinting.nativePrint);}

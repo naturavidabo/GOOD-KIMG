@@ -1,6 +1,9 @@
-# Good King V0.9.14
+# Good King V0.9.15
 
 Versión de consolidación operativa previa a V1.0.0. Integra control remoto, sincronización resistente a fallos, protección de cambios locales pendientes, permisos reforzados y diagnóstico ampliado.
+
+## Corrección V0.9.15
+- Enlace de descarga directa del conector SUNMI de prueba desde Conexión y actualizaciones y la pantalla de ayuda, sin caché offline del APK.
 
 ## Corrección V0.9.14
 - Enlace SUNMI pulsable directo, conector alternativo con impresión de texto sin buffer, y recuperación manual del ticket.

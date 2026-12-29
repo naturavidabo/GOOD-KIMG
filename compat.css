@@ -107,3 +107,6 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .gk-print-link[aria-disabled=true],#testSunmiBtn[aria-disabled=true],#testSunmiCompatBtn[aria-disabled=true]{opacity:.55;pointer-events:none}
 #gkTicketClipboard{width:100%;box-sizing:border-box;font:12px monospace;margin-top:8px}
 @media print{#gkTicketClipboard,.gk-print-link{display:none!important}}
+
+#gkInstallPrinterBtn{display:inline-block;text-align:center;text-decoration:none}
+#gkInstallPrinterBtn[hidden]{display:none!important}
