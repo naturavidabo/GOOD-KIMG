@@ -8,7 +8,7 @@ const {chromium}=require('playwright'),fs=require('node:fs'),http=require('node:
   const file=path.resolve(root,u.pathname.slice(base.length)||'index.html');
   if(!file.startsWith(root+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile()){res.writeHead(404);return res.end();}
   res.setHeader('Content-Type',file.endsWith('.js')?'application/javascript':file.endsWith('.css')?'text/css':file.endsWith('.html')?'text/html':file.endsWith('.png')?'image/png':file.endsWith('.jpg')?'image/jpeg':'application/json');
-  if(badBuild&&file.endsWith('/sw.js'))return res.end(fs.readFileSync(file,'utf8').replace('v0922-r2-shell','v0922-bad-shell').replace('2026-12-29-v0922-r2','2026-12-29-v0922-bad'));
+  if(badBuild&&file.endsWith('/sw.js'))return res.end(fs.readFileSync(file,'utf8').replace('v0923-r1-shell','v0923-bad-shell').replace('2026-12-29-v0923-r1','2026-12-29-v0923-bad'));
   res.end(fs.readFileSync(file));
  });
  await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port;
@@ -19,7 +19,7 @@ const {chromium}=require('playwright'),fs=require('node:fs'),http=require('node:
   const page=await ctx.newPage();await page.goto(origin+'/GOOD-KIMG/');
   await page.waitForFunction(()=>!!navigator.serviceWorker.controller,{},{timeout:15000});
   await page.evaluate(async()=>{await storageReadyV097;await putRecord('settings',{id:'pwa-test-marker',value:'keep'});});
-  const keys=await page.evaluate(()=>caches.keys());assert(keys.includes('good-king-v0922-r2-shell'));
+  const keys=await page.evaluate(()=>caches.keys());assert(keys.includes('good-king-v0923-r1-shell'));
   // Candidate with mismatched release metadata must never become active.
   badBuild=true;
   const state=await page.evaluate(async()=>{
@@ -30,20 +30,20 @@ const {chromium}=require('playwright'),fs=require('node:fs'),http=require('node:
   });
   assert.equal(state.waiting,false);assert(state.controller);badBuild=false;
   await ctx.setOffline(true);await page.reload({waitUntil:'domcontentloaded'});
-  await page.evaluate(()=>storageReadyV097);assert.equal(await page.title(),'Good King V0.9.22');
+  await page.evaluate(()=>storageReadyV097);assert.equal(await page.title(),'Good King V0.9.23');
   const result=await page.evaluate(async()=>{let unavailable=false;try{await fetch('./version.json?t='+Date.now());}catch(e){unavailable=true;}return {value:(await getRecord('settings','pwa-test-marker')).value,unavailable};});
   assert.deepEqual(result,{value:'keep',unavailable:true});console.log('OK PWA: subdirectory, atomic install, rejected mismatched build, offline shell, preserved IndexedDB, truthful version check.');
   await page.goto(origin+'/GOOD-KIMG/printer-help.html');assert.match(await page.locator('h1').textContent(),/No se pudo abrir/);
   // Simulate storage pressure: delete only this shell cache, preserve local records.
   await ctx.setOffline(false);
-  await page.evaluate(()=>caches.delete('good-king-v0922-r2-shell'));
+  await page.evaluate(()=>caches.delete('good-king-v0923-r1-shell'));
   await page.goto(origin+'/GOOD-KIMG/');
   await page.evaluate(()=>storageReadyV097);
-  assert.equal(await page.title(),'Good King V0.9.22');
+  assert.equal(await page.title(),'Good King V0.9.23');
   assert.equal(await page.evaluate(async()=>(await getRecord('settings','pwa-test-marker')).value),'keep');
   assert.equal(await page.locator('#searchInput').count(),0);
   await page.goto(origin+'/GOOD-KIMG/acceso.html');await page.evaluate(()=>storageReadyV097);
-  assert.equal(await page.title(),'Good King V0.9.22');
+  assert.equal(await page.title(),'Good King V0.9.23');
   assert.equal(await page.evaluate(async()=>(await getRecord('settings','pwa-test-marker')).value),'keep');
   console.log('OK lost shell: network fallback and alternate entrance both preserve IndexedDB.');
   await ctx.close();

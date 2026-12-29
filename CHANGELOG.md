@@ -1,3 +1,7 @@
+## 0.9.23
+- Descarga directa del conector 0.3.2 desde el menú; prueba y activación separadas.
+- Nombre y paquete independientes, configuración Android igual a 0.1.2.
+
 ## 0.9.22
 - Separa actualización de aplicación y conector; botones de alto contraste.
 - La nube admite una caja abierta por negocio y jornada; reintento único de registros afectados por la restricción anterior.

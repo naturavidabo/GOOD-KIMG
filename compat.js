@@ -87,7 +87,7 @@
     if(nativeBusy){if(event)event.preventDefault();return;}
     try{styledPrinter=!/GoodKingAndroid/i.test(navigator.userAgent)&&localStorage.getItem('gk-styled-printer')==='on';}catch(e){}
     pendingCopy=selected||actualCopy();
-    var flow='',pref='';try{pref=localStorage.getItem('gk-flow-printer');if(!/GoodKingAndroid/i.test(navigator.userAgent))flow=pref==='lite'?'flowlite':pref==='on'?'flow':'';}catch(e){}
+    var flow='',pref='';try{pref=localStorage.getItem('gk-flow-printer');if(!/GoodKingAndroid/i.test(navigator.userAgent))flow=pref==='tickets'?'tickets':pref==='lite'?'flowlite':pref==='on'?'flow':'';}catch(e){}
     if(flow){
       var first=makeTicket(currentSale,pendingCopy,ticketName),second=!selected&&copyMode==='both'&&printStage==='client'?makeTicket(currentSale,'kitchen',ticketName):'';
       if(encodeURIComponent(first).length+encodeURIComponent(second).length<10000){pendingCopy='flow';nativePrint(first,flow,event,second);return;}
@@ -102,7 +102,7 @@
   function nativeUrl(ticket,mode,kitchenTicket) {
     if(typeof ticket!=='string'||!ticket.trim()||ticket.length>7000)throw new Error('Ticket vacío o demasiado largo.');
     var fallback=new URL('printer-help.html',document.baseURI).href;
-    var enhanced=mode==='styled',lite=mode==='flowlite',flow=lite||mode==='flow',scheme=lite?'goodkingflowlite':flow?'goodkingflow':enhanced?'goodkingformat':'goodkingprint',pkg=lite?'bo.goodking.print.flowlite':flow?'bo.goodking.print.flow':enhanced?'bo.goodking.print.format':'bo.goodking.print.compat';
+    var enhanced=mode==='styled',tickets=mode==='tickets',lite=mode==='flowlite',flow=tickets||lite||mode==='flow',scheme=tickets?'gkprintlite':lite?'goodkingflowlite':flow?'goodkingflow':enhanced?'goodkingformat':'goodkingprint',pkg=tickets?'bo.goodking.tickets.lite':lite?'bo.goodking.print.flowlite':flow?'bo.goodking.print.flow':enhanced?'bo.goodking.print.format':'bo.goodking.print.compat';
     return 'intent://print/#Intent;scheme='+scheme+';package='+pkg+';action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;S.ticket='+encodeURIComponent(ticket)+(flow&&kitchenTicket?';S.kitchenTicket='+encodeURIComponent(kitchenTicket):'')+';S.browser_fallback_url='+encodeURIComponent(fallback)+';end';
   }
   function rememberTicket(ticket){
@@ -180,7 +180,7 @@
   function openPrinterDiagnosis(event){
     if(event)event.preventDefault();
     if(typeof cart!=='undefined'&&cart.length){printStatus('Termina el pedido actual antes de abrir el diagnóstico.');return;}
-    window.location.href=new URL('printer-setup.html',document.baseURI).href;
+    window.location.href=new URL('printer-flow.html',document.baseURI).href;
   }
   document.addEventListener('DOMContentLoaded',function(){
     choose(android?'thermal':readFormat());
@@ -203,7 +203,7 @@
     var retry=document.getElementById('gkRetryClientBtn');if(retry)retry.addEventListener('click',function(event){dispatchSale(event,'client');});
     var webPrint=document.getElementById('printBtn');if(webPrint&&android)webPrint.hidden=true;
     var help=document.getElementById('gkPrinterHelp');if(help)help.hidden=!android;
-    var install=document.getElementById('gkInstallPrinterBtn');if(install)install.hidden=!android;
+    var install=document.getElementById('gkInstallPrinterBtn');if(install){install.hidden=!android;install.addEventListener('click',function(event){if(typeof cart!=='undefined'&&cart.length){event.preventDefault();printStatus('Termina el pedido antes de actualizar el conector.');}});}
     document.addEventListener('visibilitychange',nativeVisibility);
     window.addEventListener('pageshow',function(){if(nativeBusy&&nativeLeftPage)nativeVisibility();});
     [['printSunmiCompatBtn',window.GKPrinting.nativeCompat],['testSunmiCompatBtn',openPrinterDiagnosis],['copySunmiTicketBtn',window.GKPrinting.copyCurrent]].forEach(function(pair){var el=document.getElementById(pair[0]);if(el){el.hidden=!android;el.addEventListener('click',pair[1]);}});

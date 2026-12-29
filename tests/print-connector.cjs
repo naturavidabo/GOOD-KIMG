@@ -19,7 +19,7 @@ g.setSale(sale);sandbox.cart=[{id:'draft'}];g.nativeCompat();assert.equal(nav.le
 g.nativeCompat();assert.equal(nav.length,3);for(const [id,fn] of [...timers]){timers.delete(id);fn();}
 assert(!byId.printSunmiCompatBtn.disabled);assert.match(byId.gkTestPrintStatus.textContent,/No se pudo confirmar/);assert.match(byId.printSunmiCompatBtn.textContent,/Imprimir cliente/);
 g.chooseCopy('kitchen');const event={currentTarget:{tagName:'A'},preventDefault(){this.prevented=true;}};g.nativeCompat(event);assert.match(event.currentTarget.href,/package=bo.goodking.print.compat/);assert.match(sandbox.savedAttempt.text,/COCINA/);assert.doesNotMatch(sandbox.savedAttempt.text,/CLIENTE/);const duplicate={currentTarget:{tagName:'A'},preventDefault(){this.prevented=true;}};g.nativeCompat(duplicate);assert(duplicate.prevented);
-g.print();assert.equal(prints,1);byId.testSunmiCompatBtn.click({preventDefault(){}});assert.equal(nav[nav.length-1],'https://example.invalid/GOOD-KIMG/printer-setup.html');
+g.print();assert.equal(prints,1);byId.testSunmiCompatBtn.click({preventDefault(){}});assert.equal(nav[nav.length-1],'https://example.invalid/GOOD-KIMG/printer-flow.html');
 console.log('OK: customer first, explicit kitchen after return, no double dispatch, timeout stays on customer, optional name and selected copy.');
 
 document.visibilityState='hidden';listeners.visibilitychange();document.visibilityState='visible';listeners.visibilitychange();
@@ -33,3 +33,8 @@ assert.equal(returned,1);console.log('OK flow: both copies travel in one intent 
 sandbox.localStorage.getItem=key=>key==='gk-flow-printer'?'lite':null;
 g.setSale(sale);g.nativeCompat();assert.match(decodeURIComponent(nav[nav.length-1]),/package=bo.goodking.print.flowlite[\s\S]*S.kitchenTicket=/);
 console.log('OK legacy lite connector intent');
+
+document.visibilityState='hidden';listeners.visibilitychange();document.visibilityState='visible';listeners.visibilitychange();
+sandbox.localStorage.getItem=key=>key==='gk-flow-printer'?'tickets':null;
+g.setSale(sale);g.nativeCompat();assert.match(decodeURIComponent(nav[nav.length-1]),/package=bo.goodking.tickets.lite[\s\S]*S.kitchenTicket=/);
+console.log('OK renamed connector package and two-copy intent');
