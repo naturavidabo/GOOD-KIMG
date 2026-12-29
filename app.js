@@ -1,7 +1,7 @@
 'use strict';
 
 const APP_ID = 'good-king';
-const APP_VERSION = '0.9.23';
+const APP_VERSION = '0.9.24';
 const PUBLIC_CONFIG = window.GOOD_KING_CONFIG || {};
 const PUBLIC_CONFIG_VERSION = String(PUBLIC_CONFIG.configVersion || 'unknown');
 const PUBLIC_CONFIG_BUILD = String(PUBLIC_CONFIG.build || 'unknown');

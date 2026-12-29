@@ -4,7 +4,7 @@ function node(){return {hidden:false,disabled:false,textContent:'',value:'',addE
 ['printSunmiCompatBtn','testSunmiCompatBtn','gkPrintStatus','gkTestPrintStatus','ticketFormat','ticketCopy','gkPrinterHelp','gkPrintStep','gkRetryClientBtn'].forEach(id=>byId[id]=node());
 const location={set href(value){nav.push(value);},get href(){return 'https://example.invalid/GOOD-KIMG/';}};
 const document={baseURI:location.href,visibilityState:'visible',documentElement:node(),head:{appendChild(){}},createElement:node,getElementById:id=>byId[id]||null,addEventListener:(type,fn)=>listeners[type]=fn};
-const sandbox={URL,document,cart:[],navigator:{userAgent:'Android SUNMI T5921'},localStorage:{getItem(){return null;},setItem(){}},window:{location,addEventListener:(type,fn)=>windows[type]=fn,print:()=>prints++},sessionStorage:{setItem(key,value){sandbox.savedAttempt=JSON.parse(value);}},setTimeout(fn){timers.set(++timerId,fn);return timerId;},clearTimeout(id){timers.delete(id);},alert(){},CSS:{supports(){return true;}}};
+const sandbox={URL,document,cart:[],navigator:{userAgent:'Android 14'},localStorage:{getItem(){return null;},setItem(){}},window:{location,addEventListener:(type,fn)=>windows[type]=fn,print:()=>prints++},sessionStorage:{setItem(key,value){sandbox.savedAttempt=JSON.parse(value);}},setTimeout(fn){timers.set(++timerId,fn);return timerId;},clearTimeout(id){timers.delete(id);},alert(){},CSS:{supports(){return true;}}};
 vm.createContext(sandbox);vm.runInContext(fs.readFileSync('compat.js','utf8'),sandbox);listeners.DOMContentLoaded();
 const g=sandbox.window.GKPrinting;
 const sale={id:'sale-test',orderNumber:1,items:[{name:'Hamburguesa',qty:1,price:18}],total:18,payment:'QR',createdAt:'2026-12-26T13:00:00Z',orderType:'Para llevar'};
@@ -38,3 +38,21 @@ document.visibilityState='hidden';listeners.visibilitychange();document.visibili
 sandbox.localStorage.getItem=key=>key==='gk-flow-printer'?'tickets':null;
 g.setSale(sale);g.nativeCompat();assert.match(decodeURIComponent(nav[nav.length-1]),/package=bo.goodking.tickets.lite[\s\S]*S.kitchenTicket=/);
 console.log('OK renamed connector package and two-copy intent');
+document.visibilityState='hidden';listeners.visibilitychange();document.visibilityState='visible';listeners.visibilitychange();
+function mode(ua,values){const context={...sandbox,navigator:{userAgent:ua},localStorage:{getItem:k=>values[k]||null,setItem(){}},window:{...sandbox.window}};vm.createContext(context);vm.runInContext(fs.readFileSync('compat.js','utf8'),context);return context.window.GKPrinting;}
+const sunmi=mode('Mozilla/5.0 (Linux; Android 7.1.2; V2_PRO-STLA) Chrome/55.0 Mobile',{ 'gk-flow-printer':'off' });
+assert.equal(sunmi.printerRoute(),'tickets');
+assert.equal(mode('Mozilla/5.0 (Linux; Android 7.1.2) Chrome/55.0 Mobile',{}).printerRoute(),'tickets');
+assert.equal(mode('Android SUNMI T5921',{'gk-printer-route':'compat'}).printerRoute(),'compat');
+assert.equal(mode('Android 14',{}).printerRoute(),'compat');
+assert.equal(mode('Android 14',{'gk-printer-route':'tickets'}).printerRoute(),'tickets');
+assert.equal(mode('Android 7.1.2 GoodKingAndroid/0.9.16',{}).printerRoute(),'compat');
+const real={...sale,orderNumber:23,orderType:'Para la mesa',items:[{name:'Hamburguesa simple',qty:2,price:18},{name:'Cuarto pierna y contra',qty:1,price:26}],total:62,note:'Solo papa'};
+sunmi.setSale(real);sunmi.nativeCompat();
+const actual=decodeURIComponent(nav[nav.length-1]);
+assert.match(actual,/scheme=gkprintlite;package=bo.goodking.tickets.lite;/);
+const [client,kitchen]=actual.split(';S.kitchenTicket=');
+assert.match(client,/PEDIDO 23[\s\S]*PARA LA MESA[\s\S]*2 x Hamburguesa simple[\s\S]*TOTAL: Bs 62.00/);
+assert.match(kitchen,/PEDIDO 23[\s\S]*COCINA[\s\S]*INDICACIONES: Solo papa/);
+assert.doesNotMatch(kitchen,/TOTAL:|Pago:/);
+console.log('OK: verified SUNMI defaults to 0.3.2 despite stale flag; actual order 23 sends both copies and QR total; explicit fallback and other devices respected.');

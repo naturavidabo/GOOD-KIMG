@@ -17,11 +17,25 @@
   // The WebView may not expose a valid Android platform print service.
   var nativePrinter = /SUNMI|V2[ _-]?PRO|T5921/i.test(navigator.userAgent);
   var android = /Android/i.test(navigator.userAgent) || nativePrinter;
+  var embeddedPrinter = /GoodKingAndroid/i.test(navigator.userAgent);
+  var legacyPos = nativePrinter || /Android\s+7\.1\.2(?:[;\s)]|$)/i.test(navigator.userAgent);
+  // The verified 0.3.2 connector is the default for the dedicated SUNMI.
+  // An explicit choice made in this release is respected; old activation flags
+  // cannot silently select a superseded connector on that device.
+  function printerRoute(){
+    if(embeddedPrinter)return 'compat';
+    var choice='',pref='',styled='';
+    try{choice=localStorage.getItem('gk-printer-route');pref=localStorage.getItem('gk-flow-printer');styled=localStorage.getItem('gk-styled-printer');}catch(e){}
+    if(choice==='compat'||choice==='tickets')return choice;
+    if(legacyPos||pref==='tickets')return 'tickets';
+    return pref==='lite'?'flowlite':pref==='on'?'flow':styled==='on'?'styled':'compat';
+  }
+  function routeLabel(){var route=printerRoute();return route==='tickets'?'Impresora Lite Good King · 0.3.2':embeddedPrinter?'Impresora interna de Good King Android':route==='flowlite'?'Conector Lite 0.3.1':route==='flow'?'Conector 0.3.0':route==='styled'?'Conector formato 0.2.0':'Conector compatible 0.1.2';}
+
   document.documentElement.classList.toggle('gk-native-pos',android);
   var currentSale = null;
   var copyMode='both';
   var format,printStage='client',pendingCopy='',ticketName='';
-  var styledPrinter=false;try{styledPrinter=!/GoodKingAndroid/i.test(navigator.userAgent)&&localStorage.getItem('gk-styled-printer')==='on';}catch(e){}
   function readFormat() {
     try { var value=localStorage.getItem('gk-print-format'); if(value==='thermal'||value==='standard')return value; } catch(e){}
     return nativePrinter?'thermal':'standard';
@@ -85,14 +99,14 @@
   function dispatchSale(event,selected){
     if(!currentSale){if(event)event.preventDefault();return;}
     if(nativeBusy){if(event)event.preventDefault();return;}
-    try{styledPrinter=!/GoodKingAndroid/i.test(navigator.userAgent)&&localStorage.getItem('gk-styled-printer')==='on';}catch(e){}
     pendingCopy=selected||actualCopy();
-    var flow='',pref='';try{pref=localStorage.getItem('gk-flow-printer');if(!/GoodKingAndroid/i.test(navigator.userAgent))flow=pref==='tickets'?'tickets':pref==='lite'?'flowlite':pref==='on'?'flow':'';}catch(e){}
-    if(flow){
-      var first=makeTicket(currentSale,pendingCopy,ticketName),second=!selected&&copyMode==='both'&&printStage==='client'?makeTicket(currentSale,'kitchen',ticketName):'';
-      if(encodeURIComponent(first).length+encodeURIComponent(second).length<10000){pendingCopy='flow';nativePrint(first,flow,event,second);return;}
-    }
-    nativePrint(makeTicket(currentSale,pendingCopy,ticketName),styledPrinter?'styled':'compat',event);
+    var route=printerRoute(),flow=route==='tickets'||route==='flowlite'||route==='flow';
+    var first=makeTicket(currentSale,pendingCopy,ticketName),second=flow&&!selected&&copyMode==='both'&&printStage==='client'?makeTicket(currentSale,'kitchen',ticketName):'';
+    // Keep the selected connector even when a combined intent would be too
+    // large. Send the kitchen copy separately rather than reverting to text.
+    if(second&&(second.length>7000||encodeURIComponent(first).length+encodeURIComponent(second).length>=10000))second='';
+    if(second)pendingCopy='flow';
+    nativePrint(first,route,event,second);
   }
   var testTicket='GOOD KING\nPrueba de impresora 58 mm\n--------------------------------\n01234567890123456789012345678901\nImpresion correcta si se lee todo.\n';
   // Explicit Android intent. Chrome can fall back to a local help page, never a blank URL.
@@ -105,8 +119,8 @@
     var enhanced=mode==='styled',tickets=mode==='tickets',lite=mode==='flowlite',flow=tickets||lite||mode==='flow',scheme=tickets?'gkprintlite':lite?'goodkingflowlite':flow?'goodkingflow':enhanced?'goodkingformat':'goodkingprint',pkg=tickets?'bo.goodking.tickets.lite':lite?'bo.goodking.print.flowlite':flow?'bo.goodking.print.flow':enhanced?'bo.goodking.print.format':'bo.goodking.print.compat';
     return 'intent://print/#Intent;scheme='+scheme+';package='+pkg+';action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;S.ticket='+encodeURIComponent(ticket)+(flow&&kitchenTicket?';S.kitchenTicket='+encodeURIComponent(kitchenTicket):'')+';S.browser_fallback_url='+encodeURIComponent(fallback)+';end';
   }
-  function rememberTicket(ticket){
-    try{sessionStorage.setItem('gk-print-attempt',JSON.stringify({text:ticket,at:Date.now()}));}catch(e){}
+  function rememberTicket(ticket,mode,kitchenTicket){
+    try{sessionStorage.setItem('gk-print-attempt',JSON.stringify({text:ticket,mode:mode,kitchen:kitchenTicket||'',at:Date.now()}));}catch(e){}
   }
   function copyTicket(ticket){
     if(!ticket)return false;
@@ -133,9 +147,9 @@
     var url;
     try {url=nativeUrl(ticket,mode,kitchenTicket);}
     catch(e){if(event)event.preventDefault();printStatus(e.message||'No se pudo preparar el ticket.');return;}
-    rememberTicket(ticket);
+    rememberTicket(ticket,mode,kitchenTicket);
     setNativeBusy(true);nativeLeftPage=false;
-    printStatus('Abriendo Good King Impresora… Confirma allí. No se volverá a enviar automáticamente.');
+    printStatus('Abriendo '+routeLabel()+'… No se volverá a enviar automáticamente.');
     nativeTimer=setTimeout(function(){
       if(!nativeLeftPage)resetNative('No se pudo confirmar la apertura. Comprueba Good King Impresora o utiliza la ayuda.');
     },4500);
@@ -162,13 +176,14 @@
     choose:choose,
     makeTicket:makeTicket,
     nativeUrl:nativeUrl,
+    printerRoute:printerRoute,
     setSale:function(sale){currentSale=sale;chooseCopy('both');setTicketName(sale.customerName||sale.clientName||'');var input=document.getElementById('gkTicketName');if(input)input.value=ticketName;if(!nativeBusy)printStatus('');},
     setTicketName:setTicketName,
     chooseCopy:chooseCopy,
     nativePrint:function(event){dispatchSale(event);},
-    testNative:function(event){nativePrint(testTicket,'compat',event);},
+    testNative:function(event){nativePrint(testTicket,printerRoute(),event);},
     nativeCompat:function(event){dispatchSale(event);},
-    testCompat:function(event){nativePrint(testTicket,'compat',event);},
+    testCompat:function(event){nativePrint(testTicket,printerRoute(),event);},
     copyCurrent:function(){if(currentSale)copyTicket(makeTicket(currentSale,android?actualCopy():copyMode,ticketName));},
     hasAndroid:android,
     isLaunching:function(){return nativeBusy;},
@@ -184,6 +199,7 @@
   }
   document.addEventListener('DOMContentLoaded',function(){
     choose(android?'thermal':readFormat());
+    var routeStatus=document.getElementById('gkPrinterRouteStatus');if(routeStatus&&android){routeStatus.hidden=false;routeStatus.textContent=routeLabel();}
     var copy=document.getElementById('ticketCopy');
     chooseCopy('both');if(copy)copy.addEventListener('change',function(){chooseCopy(copy.value);});
     var name=document.getElementById('gkTicketName');if(name)name.addEventListener('input',function(){setTicketName(name.value);});

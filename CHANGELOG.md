@@ -1,3 +1,8 @@
+## 0.9.24
+- Prioriza Impresora Lite Good King 0.3.2 en el SUNMI y Android 7.1.2 dedicado; el respaldo se elige explícitamente.
+- Envía cliente y cocina al mismo conector, y recupera la misma ruta sin reimpresión automática.
+- Identifica el conector activo dentro de Actualizaciones y conexión.
+
 ## 0.9.23
 - Descarga directa del conector 0.3.2 desde el menú; prueba y activación separadas.
 - Nombre y paquete independientes, configuración Android igual a 0.1.2.

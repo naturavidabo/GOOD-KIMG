@@ -1,8 +1,8 @@
-# Good King V0.9.23
+# Good King V0.9.24
 
 Pantalla de venta y diálogo SUNMI compactos; dos pasos de impresión con el conector confirmado.
 
-Impresión en dos pasos con el conector compatible 0.1.2 confirmado en SUNMI.
+Impresión en dos pasos con Impresora Lite Good King 0.3.2 como ruta preferida en SUNMI; 0.1.2 solo como respaldo explícito.
 
 Apertura directa del conector SUNMI instalado desde diagnóstico.
 
