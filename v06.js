@@ -16,11 +16,29 @@ function productVisualHTML(product, admin=false) {
   return `<span class="food-emoji">${escapeHTML(product.emoji || '🍽️')}</span>`;
 }
 
+// A page of cards bounds the DOM even if the business has hundreds of products.
+let catalogPageV0913=0,catalogViewKeyV0913='',catalogRenderKeyV0913='';
 renderProducts = function() {
   const normalize=value=>String(value||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
   const query=normalize($('searchInput').value.trim());
   const list=products.filter(product=>product.active!==false&&(query?normalize(product.name+' '+product.category+' '+(product.desc||'')).includes(query):product.category===currentCategory));
-  $('productGrid').innerHTML = list.map(product => {
+  const viewKey=JSON.stringify([query,currentCategory,gkPosLiteV0913]);
+  if(viewKey!==catalogViewKeyV0913){catalogPageV0913=0;catalogViewKeyV0913=viewKey;}
+  const limit=gkPosLiteV0913?16:Math.max(1,list.length);
+  const pages=Math.max(1,Math.ceil(list.length/limit));
+  catalogPageV0913=Math.min(catalogPageV0913,pages-1);
+  const visible=list.slice(catalogPageV0913*limit,(catalogPageV0913+1)*limit);
+  const key=JSON.stringify([viewKey,catalogPageV0913,list.length,visible.map(p=>[p.id,p.name,p.category,p.status,p.price,p.desc,p.emoji,p.imageUrl,getCartQuantity(p.id)])]);
+  const grid=$('productGrid'),paging=$('gkCatalogPaging');
+  paging.hidden=pages<=1;
+  $('gkCatalogPage').textContent=(catalogPageV0913+1)+' / '+pages;
+  $('gkCatalogPrev').disabled=catalogPageV0913===0;$('gkCatalogNext').disabled=catalogPageV0913>=pages-1;
+  if(key===catalogRenderKeyV0913&&grid.childElementCount){
+    grid.querySelectorAll('.product-stepper').forEach(stepper=>{const minus=stepper.querySelector('button[data-delta="-1"]'),count=stepper.querySelector('b');if(!minus||!count)return;const n=getCartQuantity(minus.dataset.id);if(count.textContent!==String(n))count.textContent=n;minus.disabled=n===0;});
+    return;
+  }
+  catalogRenderKeyV0913=key;
+  grid.innerHTML = visible.map(product => {
     const quantity = getCartQuantity(product.id);
     const soldOut = product.status === 'soldout';
     const low = product.status === 'low';
@@ -29,7 +47,9 @@ renderProducts = function() {
       <div class="product-body"><h3>${escapeHTML(product.name)}</h3><p>${escapeHTML(product.desc || '')}</p><div class="product-price"><strong>${money(product.price)}</strong></div><div class="product-stepper"><button data-id="${escapeHTML(product.id)}" data-delta="-1" aria-label="Restar ${escapeHTML(product.name)}" ${quantity===0?'disabled':''}>−</button><b>${quantity}</b><button data-id="${escapeHTML(product.id)}" data-delta="1" aria-label="Agregar ${escapeHTML(product.name)}" ${soldOut?'disabled':''}>＋</button></div></div>
     </article>`;
   }).join('') || '<div class="empty-state">No se encontraron productos.</div>';
-  $('productGrid').querySelectorAll('.product-stepper button').forEach(button => button.onclick=()=>changeProductQuantity(button.dataset.id,Number(button.dataset.delta)));
+  grid.onclick=event=>{const button=event.target.closest('.product-stepper button');if(button&&!button.disabled)changeProductQuantity(button.dataset.id,Number(button.dataset.delta));};
+  $('gkCatalogPrev').onclick=()=>{catalogPageV0913--;renderProducts();};
+  $('gkCatalogNext').onclick=()=>{catalogPageV0913++;renderProducts();};
 };
 
 renderProductsAdminModule = async function() {
@@ -145,7 +165,7 @@ pushQueueItem = async function(item,deviceId) {
 };
 
 pullRemoteCoreData = async function() {
-  const result=await originalPullRemoteCoreDataV05(); if(!supabaseClient||!authContext||!navigator.onLine)return result; const [{data:ings,error:e1},{data:stocks,error:e2},{data:remoteProducts,error:e3}]=await Promise.all([supabaseClient.from('ingredients').select('*').eq('business_id',authContext.businessId).is('deleted_at',null),supabaseClient.from('inventory_items').select('*').eq('business_id',authContext.businessId).is('deleted_at',null),supabaseClient.from('products').select('*,product_categories(code,name)').eq('business_id',authContext.businessId)]); if(e1||e2||e3)throw(e1||e2||e3); const stockMap=Object.fromEntries((stocks||[]).map(s=>[s.ingredient_id,s])); for(const r of ings||[]){const s=stockMap[r.id]||{};await applyRemoteRecordV099('inventoryIngredients',{id:r.id,inventoryItemId:s.id||uid(),name:r.name,baseUnit:r.base_unit,purchaseUnit:r.purchase_unit||r.base_unit,conversionFactor:Number(r.conversion_factor||1),averageCost:Number(r.average_cost||0),minimumStock:Number(r.minimum_stock||0),theoreticalQuantity:Number(s.theoretical_quantity||0),physicalQuantity:s.physical_quantity==null?null:Number(s.physical_quantity),lastCountedAt:s.last_counted_at,active:r.active!==false,createdAt:r.created_at,updatedAt:String(s.updated_at||'')>String(r.updated_at||'')?s.updated_at:r.updated_at,appVersion:APP_VERSION,remote:true});result.pulled=(result.pulled||0)+1;} for(const row of remoteProducts||[]){const localId=row.payload?.local_id||`remote-${row.id}`;const current=await getRecord('productCatalog',localId);if(current){await applyRemoteRecordV099('productCatalog',{id:localId,imageUrl:row.image_url||current.imageUrl||'',imagePath:row.payload?.image_path||current.imagePath||'',updatedAt:row.updated_at},true);}} await ensureDefaultCatalog();renderProducts();return result;
+  const result=await originalPullRemoteCoreDataV05(); if(!supabaseClient||!authContext||!navigator.onLine)return result; const [{data:ings,error:e1},{data:stocks,error:e2}]=await Promise.all([supabaseClient.from('ingredients').select('*').eq('business_id',authContext.businessId).is('deleted_at',null),supabaseClient.from('inventory_items').select('*').eq('business_id',authContext.businessId).is('deleted_at',null)]); if(e1||e2)throw(e1||e2); const stockMap=Object.fromEntries((stocks||[]).map(s=>[s.ingredient_id,s])); for(const r of ings||[]){const s=stockMap[r.id]||{};await applyRemoteRecordV099('inventoryIngredients',{id:r.id,inventoryItemId:s.id||uid(),name:r.name,baseUnit:r.base_unit,purchaseUnit:r.purchase_unit||r.base_unit,conversionFactor:Number(r.conversion_factor||1),averageCost:Number(r.average_cost||0),minimumStock:Number(r.minimum_stock||0),theoreticalQuantity:Number(s.theoretical_quantity||0),physicalQuantity:s.physical_quantity==null?null:Number(s.physical_quantity),lastCountedAt:s.last_counted_at,active:r.active!==false,createdAt:r.created_at,updatedAt:String(s.updated_at||'')>String(r.updated_at||'')?s.updated_at:r.updated_at,appVersion:APP_VERSION,remote:true});result.pulled=(result.pulled||0)+1;} return result;
 };
 
 function bindV06Dialogs(){

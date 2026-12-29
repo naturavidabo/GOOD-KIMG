@@ -86,3 +86,18 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .gk-printer-help summary{font-weight:650;cursor:pointer}
 .gk-printer-help p{margin:5px 0}
 @media print{.gk-print-status,.gk-printer-help{display:none!important}}
+
+/* POS ligero: flat, readable, no expensive shadows, filters or animation. */
+.gk-catalog-paging{display:flex;align-items:center;justify-content:space-between;margin:12px 0 16px;gap:8px}
+.gk-catalog-paging[hidden]{display:none!important}
+.gk-pos-lite body,.gk-pos-lite .app-shell,.gk-pos-lite .auth-gate{background:#fff8ed!important}
+.gk-pos-lite .topbar,.gk-pos-lite .side-header{background:#d9131d!important}
+.gk-pos-lite .product-visual{background:#fff1c4!important;height:42px!important;min-height:42px!important}
+.gk-pos-lite .food-emoji{font-size:24px!important;line-height:1.1}
+.gk-pos-lite .product-card,.gk-pos-lite .topbar,.gk-pos-lite .floating-cart,.gk-pos-lite .cart-panel,.gk-pos-lite .side-menu,.gk-pos-lite .auth-card,.gk-pos-lite .bottom-nav,.gk-pos-lite .segmented button,.gk-pos-lite .category-tabs button{box-shadow:none!important;filter:none!important;transition:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.gk-pos-lite .product-card{border:1px solid #eadfd3!important}
+.gk-pos-lite .product-body h3{min-height:2.5em}
+.gk-pos-lite .auth-spinner{animation:none!important}
+.gk-pos-lite .product-badge{font-size:10px!important}
+.gk-pos-lite .gk-catalog-paging button{min-height:40px}
+.gk-pos-lite .backdrop,.gk-pos-lite dialog::backdrop{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;transition:none!important}

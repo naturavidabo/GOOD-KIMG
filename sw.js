@@ -1,16 +1,20 @@
-/* Good King 0.9.12: one complete version per active worker. */
-const VERSION='0.9.12';
-const BUILD='2026-12-28-v0912-r1';
+/* Good King 0.9.13: one complete version per active worker. */
+const VERSION='0.9.13';
+const BUILD='2026-12-29-v0913-r1';
 const CACHE_PREFIX='good-king-';
-const CACHE_NAME=CACHE_PREFIX+'v0912-r1-shell';
-const IMAGE_CACHE_NAME='good-king-v097-product-images';
-const IMAGE_LIMIT=36;
+const CACHE_NAME=CACHE_PREFIX+'v0913-r1-shell';
+const IMAGE_CACHE_NAME='good-king-v0913-product-images';
+const LEGACY_IMAGE_CACHE='good-king-v097-product-images';
+const IMAGE_LIMIT=8;
 const PRODUCT_IMAGE_HOSTS=new Set(['www.coca-cola.com','images.pexels.com','www.jugosbolivianos.com.bo']);
-const LOCAL_SHELL=['./index.html','./printer-help.html','./styles.css?v=0.9.12','./v094.css?v=0.9.12','./v095.css?v=0.9.12','./compat.css?v=0.9.12','./config.js?v=0.9.12','./good-king.compat.js?v=0.9.12','./manifest.webmanifest?v=0.9.12','./version.json','./assets/logo.jpg','./assets/icon-192.png','./assets/icon-512.png','./assets/icon-maskable-512.png','./assets/apple-touch-icon.png','./assets/favicon-64.png'];
+const LOCAL_SHELL=['./index.html','./printer-help.html','./styles.css?v=0.9.13','./v094.css?v=0.9.13','./v095.css?v=0.9.13','./compat.css?v=0.9.13','./config.js?v=0.9.13','./good-king.compat.js?v=0.9.13','./manifest.webmanifest?v=0.9.13','./version.json','./assets/logo.jpg','./assets/icon-192.png','./assets/icon-512.png','./assets/icon-maskable-512.png','./assets/apple-touch-icon.png','./assets/favicon-64.png'];
 const absolute=p=>new URL(p,self.registration.scope).href;
 const SHELL_URLS=new Set(LOCAL_SHELL.map(absolute));
 const COMPLETE=absolute('./__shell_complete__');
 async function installAtomically(){
+  // Free only disposable network photo cache before downloading an atomic new shell.
+  // Opaque cross-origin responses carry substantial browser quota padding.
+  await caches.delete(LEGACY_IMAGE_CACHE).catch(()=>{});
   const c=await caches.open(CACHE_NAME);
   try {
     for(const p of LOCAL_SHELL){
@@ -49,7 +53,7 @@ async function productImageCache(q){
   if(cached)return cached; // no background re-download on every tap
   try{
     const r=await fetch(q);
-    if(r.ok||r.type==='opaque'){
+    if(r.ok&&r.type!=='opaque'&&Number(r.headers.get('content-length')||0)>0&&Number(r.headers.get('content-length'))<=250000){
       try{await c.put(q,r.clone());await trimImages(c);}catch(_){}
     }
     return r;

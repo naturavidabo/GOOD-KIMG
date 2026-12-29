@@ -1,7 +1,7 @@
 'use strict';
 
 const APP_ID = 'good-king';
-const APP_VERSION = '0.9.12';
+const APP_VERSION = '0.9.13';
 const PUBLIC_CONFIG = window.GOOD_KING_CONFIG || {};
 const PUBLIC_CONFIG_VERSION = String(PUBLIC_CONFIG.configVersion || 'unknown');
 const PUBLIC_CONFIG_BUILD = String(PUBLIC_CONFIG.build || 'unknown');
@@ -18,6 +18,23 @@ const VERSION_ENDPOINT = './version.json';
 const NETWORK_TIMEOUT_MS = 15000;
 const STORE_NAMES = ['settings', 'cashSessions', 'sales', 'movements', 'syncQueue', 'auditLogs', 'backups', 'appMeta', 'clients', 'clientPayments', 'productCatalog', 'appErrors', 'remoteSnapshots', 'inventoryIngredients', 'inventoryMovementsLocal', 'purchasesLocal', 'purchaseItemsLocal', 'recipesLocal', 'recipeItemsLocal', 'marketListsLocal', 'marketListItemsLocal', 'expensesLocal', 'syncConflicts'];
 const EXPORT_STORES = ['settings', 'cashSessions', 'sales', 'movements', 'syncQueue', 'auditLogs', 'appMeta', 'clients', 'clientPayments', 'productCatalog', 'appErrors', 'remoteSnapshots', 'inventoryIngredients', 'inventoryMovementsLocal', 'purchasesLocal', 'purchaseItemsLocal', 'recipesLocal', 'recipeItemsLocal', 'marketListsLocal', 'marketListItemsLocal', 'expensesLocal', 'syncConflicts'];
+// Small POS terminals must not need a browser upgrade to use the cash register.
+const gkPosLiteDefaultV0913=()=>/SUNMI|V2[ _-]?PRO|T5921/i.test(navigator.userAgent)||document.documentElement.classList.contains('gk-legacy')||(Number(navigator.deviceMemory)>0&&Number(navigator.deviceMemory)<=2)||(/Android/i.test(navigator.userAgent)&&Number((navigator.userAgent.match(/Chrome\/(\d+)/)||[])[1]||999)<90);
+let gkPosLiteV0913=gkPosLiteDefaultV0913();
+try{const preference=localStorage.getItem('gk-pos-lite');if(preference==='on'||preference==='off')gkPosLiteV0913=preference==='on';}catch(_){}
+document.documentElement.classList.toggle('gk-pos-lite',gkPosLiteV0913);
+function updatePosLiteButtonV0913(){
+  const button=$('gkPosLiteBtn');if(!button)return;
+  button.textContent=gkPosLiteV0913?'Modo ligero: activado':'Modo ligero: desactivado';
+  button.setAttribute('aria-pressed',String(gkPosLiteV0913));
+}
+function togglePosLiteV0913(){
+  gkPosLiteV0913=!gkPosLiteV0913;
+  document.documentElement.classList.toggle('gk-pos-lite',gkPosLiteV0913);
+  try{localStorage.setItem('gk-pos-lite',gkPosLiteV0913?'on':'off');}catch(_){}
+  updatePosLiteButtonV0913();renderProducts();
+  toast(gkPosLiteV0913?'Modo ligero: catálogo sin descargas de fotos.':'Modo normal: fotografías activadas.');
+}
 const moneyFormatter = new Intl.NumberFormat('es-BO', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 const DEFAULT_PRODUCTS = [
@@ -248,7 +265,7 @@ async function ensureDefaultCatalog() {
     }));
     await transactionPromise(transaction);
   }
-  products = (await getAllRecords('productCatalog'))
+  products = (existing.length?existing:await getAllRecords('productCatalog'))
     .sort((a,b) => Number(a.sortOrder || 999) - Number(b.sortOrder || 999));
   const notes = await getRecord('settings', 'quick-notes');
   quickNotes = Array.isArray(notes?.value) && notes.value.length ? notes.value : [...DEFAULT_QUICK_NOTES];
@@ -793,14 +810,20 @@ async function createAutoBackup(reason = 'automático') {
   return record;
 }
 
+let backupPendingSinceV0913=0,backupRunningV0913=false;
 function scheduleAutoBackup(reason) {
   clearTimeout(backupTimer);
-  const started=Date.now();
-  const run=()=>{
-    if((isSaving||$('printDialog')?.open||window.GKPrinting?.isLaunching())&&Date.now()-started<20000){backupTimer=setTimeout(run,1500);return;}
-    createAutoBackup(reason).catch(error=>console.error('No se pudo crear respaldo automático',error));
+  if(!backupPendingSinceV0913)backupPendingSinceV0913=Date.now();
+  const delay=gkPosLiteV0913?60000:1500;
+  const run=async()=>{
+    if(backupRunningV0913||isSaving||$('printDialog')?.open||window.GKPrinting?.isLaunching()||cart.length){
+      backupTimer=setTimeout(run,gkPosLiteV0913?10000:1500);return;
+    }
+    backupPendingSinceV0913=0;backupRunningV0913=true;
+    try{await createAutoBackup(reason);}catch(error){console.error('No se pudo crear respaldo automático',error);}
+    finally{backupRunningV0913=false;}
   };
-  backupTimer=setTimeout(run,1500);
+  backupTimer=setTimeout(run,Math.max(0,Math.min(delay,120000-(Date.now()-backupPendingSinceV0913))));
 }
 
 async function exportBackup() {
@@ -1272,7 +1295,15 @@ async function getPublishedVersion() {
   return response.json();
 }
 
-async function checkForAppUpdate({interactive=true,apply=false} = {}) {
+let updateCheckV0913=null,lastUpdateCheckV0913=0;
+async function checkForAppUpdate(options={}){
+  if(updateCheckV0913)return updateCheckV0913;
+  if(options.interactive===false&&!options.apply&&Date.now()-lastUpdateCheckV0913<120000)return {throttled:true,updateAvailable:updateReady};
+  lastUpdateCheckV0913=Date.now();
+  updateCheckV0913=performUpdateCheckV0913(options);
+  try{return await updateCheckV0913;}finally{updateCheckV0913=null;}
+}
+async function performUpdateCheckV0913({interactive=true,apply=false} = {}) {
   if (interactive) toast('Buscando actualización…');
   try {
     if ('serviceWorker' in navigator) {
@@ -1409,7 +1440,7 @@ async function completeAuthentication(session, options={}) {
   updateAuthenticatedUI();
   hideAuthGate();
   if (navigator.onLine && !authContext.offline && !authRecoveryV0912) {
-    await registerRemoteDevice().catch(error=>logAppError('device-register',error));
+    // The sync worker registers the device; do not register and pull twice on login.
     syncPendingRecords().catch(console.error);
   }
 }
@@ -1598,7 +1629,7 @@ async function applyRemoteRecordV099(storeName,record,merge=false){
     if(current.costCoverage!=null)record.costCoverage=current.costCoverage;
   }
   // Matching snapshots do not cause any write or invalidate product image nodes.
-  if(sameRemoteFieldsV0911(current,record)&&(merge||Object.keys(current).length===Object.keys(record).length)){await done;return false;}
+  if(sameRemoteFieldsV0911(current,record)){await done;return false;}
   const pending=await pendingQueueV099(tx);
   if(pending.some(item=>pendingProtectsV099(item,storeName,record.id))){
     await done;
@@ -1682,7 +1713,7 @@ async function pullRemoteCoreData() {
   for(const row of customers||[]){if(pendingIds.has(`clients:${row.id}`))continue;if(await applyRemoteRecordV099('clients',{id:row.id,name:row.name,phone:row.phone||'',note:row.notes||'',creditAllowed:Boolean(row.credit_allowed),balance:Number(row.balance||0),active:row.active!==false,createdAt:row.created_at,updatedAt:row.updated_at,appVersion:APP_VERSION,remote:true}))pulled++;}
   for(const row of credits||[]){if(pendingIds.has(`clientPayments:${row.id}`))continue;if(await applyRemoteRecordV099('clientPayments',{id:row.id,clientId:row.customer_id,type:row.movement_type==='charge'?'charge':'payment',amount:Number(row.amount),method:row.payment_method==='qr'?'QR':row.movement_type==='charge'?'Fiado':'Efectivo',detail:row.detail||'',date:String(row.created_at).slice(0,10),createdAt:row.created_at,updatedAt:row.updated_at,appVersion:APP_VERSION,remote:true}))pulled++;}
   let catalogChanged=false;
-  for(const row of remoteProducts||[]){const localId=row.payload?.local_id||`remote-${row.id}`;if(pendingIds.has(`productCatalog:${localId}`))continue;const category=row.product_categories?.code==='drinks'?'Bebidas':row.product_categories?.code==='extras'?'Extras':'Menú';if(await applyRemoteRecordV099('productCatalog',{id:localId,remoteId:row.id,name:row.name,price:Number(row.price||0),category,desc:row.description||'',badge:row.payload?.badge||'Good King',emoji:row.icon||'🍽️',status:row.availability==='sold_out'?'soldout':row.availability==='low_stock'?'low':'available',active:row.active!==false,sortOrder:Number(row.sort_order||0),createdAt:row.created_at,updatedAt:row.updated_at,appVersion:APP_VERSION,remote:true})){pulled++;catalogChanged=true;}}
+  for(const row of remoteProducts||[]){const localId=row.payload?.local_id||`remote-${row.id}`;if(pendingIds.has(`productCatalog:${localId}`))continue;const category=row.product_categories?.code==='drinks'?'Bebidas':row.product_categories?.code==='extras'?'Extras':'Menú';if(await applyRemoteRecordV099('productCatalog',{id:localId,remoteId:row.id,name:row.name,price:Number(row.price||0),category,desc:row.description||'',badge:row.payload?.badge||'Good King',emoji:row.icon||'🍽️',imageUrl:row.image_url??undefined,imagePath:row.payload?.image_path??undefined,status:row.availability==='sold_out'?'soldout':row.availability==='low_stock'?'low':'available',active:row.active!==false,sortOrder:Number(row.sort_order||0),createdAt:row.created_at,updatedAt:row.updated_at,appVersion:APP_VERSION,remote:true})){pulled++;catalogChanged=true;}}
   if(catalogChanged||!products.length){await ensureDefaultCatalog();renderProducts();}
   await putRecord('remoteSnapshots',{id:'last-pull',updatedAt:nowIso(),counts:{cash:(cash||[]).length,sales:(sales||[]).length,customers:(customers||[]).length,credits:(credits||[]).length,products:(remoteProducts||[]).length}});
   await loadCash(); if(salesChanged)await repairOrderCounters(); await refreshOrderNumber();
@@ -2102,7 +2133,10 @@ async function init() {
   updateClock();
   setInterval(updateClock, 30000);
 
-  $('searchInput').oninput = renderProducts;
+  let searchTimerV0913;
+  $('searchInput').oninput=()=>{clearTimeout(searchTimerV0913);if(gkPosLiteV0913)searchTimerV0913=setTimeout(renderProducts,160);else renderProducts();};
+  $('gkPosLiteBtn').onclick=togglePosLiteV0913;updatePosLiteButtonV0913();
+  $('gkCheckUpdateBtn').onclick=()=>checkForAppUpdate({interactive:true});
   $('floatingCart').onclick = openCart;
   $('closeCartBtn').onclick = closeCart;
   $('cartBackdrop').onclick = closeCart;
@@ -2176,8 +2210,10 @@ async function init() {
   await bootstrapAuthentication();
   const initialModule = location.hash.replace('#','');
   if (initialModule && initialModule !== 'sales') setTimeout(()=>navigate(initialModule),200);
-  setTimeout(() => scheduleAutoBackup('inicio de V'+APP_VERSION), 1800);
-  setTimeout(() => syncPendingRecords().catch(console.error), 3200);
+  if(!gkPosLiteV0913)setTimeout(() => scheduleAutoBackup('inicio de V'+APP_VERSION), 1800);
+  else {const existingBackup=await requestPromise(db.transaction('backups','readonly').objectStore('backups').count());if(!existingBackup)scheduleAutoBackup('primer respaldo');}
+  // Validated online sessions already schedule synchronization in completeAuthentication.
+  if(authContext?.offline)setTimeout(() => syncPendingRecords().catch(console.error), 5000);
 }
 
 

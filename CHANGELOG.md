@@ -1,5 +1,11 @@
 # Changelog Good King
 
+## V0.9.13
+- Modo ligero automático y reversible; máximo de 16 tarjetas por página, búsqueda global, sin descargar fotos del catálogo.
+- Logotipo e iconos comprimidos; caché de fotos externas prescindible eliminada y caché nueva limitada.
+- Sin descarga doble del catálogo ni cargas completas repetidas inmediatamente después de tickets; envío pendiente y sincronización manual preservados.
+- Respaldo automático diferido cuando el POS está ocupado.
+
 ## V0.9.12
 - Recuperación explícita de sesión con la misma identidad y protección de IndexedDB.
 - Renovación de token única; conservación ante fallos temporales y clasificación de errores.

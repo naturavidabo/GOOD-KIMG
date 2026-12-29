@@ -1,7 +1,7 @@
 {
   "name": "good-king-compat",
   "private": true,
-  "version": "0.9.12",
+  "version": "0.9.13",
   "scripts": {
     "build:compat": "node scripts/build-compat.cjs",
     "test": "node tests/compat.cjs",
@@ -11,7 +11,8 @@
     "test:upgrade": "node tests/upgrade.cjs",
     "test:sync-notice": "node tests/sync-notice.cjs",
     "test:printer": "node tests/print-connector.cjs",
-    "test:auth-recovery": "node tests/auth-recovery.cjs"
+    "test:auth-recovery": "node tests/auth-recovery.cjs",
+    "test:pos-lite": "node tests/pos-lite.cjs"
   },
   "devDependencies": {
     "esbuild": "0.28.2",
