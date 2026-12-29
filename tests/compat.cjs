@@ -4,12 +4,14 @@ const html=fs.readFileSync('index.html','utf8'), bundle=fs.readFileSync('good-ki
 const version=JSON.parse(fs.readFileSync('version.json')).version;
 // Chrome 55 predates optional chaining, nullish coalescing, object spread and async generators.
 acorn.parse(bundle,{ecmaVersion:2017});acorn.parse(sw,{ecmaVersion:2017});
-assert.equal(version,'0.9.16');
+assert.equal(version,'0.9.17');
 assert(html.includes('good-king.compat.js?v='+version));
 assert(sw.includes('good-king.compat.js?v='+version));
 assert(!html.includes('app.js?v='));
 assert(html.includes('compat.css?v='+version));
 assert(html.includes('ticketFormat'));
+assert(fs.readFileSync('printer-setup.html','utf8').includes('href="goodkingprint://print?ticket='));
+assert(fs.readFileSync('printer-help.html','utf8').includes("link.href='goodkingprint://print?ticket='+encodeURIComponent(value.text)"));
 const apk='downloads/Good-King-Impresora-Compat-0.1.2.apk';assert(html.includes(apk));assert(fs.readFileSync('printer-help.html','utf8').includes(apk));assert.equal(require('node:crypto').createHash('sha256').update(fs.readFileSync(apk)).digest('hex'),'10a07885fc5b2be1f32dea32600490235e94a7b813f439eabfab3af50795a079');assert(!sw.includes(apk));
 assert(fs.readFileSync('app.js','utf8').includes("const APP_VERSION = '"+version+"'"));
 assert(fs.readFileSync('app.js','utf8').includes("register('./sw.js'"));

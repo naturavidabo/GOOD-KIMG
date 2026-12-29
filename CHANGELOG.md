@@ -1,5 +1,8 @@
 # Changelog Good King
 
+## V0.9.17
+- Diagnóstico permite abrir directamente el conector instalado por esquema Android, sin iniciar Play Store ni volver a descargar el APK.
+
 ## V0.9.16
 - Restaurar miniaturas en modo ligero, con máximo de dos cargas simultáneas y sin reconstruir tarjetas al cambiar cantidades.
 - Diagnóstico SUNMI local sin lanzar Play Store; APK de prueba permanece sin cambios.

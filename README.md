@@ -1,4 +1,6 @@
-# Good King V0.9.16
+# Good King V0.9.17
+
+Apertura directa del conector SUNMI instalado desde diagnóstico.
 
 Miniaturas graduales en modo ligero y diagnóstico local de instalación SUNMI.
 
