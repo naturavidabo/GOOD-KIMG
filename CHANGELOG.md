@@ -1,3 +1,8 @@
+## 0.9.22
+- Separa actualización de aplicación y conector; botones de alto contraste.
+- La nube admite una caja abierta por negocio y jornada; reintento único de registros afectados por la restricción anterior.
+- No se elimina la cola local ni se inventan cierres de caja.
+
 ## 0.9.21
 - Elimina el buscador del catálogo y su lógica.
 - Restaura acceso en línea si se pierde la caché de la aplicación, sin limpiar registros locales.

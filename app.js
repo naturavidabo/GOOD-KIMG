@@ -1,7 +1,7 @@
 'use strict';
 
 const APP_ID = 'good-king';
-const APP_VERSION = '0.9.21';
+const APP_VERSION = '0.9.22';
 const PUBLIC_CONFIG = window.GOOD_KING_CONFIG || {};
 const PUBLIC_CONFIG_VERSION = String(PUBLIC_CONFIG.configVersion || 'unknown');
 const PUBLIC_CONFIG_BUILD = String(PUBLIC_CONFIG.build || 'unknown');
@@ -1304,7 +1304,7 @@ async function checkForAppUpdate(options={}){
   try{return await updateCheckV0913;}finally{updateCheckV0913=null;}
 }
 async function performUpdateCheckV0913({interactive=true,apply=false} = {}) {
-  if (interactive) toast('Buscando actualización…');
+  if(interactive){$('gkUpdateStatus').textContent='Comprobando versión publicada…';}
   try {
     if ('serviceWorker' in navigator) {
       swRegistration = await navigator.serviceWorker.getRegistration('./') || swRegistration;
@@ -1315,16 +1315,17 @@ async function performUpdateCheckV0913({interactive=true,apply=false} = {}) {
     const newer = compareVersions(published.version,APP_VERSION) > 0;
     if (newer || swRegistration?.waiting) {
       updateReady=true;
-      $('updateAppBtn').hidden=false;
+      $('updateAppBtn').hidden=false;$('gkCheckUpdateBtn').hidden=true;
       const message=`Versión ${published.version || 'nueva'} disponible.`;
-      if (interactive) toast(`${message} Presiona Actualizar.`,5200);
+      if(interactive)$('gkUpdateStatus').textContent=message;
       if (apply) await applyAppUpdate();
       return {updateAvailable:true,published};
     }
-    if (interactive) toast(`Good King está actualizado (V${APP_VERSION}).`);
+    updateReady=false;$('updateAppBtn').hidden=true;$('gkCheckUpdateBtn').hidden=false;
+    if(interactive)$('gkUpdateStatus').textContent='Good King actualizado · V'+APP_VERSION;
     return {updateAvailable:false,published};
   } catch (error) {
-    if (interactive) toast(`No se pudo comprobar la actualización: ${friendlyConnectionError(error)}`,6200);
+    if(interactive)$('gkUpdateStatus').textContent='No se pudo comprobar la actualización. Revisa internet e inténtalo nuevamente.';
     await logAppError('update-check',error);
     return {updateAvailable:false,error};
   }
@@ -1957,15 +1958,15 @@ async function repairPwaInstallation() { return forceAppRefresh(); }
 function revealUpdateReady(registration) {
   swRegistration = registration;
   updateReady = Boolean(registration?.waiting);
-  $('updateAppBtn').hidden = !updateReady;
+  $('updateAppBtn').hidden = !updateReady;$('gkCheckUpdateBtn').hidden=updateReady;
 }
 
 async function applyAppUpdate() {
   if (isSaving || cart.length) return toast('Termina el pedido antes de actualizar.');
   if (!navigator.onLine) return toast('Conéctate a internet antes de actualizar.');
   if ('serviceWorker' in navigator) swRegistration = await navigator.serviceWorker.getRegistration('./') || swRegistration;
-  if (!swRegistration && !('serviceWorker' in navigator)) {
-    const next=new URL('./index.html',location.href);next.searchParams.set('actualizar',Date.now());location.replace(next.href);return;
+  if (!swRegistration) {
+    const next=new URL('./acceso.html',location.href);next.searchParams.set('actualizar',Date.now());location.replace(next.href);return;
   }
   if (!swRegistration?.waiting) {
     // A published version may be visible before its worker finishes installing.
@@ -2134,7 +2135,7 @@ async function init() {
   setInterval(updateClock, 30000);
 
   $('gkPosLiteBtn').onclick=togglePosLiteV0913;updatePosLiteButtonV0913();
-  $('gkCheckUpdateBtn').onclick=()=>checkForAppUpdate({interactive:true});
+  $('gkCheckUpdateBtn').onclick=()=>checkForAppUpdate({interactive:true,apply:true});
   $('floatingCart').onclick = openCart;
   $('clearOrderBtn').onclick=()=>{if(isSaving||!cart.length||!confirm('¿Limpiar el pedido actual?'))return;cart=[];selectedNotes.clear();$('customNote').value='';cashReceivedV094='';resetCatalogQuantitiesV0911();renderQuickNotes();renderCart();};
   $('closeCartBtn').onclick = closeCart;

@@ -73,6 +73,8 @@ pullRemoteCoreData = async function() {
 
 // Select at most one operation per entity per pass. A failed predecessor cannot
 // be bypassed by a newer snapshot (e.g. an annulment before the original sale).
+// Retry once only for the retired cross-day constraint. Do not reset arbitrary blocked records.
+function retiredCashConflictV0922(item){return item.entity==='cashSessions'&&!item.cashDayRetryV0922&&/one_open_cash_per_business(?!_day)\b/.test(String(item.lastError||''));}
 function syncQueuePlanV099(queue,force,now){
   const priority=item=>item.entity==='cashSessions'&&item.payload?.status==='open'?0:item.entity==='sales'&&item.payload?.status!=='cancelled'?1:item.entity==='sales'?2:item.entity==='cashSessions'?3:1;
   const rows=queue.filter(item=>['pending','error','blocked'].includes(item.status)).sort((a,b)=>String(a.createdAt||'').localeCompare(String(b.createdAt||''))||priority(a)-priority(b)||String(a.id).localeCompare(String(b.id)));
@@ -81,7 +83,7 @@ function syncQueuePlanV099(queue,force,now){
     const key=item.entity+':'+(pendingEntityIdV099(item)||item.id);
     if(seen.has(key))continue;
     seen.add(key);
-    if(!force&&(item.status==='blocked'||(item.nextAttemptAt&&isoMsV09(item.nextAttemptAt)>now)))continue;
+    if(!force&&!retiredCashConflictV0922(item)&&(item.status==='blocked'||(item.nextAttemptAt&&isoMsV09(item.nextAttemptAt)>now)))continue;
     selected.push(item);
   }
   return selected.slice(0,250);
@@ -120,6 +122,7 @@ async function syncWorkerV09({ force = false } = {}) {
       if(item.entity==='sales'&&item.payload?.cashSessionId&&allQueue.some(q=>q.entity==='cashSessions'&&String(pendingEntityIdV099(q))===String(item.payload.cashSessionId)&&q.payload?.status==='open'&&q.status!=='synced'))continue;
       if (authContext.role === 'helper' && SYNC_ADMIN_ENTITIES_V0910.has(item.entity)) continue;
       try {
+        if(retiredCashConflictV0922(item)){item.cashDayRetryV0922=true;await putRecord('syncQueue',item);}
         await pushQueueItem(item, deviceId);
         item.status = 'synced';
         item.syncedAt = nowIso();

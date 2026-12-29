@@ -26,12 +26,15 @@ function syncNoticeStateV0910({queue,online,signedIn,offlineSession,cloudFailure
   const stale=pending.some(i=>{const t=Date.parse(i.createdAt||i.updatedAt||'');return Number.isFinite(t)&&now-t>=10*60*1000;});
   const suffix=awaiting?' '+awaiting+' registro(s) por enviar.':'';
   if(!signedIn)return null;
+  if(!online&&!awaiting)return null;
   if(!online)return {title:'Sin internet',detail:'Puedes seguir trabajando; los cambios quedan en este dispositivo.'+suffix,retry:false};
+  if(offlineSession&&!awaiting&&cloudFailures<2)return null;
   if(offlineSession)return {title:'Recuperar sesión',detail:'Los cambios están guardados en este dispositivo. Inicia sesión con la misma cuenta para enviarlos.'+suffix,retry:true,recover:true};
+  if(blocked&&queue.some(i=>i.status==='blocked'&&/one_open_cash_per_business_day/.test(String(i.lastError||''))))return {title:'Caja duplicada en la misma jornada',detail:'Hay dos aperturas para el mismo día. Conserva los registros; un administrador debe conciliarlas.'+suffix,retry:true};
   if(blocked)return {title:blocked+' registro(s) bloqueado(s)',detail:'Los datos están guardados. Reintenta el envío; en el Centro de sincronización puedes consultar el error de cada registro.'+suffix,retry:true};
   if(!enabled&&awaiting)return {title:'Sincronización desactivada',detail:'Los registros siguen guardados en el dispositivo. Revisa la configuración con un administrador.'+suffix,retry:false};
   if(errors)return {title:errors+' registro(s) en reintento',detail:'El último envío encontró un error. Good King volverá a intentarlo.'+suffix,retry:true};
-  if(attemptFailed||cloudFailures>=2)return {title:'No se pudo sincronizar',detail:'Revisa la conexión con la nube y vuelve a intentar.'+suffix,retry:true};
+  if(awaiting&&(attemptFailed||cloudFailures>=2))return {title:'No se pudo sincronizar',detail:'Revisa la conexión con la nube y vuelve a intentar.'+suffix,retry:true};
   if(stale&&role==='helper'&&pending.length&&pending.every(i=>SYNC_ADMIN_ENTITIES_V0910.has(i.entity)))return {title:'Sincronización requiere administrador',detail:'Hay cambios administrativos guardados en este dispositivo. Un usuario autorizado debe revisarlos y enviarlos.'+suffix,retry:false};
   if(stale)return {title:'Sincronización demorada',detail:'Hay registros esperando más de 10 minutos.'+suffix,retry:true};
   return null;
@@ -56,7 +59,7 @@ refreshStatus=async function(){
   const pending=q.filter(i=>i.status==='pending').length,errors=q.filter(i=>i.status==='error').length,blocked=q.filter(i=>i.status==='blocked').length;
   const cloud=!navigator.onLine?'Nube pendiente':cloudHealthV092.state==='healthy'?'Nube activa':cloudHealthV092.state==='unreachable'?'Nube sin respuesta':'Nube verificando';
   const s=$('syncStatus');
-  if(s){s.textContent=(navigator.onLine?'Internet activo':'Sin internet')+' · '+cloud+' · '+pending+' pendiente(s)'+(errors?' · '+errors+' en reintento':'')+(blocked?' · '+blocked+' bloqueado(s)':'');s.title=cloudHealthV092.message||cloud;s.className=navigator.onLine?(errors||blocked?'warning':'online'):'offline';}
+  if(s){s.textContent=(navigator.onLine?'Internet activo':'Sin internet')+' · '+cloud+' · '+(pending+errors+blocked)+' por enviar'+(errors?' · '+errors+' en reintento':'')+(blocked?' · '+blocked+' bloqueado(s)':'');s.title=cloudHealthV092.message||cloud;s.className=navigator.onLine?(errors||blocked?'warning':'online'):'offline';}
   const state=syncNoticeStateV0910({queue:q,online:navigator.onLine,signedIn:!!authContext,offlineSession:!!authContext?.offline,cloudFailures:cloudHealthV092.failures||0,enabled:runtimeSupabaseConfig.enabled!==false,attemptFailed:lastSyncFailureV0910,role:authContext?.role,now:Date.now()});
   renderSyncNoticeV0910(state);
   const technical=$('gkSyncErrorInfo'),text=$('gkSyncErrorText');if(technical&&text){const blockedItem=q.find(i=>i.status==='blocked'&&i.lastError);technical.hidden=!(blockedItem&&authContext?.role!=='helper');text.textContent=blockedItem?String(blockedItem.entity||'Registro')+': '+String(blockedItem.lastError||'Sin detalle').slice(0,220):'';}

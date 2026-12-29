@@ -29,3 +29,7 @@ g.setSale(sale);g.nativeCompat();
 const both=decodeURIComponent(nav[nav.length-1]);assert.match(both,/package=bo.goodking.print.flow/);assert.match(both,/S.ticket=[\s\S]*CLIENTE[\s\S]*S.kitchenTicket=[\s\S]*COCINA/);
 document.visibilityState='hidden';listeners.visibilitychange();document.visibilityState='visible';listeners.visibilitychange();
 assert.equal(returned,1);console.log('OK flow: both copies travel in one intent and return closes the saved-sale modal.');
+
+sandbox.localStorage.getItem=key=>key==='gk-flow-printer'?'lite':null;
+g.setSale(sale);g.nativeCompat();assert.match(decodeURIComponent(nav[nav.length-1]),/package=bo.goodking.print.flowlite[\s\S]*S.kitchenTicket=/);
+console.log('OK legacy lite connector intent');

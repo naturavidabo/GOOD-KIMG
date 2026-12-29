@@ -9,7 +9,7 @@ const {chromium}=require('playwright'),fs=require('node:fs'),http=require('node:
    if(profile.legacy)await ctx.addInitScript(()=>{Object.fromEntries=undefined;String.prototype.padStart=undefined;Promise.prototype.finally=undefined;crypto.randomUUID=undefined;window.AbortController=undefined;CSS.supports=()=>false;});
    const page=await ctx.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.stack||e.message));
    await page.goto(origin);await page.waitForTimeout(1500);
-   assert(await page.locator('#authGate').isVisible());assert.equal(await page.title(),'Good King V0.9.21');
+   assert(await page.locator('#authGate').isVisible());assert.equal(await page.title(),'Good King V0.9.22');
    await page.evaluate(()=>storageReadyV097);
    // Isolated localhost DB; all external requests blocked; no production credentials.
    const ui=await page.evaluate(()=>{
@@ -24,7 +24,7 @@ const {chromium}=require('playwright'),fs=require('node:fs'),http=require('node:
      cart=[];renderProducts();renderCart();
      return result;
    });
-   assert.equal(ui.version,'V0.9.21');assert(ui.menuWidth<=365 && ui.menuWidth>100);
+   assert.equal(ui.version,'V0.9.22');assert(ui.menuWidth<=365 && ui.menuWidth>100);
    assert.equal(ui.quantity,2);assert(ui.same);assert(!ui.toast);
    const controls=await page.evaluate(()=>{
      cart=[{id:'a',name:'Hamburguesa doble',qty:1,price:25},{id:'b',name:'Cuarto pierna y contra',qty:1,price:26},{id:'c',name:'Broaster económico',qty:1,price:18}];renderCart();
@@ -37,6 +37,13 @@ const {chromium}=require('playwright'),fs=require('node:fs'),http=require('node:
    });
    assert.equal(controls.items,'1 × Hamburguesa doble\n1 × Cuarto pierna y contra\n1 × Broaster económico');
    assert.equal(controls.search,true);assert.equal(controls.hidden,'none');assert.equal(controls.qr,'Confirmar pedido QR');assert.deepEqual(controls.cash,['exact','10','20','50','100','200']);
+   if(profile.android){
+     await page.evaluate(()=>{showSideMenu();$('gkSupport').open=true;});
+     const buttons=await page.evaluate(()=>['gkCheckUpdateBtn','gkInstallPrinterBtn'].map(id=>{const e=$(id),c=getComputedStyle(e);return {text:e.textContent,background:c.backgroundColor,color:c.color,visible:e.getBoundingClientRect().height>=40,href:e.getAttribute('href')};}));
+     assert.equal(buttons[0].background,'rgb(184, 13, 24)');assert.equal(buttons[0].color,'rgb(255, 255, 255)');assert(buttons[0].visible);
+     assert.equal(buttons[1].background,'rgb(255, 207, 43)');assert.equal(buttons[1].color,'rgb(33, 31, 38)');assert(buttons[1].visible);assert.equal(buttons[1].href,'./printer-flow.html');
+     await page.evaluate(()=>closeSideMenu());
+   }
    const ledger=await page.evaluate(async()=>{
      const session={id:uid(),date:localDateKey(),status:'open',openingAmount:80,openedAt:nowIso()};
      await putRecord('cashSessions',session);currentCash=session;

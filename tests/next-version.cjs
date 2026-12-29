@@ -56,6 +56,12 @@ const {chromium}=require('playwright'),fs=require('node:fs'),http=require('node:
    const q3={id:'c',entity:'sales',entityId:'other',payload:{status:'confirmed'},status:'pending',createdAt:now};
    const plan=syncQueuePlanV099([q2,q3,q1],false,Date.now()).map(x=>x.id);
    const force=syncQueuePlanV099([q2,q3,q1],true,Date.now()).map(x=>x.id);
+   const oldCash={id:'old-cash',entity:'cashSessions',entityId:'old-cash',status:'blocked',lastError:'duplicate key violates unique constraint "one_open_cash_per_business"',payload:{status:'open'}};
+   const newConflict={...oldCash,id:'new',entityId:'new',lastError:'duplicate key violates unique constraint "one_open_cash_per_business_day"'};
+   if(syncQueuePlanV099([oldCash,newConflict],false,Date.now()).map(x=>x.id).join(',')!=='old-cash')throw Error('Only legacy cash constraint should retry automatically');
+   oldCash.cashDayRetryV0922=true;
+   if(syncQueuePlanV099([oldCash,newConflict],false,Date.now()).length)throw Error('No repeated legacy retries');
+
    return {incorrectTotal,deducted,restored,cost:sale.estimatedCost,coverage:sale.costCoverage,reportCost:report.estimatedCost,unknown:report.unknownCostSales,status,blocked,stable,afterStatus:after.status,stockProtected,groupProtected,plan,force};
   });
   assert.deepEqual(data,{incorrectTotal:true,deducted:9,restored:10,cost:12,coverage:1,reportCost:12,unknown:0,status:'cancelled',blocked:false,stable:true,afterStatus:'cancelled',stockProtected:true,groupProtected:true,plan:['c'],force:['a','c']});

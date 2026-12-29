@@ -87,10 +87,10 @@
     if(nativeBusy){if(event)event.preventDefault();return;}
     try{styledPrinter=!/GoodKingAndroid/i.test(navigator.userAgent)&&localStorage.getItem('gk-styled-printer')==='on';}catch(e){}
     pendingCopy=selected||actualCopy();
-    var flow=false;try{flow=!/GoodKingAndroid/i.test(navigator.userAgent)&&localStorage.getItem('gk-flow-printer')==='on';}catch(e){}
+    var flow='',pref='';try{pref=localStorage.getItem('gk-flow-printer');if(!/GoodKingAndroid/i.test(navigator.userAgent))flow=pref==='lite'?'flowlite':pref==='on'?'flow':'';}catch(e){}
     if(flow){
       var first=makeTicket(currentSale,pendingCopy,ticketName),second=!selected&&copyMode==='both'&&printStage==='client'?makeTicket(currentSale,'kitchen',ticketName):'';
-      if(encodeURIComponent(first).length+encodeURIComponent(second).length<10000){pendingCopy='flow';nativePrint(first,'flow',event,second);return;}
+      if(encodeURIComponent(first).length+encodeURIComponent(second).length<10000){pendingCopy='flow';nativePrint(first,flow,event,second);return;}
     }
     nativePrint(makeTicket(currentSale,pendingCopy,ticketName),styledPrinter?'styled':'compat',event);
   }
@@ -102,7 +102,7 @@
   function nativeUrl(ticket,mode,kitchenTicket) {
     if(typeof ticket!=='string'||!ticket.trim()||ticket.length>7000)throw new Error('Ticket vacío o demasiado largo.');
     var fallback=new URL('printer-help.html',document.baseURI).href;
-    var enhanced=mode==='styled',flow=mode==='flow',scheme=flow?'goodkingflow':enhanced?'goodkingformat':'goodkingprint',pkg=flow?'bo.goodking.print.flow':enhanced?'bo.goodking.print.format':'bo.goodking.print.compat';
+    var enhanced=mode==='styled',lite=mode==='flowlite',flow=lite||mode==='flow',scheme=lite?'goodkingflowlite':flow?'goodkingflow':enhanced?'goodkingformat':'goodkingprint',pkg=lite?'bo.goodking.print.flowlite':flow?'bo.goodking.print.flow':enhanced?'bo.goodking.print.format':'bo.goodking.print.compat';
     return 'intent://print/#Intent;scheme='+scheme+';package='+pkg+';action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;S.ticket='+encodeURIComponent(ticket)+(flow&&kitchenTicket?';S.kitchenTicket='+encodeURIComponent(kitchenTicket):'')+';S.browser_fallback_url='+encodeURIComponent(fallback)+';end';
   }
   function rememberTicket(ticket){

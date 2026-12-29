@@ -1,0 +1,13 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'bo.goodking.print'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'bo.goodking.print.flowlite'
+        minSdk 23
+        targetSdk 25
+        versionCode 1
+        versionName '0.3.1'
+    }
+}
+dependencies { implementation 'com.sunmi:printerlibrary:1.0.18' }
