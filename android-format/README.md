@@ -1,0 +1,2 @@
+# Good King Impresora Formato 0.2.0 — piloto
+Instalación separada (bo.goodking.print.format), no reemplaza el conector 0.1.2 que ya imprime. Genera una imagen monocroma de 384 px para papel 58 mm con pedido centrado grande y en negrita; usa printBitmap del SDK SUNMI. Si un ticket excede el tamaño seguro, envía texto directo en su lugar, antes de cualquier intento físico. No reintenta ni corta automáticamente. Compilación debug, hardware pendiente de validar.

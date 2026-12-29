@@ -1,5 +1,9 @@
 # Changelog Good King
 
+## V0.9.18
+- Solo conector compatible en ventas Android: cliente primero; cocina tras separar el papel y confirmar manualmente.
+- Ticket compacto de 32 columnas, pedido centrado, nombre opcional y vista previa por copia.
+
 ## V0.9.17
 - Diagnóstico permite abrir directamente el conector instalado por esquema Android, sin iniciar Play Store ni volver a descargar el APK.
 

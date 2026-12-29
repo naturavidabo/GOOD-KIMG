@@ -1,4 +1,6 @@
-# Good King V0.9.17
+# Good King V0.9.18
+
+Impresión en dos pasos con el conector compatible 0.1.2 confirmado en SUNMI.
 
 Apertura directa del conector SUNMI instalado desde diagnóstico.
 
