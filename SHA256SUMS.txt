@@ -1,6 +1,7 @@
 ffee8f1c08918f456733cd9db1688e9602ae64de24674311f094bfae1ae1d0a3  ./.github/workflows/android-flow-lite.yml
 24d32edaa04971f572e7decca8efdc7201ca85e773defae45acbfc9ecc54d453  ./.github/workflows/android-flow.yml
 f619ff4837911581df637391c2c6f6bc02bc728913a89f8b1e2cf10afe03dedf  ./.github/workflows/android-format.yml
+5b980e51ecda77bbc01d17883fc04cca89746cbe4ae92660dc82d446f51d7317  ./.github/workflows/android-gk-tickets.yml
 3d91346d2a15cd3adff1d689602f838db88d689dfd403f84194ec0b72f5a46ae  ./.github/workflows/android-pos.yml
 c73ce69075384761cc2125a3317ccc88e888f311dec920d412de79c5a9285769  ./.github/workflows/android-printer.yml
 545e694288832095080a3cbdb768b1b1d9eace69ff68d3de936131659f4662f1  ./CHANGELOG.md
@@ -29,6 +30,12 @@ f6ed4503a8823662dcdcbad1cbdde42faa06671ba849f48a0039170345e03334  ./android-form
 e699c6a8dfeabb5bf471f51dd4b5138564de3b54423239cfba74521fbc3236fa  ./android-format/app/src/main/res/drawable/gk_icon.png
 c3c0cf04da0fc239f391c774554d97d890018ab6e37e87cc62f6070d0c8c9909  ./android-format/build.gradle
 02000072a54416f7a939618c70348deb086b5a4a570671bd294b1dd57d73dc80  ./android-format/settings.gradle
+a5ed05f0256ae8f1bb1e00a8aeb4f1472215a78bc628342075328b45981fa532  ./android-gk-tickets/README.md
+3d112152b69e3d47763775ef72123b8ee0ad31faa6a221c95a6314dfa5ac3fbe  ./android-gk-tickets/app/build.gradle
+7f205778767efda455e9bb330378b50deed48b306e325c85a4705778cc7ad0f0  ./android-gk-tickets/app/src/main/AndroidManifest.xml
+e085bc3d43c4e3cc2b61de9abea1309e8391411385973d71c31fbf7c4a778b5b  ./android-gk-tickets/app/src/main/java/bo/goodking/print/PrintActivity.java
+c3c0cf04da0fc239f391c774554d97d890018ab6e37e87cc62f6070d0c8c9909  ./android-gk-tickets/build.gradle
+02000072a54416f7a939618c70348deb086b5a4a570671bd294b1dd57d73dc80  ./android-gk-tickets/settings.gradle
 3c66f14421a7bb8bd4436281acb745a4859ec51b3dc625d1f47cc02d336c2dbb  ./android-pos/README.md
 5a7f8362e20c7da006936d7f81e5c91f7ce5f6514b88e90c8b4f5281bf4609ba  ./android-pos/app/build.gradle
 5e3cc77129831f0678655c8e15f45b42dece2d736881079dfb319e3248368ef5  ./android-pos/app/src/main/AndroidManifest.xml
