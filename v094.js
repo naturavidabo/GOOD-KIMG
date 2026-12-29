@@ -1,5 +1,5 @@
 'use strict';
-/* Good King V0.9.11 · caja, tickets, sesión, costos y flujo receta→mercado */
+/* Good King V0.9.12 · caja, tickets, sesión, costos y flujo receta→mercado */
 const V094_VERSION=APP_VERSION;
 let cashReceivedV094='';
 function saleTotalV094(){return cart.reduce((sum,item)=>sum+Math.round(Number(item.price||0)*100)*Number(item.qty||0),0)/100}
@@ -111,7 +111,54 @@ confirmSale=async function(){
 };
 
 /* Sesión local verificada persiste aunque una actualización pierda temporalmente el token remoto. */
-bootstrapAuthentication=async function(){showAuthGate('Verificando sesión y permisos…');setAuthPanel('authLoadingPanel');await seedSupabaseConfig();const cached=await getCachedAuthContext(),disabled=(await getRecord('settings','offline-auth-disabled'))?.value===true;try{const client=createSupabaseClient();if(authSubscription)authSubscription.unsubscribe?.();const {data:sub}=client.auth.onAuthStateChange(async(event,session)=>{if(event==='SIGNED_OUT'){const explicit=(await getRecord('settings','offline-auth-disabled'))?.value===true;if(explicit){authSession=null;authContext=null;updateAuthenticatedUI();showAuthGate('Sesión cerrada.');setAuthPanel('loginForm');return}const fallback=await getCachedAuthContext();if(fallback){authSession=null;authContext={...fallback,offline:true};updateAuthenticatedUI();hideAuthGate()}}if(session&&['SIGNED_IN','TOKEN_REFRESHED','INITIAL_SESSION'].includes(event)){try{await completeAuthentication(session)}catch(error){await logAppError('auth-state-v096',error)}}});authSubscription=sub.subscription;const {data:{session},error}=await client.auth.getSession();if(error)throw error;if(session){await completeAuthentication(session);return}if(cached&&!disabled){authSession=null;authContext={...cached,offline:true};updateAuthenticatedUI();hideAuthGate();setTimeout(async()=>{try{const s=await ensureAuthSession();if(s)await completeAuthentication(s)}catch(e){await logAppError('auth-background-v096',e)}},1200);return}$('offlineAccessBtn').hidden=!cached||disabled;$('loginEmail').value=(await getRecord('settings','last-login-email'))?.value||ADMIN_EMAIL;showAuthGate('Ingresa con uno de los usuarios autorizados.');setAuthPanel('loginForm')}catch(error){await logAppError('auth-bootstrap-v096',error);if(cached&&!disabled){authSession=null;authContext={...cached,offline:true};updateAuthenticatedUI();hideAuthGate();return}$('loginResult').textContent=error.message||'No se pudo verificar la sesión.';$('loginResult').className='connection-result error';setAuthPanel('loginForm')}};
+let authRecoveryV0912=null;
+function finishAuthRecoveryV0912(){
+  authRecoveryV0912=null;
+  $('loginEmail').readOnly=false;
+  $('loginForm').querySelector('.account-shortcuts').hidden=false;
+  $('changeConnectionBtn').hidden=false;
+  $('offlineAccessBtn').hidden=true;
+}
+function openAuthRecoveryV0912(){
+  if(!authContext?.email)return toast('No se identificó la cuenta local. Conserva tus datos.');
+  authRecoveryV0912={...authContext};
+  closeSideMenu();
+  $('loginEmail').value=authRecoveryV0912.email;
+  $('loginEmail').readOnly=true;
+  $('loginPassword').value='';
+  $('loginForm').querySelector('.account-shortcuts').hidden=true;
+  $('changeConnectionBtn').hidden=true;
+  $('offlineAccessBtn').hidden=false;
+  $('loginResult').textContent='Confirma tu contraseña. Tus registros pendientes no se borrarán.';
+  $('loginResult').className='connection-result';
+  showAuthGate('Recupera la sesión para sincronizar tus datos.');
+  setAuthPanel('loginForm');
+}
+bootstrapAuthentication=async function(){
+  showAuthGate('Verificando sesión y permisos…');setAuthPanel('authLoadingPanel');
+  await seedSupabaseConfig();
+  const cached=await getCachedAuthContext(),disabled=(await getRecord('settings','offline-auth-disabled'))?.value===true;
+  try{
+    const client=createSupabaseClient();
+    if(authSubscription)authSubscription.unsubscribe?.();
+    // Initial session and manual login are handled only by their callers.
+    const {data:sub}=client.auth.onAuthStateChange((event,session)=>{
+      if(event==='TOKEN_REFRESHED'&&authContext&&!authContext.offline&&!authRecoveryV0912&&session?.user?.id===authContext.userId)authSession=session;
+      if(event==='SIGNED_OUT'&&authContext&&!authRecoveryV0912){authSession=null;authContext={...authContext,offline:true};refreshStatus().catch(()=>{});}
+    });
+    authSubscription=sub.subscription;
+    const {data,error}=await client.auth.getSession();
+    if(error)throw error;
+    if(data?.session&&!disabled){await completeAuthentication(data.session,{expectedIdentity:cached});return;}
+  }catch(error){await logAppError('auth-bootstrap-v0912',error).catch(()=>{});}
+  if(cached&&!disabled){
+    authSession=null;authContext={...cached,offline:true};updateAuthenticatedUI();hideAuthGate();return;
+  }
+  $('offlineAccessBtn').hidden=true;
+  $('loginEmail').value=(await getRecord('settings','last-login-email'))?.value||ADMIN_EMAIL;
+  showAuthGate('Ingresa con uno de los usuarios autorizados.');setAuthPanel('loginForm');
+};
+
 
 /* Inventario: compra macro -> costo medio -> consumo por receta -> costo por plato. */
 function purchaseUnitCostV096(p){const converted=Number(p?.convertedQuantity||0);return converted>0?Number(p.total||0)/converted:0}

@@ -1,1 +1,1 @@
-{"version":"0.9.11","build":"2026-12-26-v0911-r1","notes":"Impresión SUNMI con recuperación y POS más ligero."}
+{"version":"0.9.12","build":"2026-12-28-v0912-r1","notes":"Recuperación segura de sesión, sincronización y continuidad del POS."}

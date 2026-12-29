@@ -1,5 +1,11 @@
 # Changelog Good King
 
+## V0.9.12
+- Recuperación explícita de sesión con la misma identidad y protección de IndexedDB.
+- Renovación de token única; conservación ante fallos temporales y clasificación de errores.
+- Sincronización diferida durante el pedido/ticket, reintento al cerrar ticket.
+- Conector SUNMI 0.1.1 conservado y flujo web probado; impresión física pendiente.
+
 ## V0.9.11
 - Recuperación de SUNMI sin pérdida de venta, control de doble toque y página de ayuda.
 - Menos lecturas y redibujados de ventas, catálogo y menú; respaldo automático diferido.

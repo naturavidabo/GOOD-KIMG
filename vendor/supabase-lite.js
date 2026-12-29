@@ -52,17 +52,17 @@
       this.autoRefreshToken = options.autoRefreshToken !== false;
       this.listeners = new Set();
       this.memorySession = null;
+      this.refreshInFlight = null;
     }
     _readStored() {
-      if (this.memorySession) return this.memorySession;
-      if (!this.persistSession) return null;
+      if (!this.persistSession) return this.memorySession;
       try {
         const raw = localStorage.getItem(this.storageKey);
-        if (!raw) return null;
+        if (!raw) { this.memorySession=null; return null; }
         const parsed = JSON.parse(raw);
         this.memorySession = parsed?.currentSession || parsed?.session || parsed;
         return this.memorySession;
-      } catch (_) { return null; }
+      } catch (_) { return this.memorySession; }
     }
     _writeStored(session) {
       this.memorySession = session || null;
@@ -78,7 +78,7 @@
       }
     }
     async _authFetch(path,options={}) {
-      return fetch(`${this.baseUrl}/auth/v1${path}`,{
+      return fetchWithTimeout(`${this.baseUrl}/auth/v1${path}`,{
         ...options,
         headers:{apikey:this.key,...jsonHeaders,...(options.headers||{})},
         cache:'no-store'
@@ -106,19 +106,27 @@
     async _validSession() {
       let session = this._readStored();
       if (!session?.access_token) return null;
-      const now = Math.floor(Date.now()/1000);
-      const expiresAt = Number(session.expires_at || decodeJwt(session.access_token).exp || 0);
-      if (this.autoRefreshToken && expiresAt && expiresAt <= now + 60 && session.refresh_token) {
-        try { session = await this._refresh(session.refresh_token); }
-        catch (error) {
-          if (expiresAt <= now) {
-            this._writeStored(null);
-            this._emit('SIGNED_OUT',null);
-            throw error;
+      const expiredSoon = s => Number(s?.expires_at || decodeJwt(s?.access_token).exp || 0) <= Math.floor(Date.now()/1000)+60;
+      if (!this.autoRefreshToken || !expiredSoon(session)) return session;
+      if (!session.refresh_token) return null;
+      if (this.refreshInFlight) return this.refreshInFlight;
+      const renew=async()=>{
+        const latest=this._readStored();
+        if (!latest?.access_token) return null;
+        if (!expiredSoon(latest)) return latest;
+        try { return await this._refresh(latest.refresh_token); }
+        catch(error) {
+          // Network outages must never erase the refresh token.
+          const code=String(error.code||error.error_code||'');
+          if (['refresh_token_not_found','refresh_token_already_used','session_not_found','session_expired'].includes(code)||[401,403].includes(error.status)) {
+            const current=this._readStored();
+            if(current?.refresh_token===latest.refresh_token){this._writeStored(null);this._emit('SIGNED_OUT',null);}
           }
+          throw error;
         }
-      }
-      return session;
+      };
+      this.refreshInFlight=(navigator.locks?.request ? navigator.locks.request('gk-auth:'+this.storageKey,renew) : renew());
+      try{return await this.refreshInFlight;}finally{this.refreshInFlight=null;}
     }
     async getSession() {
       try { return {data:{session:await this._validSession()},error:null}; }
@@ -193,7 +201,7 @@
     delete() { this.method='DELETE'; this.headers.Prefer='return=minimal'; return this; }
     async _execute() {
       try {
-        const session = await this.client.auth._validSession().catch(()=>this.client.auth._readStored());
+        const session = await this.client.auth._validSession();
         const token = session?.access_token || this.client.key;
         const qs=this.params.toString();
         const response=await fetch(`${this.client.baseUrl}/rest/v1/${encodeURIComponent(this.table)}${qs?`?${qs}`:''}`,{
@@ -225,7 +233,7 @@
     constructor(client,bucket){this.client=client;this.bucket=bucket;}
     async upload(path,file,{upsert=false,contentType}={}) {
       try {
-        const session=await this.client.auth._validSession().catch(()=>this.client.auth._readStored());
+        const session=await this.client.auth._validSession();
         const token=session?.access_token||this.client.key;
         const headers={apikey:this.client.key,Authorization:`Bearer ${token}`,'x-upsert':String(Boolean(upsert))};
         if(contentType || file?.type) headers['Content-Type']=contentType||file.type;
@@ -248,7 +256,7 @@
     from(table){return new QueryBuilder(this,table);}
     async rpc(fn,args={}) {
       try {
-        const session=await this.auth._validSession().catch(()=>this.auth._readStored());
+        const session=await this.auth._validSession();
         const token=session?.access_token||this.key;
         const response=await fetch(`${this.baseUrl}/rest/v1/rpc/${encodeURIComponent(fn)}`,{method:'POST',headers:{apikey:this.key,Authorization:`Bearer ${token}`,...jsonHeaders},body:JSON.stringify(args),cache:'no-store'});
         if(!response.ok) return {data:null,error:await errorFromResponse(response),status:response.status};

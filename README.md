@@ -1,6 +1,11 @@
-# Good King V0.9.11
+# Good King V0.9.12
 
 Versión de consolidación operativa previa a V1.0.0. Integra control remoto, sincronización resistente a fallos, protección de cambios locales pendientes, permisos reforzados y diagnóstico ampliado.
+
+## Corrección V0.9.12
+- Recuperación de la misma cuenta sin eliminar registros pendientes; las fallas transitorias no bloquean la cola.
+- Revisión de sincronización real y pruebas de impresión; no se modificó el esquema de Supabase.
+- Ver `docs/CORRECCION_V0912.md`.
 
 ## Corrección V0.9.11
 - Recuperación de impresión SUNMI, protección del ticket y optimización de rendimiento.

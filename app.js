@@ -1,7 +1,7 @@
 'use strict';
 
 const APP_ID = 'good-king';
-const APP_VERSION = '0.9.11';
+const APP_VERSION = '0.9.12';
 const PUBLIC_CONFIG = window.GOOD_KING_CONFIG || {};
 const PUBLIC_CONFIG_VERSION = String(PUBLIC_CONFIG.configVersion || 'unknown');
 const PUBLIC_CONFIG_BUILD = String(PUBLIC_CONFIG.build || 'unknown');
@@ -1353,6 +1353,7 @@ async function getCachedAuthContext() {
 
 async function loadRemoteUserContext(session, allowCache = true, expectedIdentity = null) {
   if (!session?.user?.id) throw new Error('La sesión de usuario no es válida.');
+  if(expectedIdentity && expectedIdentity.userId!==session.user.id) throw new Error('La cuenta no coincide con la sesión local.');
   try {
     const client = createSupabaseClient();
     const {data:member,error:memberError} = await client.from('business_members').select('business_id, role, active').eq('user_id',session.user.id).eq('active',true).maybeSingle();
@@ -1371,7 +1372,7 @@ async function loadRemoteUserContext(session, allowCache = true, expectedIdentit
     return context;
   } catch (error) {
     const cached = allowCache ? await getCachedAuthContext() : null;
-    if (cached?.userId === session.user.id && (!navigator.onLine || String(error.message || '').toLowerCase().includes('fetch'))) return {...cached,offline:true};
+    if (cached?.userId === session.user.id && (!expectedIdentity || cached.businessId===expectedIdentity.businessId) && (!navigator.onLine || String(error.message || '').toLowerCase().includes('fetch'))) return {...cached,offline:true};
     throw error;
   }
 }
@@ -1401,11 +1402,13 @@ function updateAuthenticatedUI() {
 }
 
 async function completeAuthentication(session, options={}) {
-  authSession=session;
-  authContext=await loadRemoteUserContext(session,options.allowCache !== false);
+  const prior=options.expectedIdentity || (authContext?.offline ? authContext : null);
+  const verified=await loadRemoteUserContext(session,options.allowCache !== false,prior);
+  authSession=verified.offline?null:session;
+  authContext=verified;
   updateAuthenticatedUI();
   hideAuthGate();
-  if (navigator.onLine && !authContext.offline) {
+  if (navigator.onLine && !authContext.offline && !authRecoveryV0912) {
     await registerRemoteDevice().catch(error=>logAppError('device-register',error));
     syncPendingRecords().catch(console.error);
   }
@@ -1457,6 +1460,8 @@ async function handleLogin(event) {
   const email=$('loginEmail').value.trim().toLowerCase();
   const password=$('loginPassword').value;
   const button=$('loginBtn');
+  const recovery=authRecoveryV0912;
+  if (recovery && email!==String(recovery.email||'').toLowerCase()) { $('loginResult').textContent='Usa la cuenta que tiene los datos pendientes.'; return; }
   if (!email || !password) return;
   button.disabled=true; button.textContent='Ingresando…';
   $('loginResult').textContent='Verificando usuario y negocio…'; $('loginResult').className='connection-result';
@@ -1473,19 +1478,22 @@ async function handleLogin(event) {
       data=await directPasswordLogin(email,password);
     }
     if (!data?.session) throw new Error('Supabase no devolvió una sesión válida.');
+    await completeAuthentication(data.session,{allowCache:false,expectedIdentity:recovery});
     await putRecord('settings',{id:'last-login-email',value:email,updatedAt:nowIso()});
-    await completeAuthentication(data.session,{allowCache:false});
+    if(recovery){finishAuthRecoveryV0912(); await syncPendingRecords({force:true}).catch(()=>{});}
     $('loginPassword').value='';
     $('loginResult').textContent='Acceso correcto.'; $('loginResult').className='connection-result success';
     toast(`Bienvenido, ${authContext.displayName}.`);
   } catch (error) {
     const message=isFetchFailure(error) ? friendlyConnectionError(error) : (error.message || 'No se pudo iniciar sesión.');
     $('loginResult').textContent=message; $('loginResult').className='connection-result error';
-    await logAppError('auth-login',error,{email});
+    if(recovery){authSession=null;authContext={...recovery,offline:true};updateAuthenticatedUI();}
+    await logAppError('auth-login',error);
   } finally {button.disabled=false;button.textContent='Ingresar';}
 }
 
 async function continueOffline() {
+  if(authRecoveryV0912)finishAuthRecoveryV0912();
   const cached=await getCachedAuthContext();
   if (!cached) return toast('No existe un acceso verificado en este dispositivo.');
   authContext={...cached,offline:true}; authSession=null; updateAuthenticatedUI(); hideAuthGate();
@@ -1499,12 +1507,24 @@ async function logoutUser() {
   authSession=null;authContext=null;updateAuthenticatedUI();showAuthGate('Sesión cerrada.');setAuthPanel('loginForm');
 }
 
+let authCheckV0912=null;
 async function ensureAuthSession() {
-  if (authSession?.access_token) return authSession;
-  if (!supabaseClient) return null;
-  const {data:{session}}=await supabaseClient.auth.getSession();
-  authSession=session;
-  return session;
+  if(authRecoveryV0912)return null;
+  if(authCheckV0912)return authCheckV0912;
+  authCheckV0912=(async()=>{
+    if (!supabaseClient) return null;
+    const {data,error}=await supabaseClient.auth.getSession();
+    if(error){authSession=null;throw error;}
+    const session=data?.session;
+    if(!session?.access_token || (authContext && session.user?.id!==authContext.userId)){
+      authSession=null;
+      if(authContext)authContext={...authContext,offline:true};
+      return null;
+    }
+    authSession=session;
+    return session;
+  })();
+  try{return await authCheckV0912;}finally{authCheckV0912=null;}
 }
 
 async function getRemoteCategoryMap() {
@@ -2135,7 +2155,7 @@ async function init() {
   setupSegment('paymentGroup', value => payment = value);
   document.querySelectorAll('.bottom-nav button').forEach(button => button.onclick = () => navigate(button.dataset.module));
 
-  window.addEventListener('online', async () => { await refreshStatus(); if(authSession||authContext){try{const session=await ensureAuthSession();if(session&&!authContext?.offline)await completeAuthentication(session);}catch(error){await logAppError('online-auth-refresh',error);}syncPendingRecords().catch(console.error);} });
+  window.addEventListener('online', async () => { await refreshStatus(); if(authSession||authContext){try{const session=await ensureAuthSession();if(session&&authContext?.offline)await completeAuthentication(session,{expectedIdentity:authContext});}catch(error){await logAppError('online-auth-refresh',error);}syncPendingRecords().catch(console.error);} });
   window.addEventListener('offline', refreshStatus);
   window.addEventListener('beforeunload', event => {
     if (!isSaving) return;

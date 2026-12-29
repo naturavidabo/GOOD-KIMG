@@ -87,18 +87,25 @@ function syncQueuePlanV099(queue,force,now){
   return selected.slice(0,250);
 }
 
+function isSessionFailureV0912(error){const code=String(error?.code||error?.error_code||'');return (error?.status===401||error?.status===403)&&code!=='42501'||['PGRST301','PGRST303','session_not_found','session_expired','refresh_token_not_found','refresh_token_already_used'].includes(code);}
 const SYNC_ADMIN_ENTITIES_V0910=new Set(['clients','clientPayments','productCatalog','recipesLocal','marketListsLocal','purchasesLocal','expensesLocal']);
 async function syncWorkerV09({ force = false } = {}) {
+  if(!force && (isSaving || cart.length || $('printDialog')?.open))return {synced:0,failed:0,pulled:0,blocked:0,deferred:true};
   const config = await getSupabaseConfig();
-  if (!config.enabled || !navigator.onLine || !authContext || authContext.offline) return { synced:0, failed:0, pulled:0, blocked:0 };
-  const session = await ensureAuthSession();
-  if (!session) return { synced:0, failed:0, pulled:0, blocked:0 };
+  if (!config.enabled || !navigator.onLine || !authContext || authRecoveryV0912) return { synced:0, failed:0, pulled:0, blocked:0 };
+  if(syncInProgress)return {synced:0,failed:0,pulled:0,blocked:0,busy:true};
+  let session;
+  try{
+    session=await ensureAuthSession();
+    if(session&&authContext.offline){authContext=await loadRemoteUserContext(session,false,authContext);updateAuthenticatedUI();}
+  }catch(error){authSession=null;authContext={...authContext,offline:true};await logAppError('auth-sync-v0912',error).catch(()=>{});}
+  if (!session || authContext.offline) return { synced:0, failed:0, pulled:0, blocked:0, authRequired:true };
   if (syncInProgress) return { synced:0, failed:0, pulled:0, blocked:0, busy:true };
   syncInProgress = true;
   let synced = 0, failed = 0, pulled = 0, blocked = 0;
   try {
     const deviceId = await getDeviceId();
-    await registerRemoteDevice();
+    try{await registerRemoteDevice();}catch(error){if(isSessionFailureV0912(error)){authSession=null;authContext={...authContext,offline:true};return {synced,failed:1,pulled,blocked,authRequired:true};}throw error;}
     const now = Date.now();
     const allQueue=await pendingQueueV099(db.transaction('syncQueue','readonly'));
     const queue=syncQueuePlanV099(allQueue,force,now);
@@ -122,6 +129,11 @@ async function syncWorkerV09({ force = false } = {}) {
         await resolveConflictsForEntityV09(item.entity, pendingEntityIdV099(item));
         synced++;
       } catch (error) {
+        // Auth or transport failure is not a permanent record failure.
+        if(isSessionFailureV0912(error)){
+          authSession=null;authContext={...authContext,offline:true};failed++;break;
+        }
+        if(isFetchFailure(error)||error?.status===429||error?.status>=500){failed++;break;}
         item.attempts = Number(item.attempts || 0) + 1;
         item.lastError = String(error?.message || error || 'Error de sincronización');
         item.updatedAt = nowIso();
@@ -140,12 +152,14 @@ async function syncWorkerV09({ force = false } = {}) {
       }
     }
 
+    if(authContext.offline)return {synced,failed,pulled,blocked,authRequired:true};
     try { await pushUnsyncedAudits(deviceId); } catch (error) { await logAppError('audit-sync-v09', error); }
     try {
       const result = await pullRemoteCoreData();
       pulled = result?.pulled || 0;
     } catch (error) {
       await logAppError('remote-pull-v09', error);
+      if(isSessionFailureV0912(error)){authSession=null;authContext={...authContext,offline:true};return {synced,failed:failed+1,pulled,blocked,authRequired:true};}
       failed++;
     }
     await putRecord('appMeta', { id:'last-sync', synced, failed, pulled, blocked, checkedAt:nowIso(), userId:authContext.userId, businessId:authContext.businessId, appVersion:APP_VERSION });
@@ -367,7 +381,7 @@ renderModule = async function(key) {
     const body = await renderDashboardModuleV09();
     $('moduleContent').innerHTML = `<div class="module-hero remote-hero-v09"><p class="eyebrow" style="color:#ffd54d">Good King V${V09_VERSION}</p><h1>${escapeHTML(module[2])}</h1><p>${escapeHTML(module[3])}</p></div>${body}`;
     $('dashboardRefreshBtn')?.addEventListener('click', async()=>{ toast('Actualizando control remoto…'); await renderModule('dashboard'); });
-    $('dashboardSyncBtn')?.addEventListener('click', async()=>{ toast('Sincronizando…'); const r=await syncPendingRecords({force:true}); toast(`${r.synced} enviado(s) · ${r.pulled} recibido(s) · ${r.failed} error(es)`,5000); });
+    $('dashboardSyncBtn')?.addEventListener('click', async()=>{ toast('Sincronizando…'); const r=await syncPendingRecords({force:true}); if(r.authRequired){openAuthRecoveryV0912();return;} toast(`${r.synced} enviado(s) · ${r.pulled} recibido(s) · ${r.failed} error(es)`,5000); });
     if (dashboardTimerV09) clearTimeout(dashboardTimerV09);
     dashboardTimerV09 = setTimeout(()=>{ if(currentModuleKey==='dashboard' && navigator.onLine) renderModule('dashboard').catch(console.error); }, 60000);
     return;
@@ -376,7 +390,7 @@ renderModule = async function(key) {
   if (key === 'settings') {
     const grid = $('moduleContent')?.querySelector('.maintenance-grid');
     if (grid) grid.insertAdjacentHTML('afterbegin', await syncCenterHtmlV09());
-    $('syncForceBtnV09')?.addEventListener('click', async()=>{ toast('Sincronizando…'); const r=await syncPendingRecords({force:true}); toast(`${r.synced} enviado(s) · ${r.pulled} recibido(s) · ${r.failed} error(es) · ${r.blocked} bloqueado(s)`,5200); });
+    $('syncForceBtnV09')?.addEventListener('click', async()=>{ toast('Sincronizando…'); const r=await syncPendingRecords({force:true}); if(r.authRequired){openAuthRecoveryV0912();return;} toast(`${r.synced} enviado(s) · ${r.pulled} recibido(s) · ${r.failed} error(es) · ${r.blocked} bloqueado(s)`,5200); });
     $('retryBlockedBtnV09')?.addEventListener('click', retryBlockedV09);
     $('clearResolvedConflictsBtnV09')?.addEventListener('click', clearResolvedConflictsV09);
   }
@@ -392,11 +406,12 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(async()=>{
   patchV09Ui();
   await refreshStatus();
   // Sincronización de mantenimiento: no interrumpe ventas y respeta el bloqueo entre pestañas.
+  $('printDialog')?.addEventListener('close',()=>setTimeout(()=>{if(navigator.onLine&&authContext&&!authRecoveryV0912)syncPendingRecords().catch(()=>{});},1800));
   setInterval(() => {
-    if (navigator.onLine && authContext && !authContext.offline && !syncInProgress) syncPendingRecords().catch(()=>{});
+    if (navigator.onLine && authContext && !syncInProgress && !authRecoveryV0912) syncPendingRecords().catch(()=>{});
   }, 120000);
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible' && navigator.onLine && authContext && !authContext.offline) syncPendingRecords().catch(()=>{});
+    if (document.visibilityState === 'visible' && navigator.onLine && authContext && !authRecoveryV0912) syncPendingRecords().catch(()=>{});
   });
 }, 20));
 

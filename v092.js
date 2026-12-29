@@ -27,8 +27,8 @@ function syncNoticeStateV0910({queue,online,signedIn,offlineSession,cloudFailure
   const suffix=awaiting?' '+awaiting+' registro(s) por enviar.':'';
   if(!signedIn)return null;
   if(!online)return {title:'Sin internet',detail:'Puedes seguir trabajando; los cambios quedan en este dispositivo.'+suffix,retry:false};
-  if(blocked)return {title:blocked+' registro(s) bloqueado(s)',detail:'No se pudieron enviar tras varios intentos. Reintenta; si continúa, revisa el Centro de sincronización con un administrador.'+suffix,retry:true};
-  if(offlineSession)return {title:'Sesión sin conexión',detail:'Verifica la conexión y recupera la sesión para enviar los cambios.'+suffix,retry:true};
+  if(offlineSession)return {title:'Recuperar sesión',detail:'Los cambios están guardados en este dispositivo. Inicia sesión con la misma cuenta para enviarlos.'+suffix,retry:true,recover:true};
+  if(blocked)return {title:blocked+' registro(s) bloqueado(s)',detail:'Los datos están guardados. Reintenta el envío; en el Centro de sincronización puedes consultar el error de cada registro.'+suffix,retry:true};
   if(!enabled&&awaiting)return {title:'Sincronización desactivada',detail:'Los registros siguen guardados en el dispositivo. Revisa la configuración con un administrador.'+suffix,retry:false};
   if(errors)return {title:errors+' registro(s) en reintento',detail:'El último envío encontró un error. Good King volverá a intentarlo.'+suffix,retry:true};
   if(attemptFailed||cloudFailures>=2)return {title:'No se pudo sincronizar',detail:'Revisa la conexión con la nube y vuelve a intentar.'+suffix,retry:true};
@@ -47,7 +47,7 @@ function renderSyncNoticeV0910(state){
   $('gkSyncDetail').textContent=state.detail;
   button.hidden=!state.retry;
   button.disabled=manualSyncV0910||!navigator.onLine;
-  button.textContent=manualSyncV0910?'Sincronizando…':'Reintentar sincronización';
+  button.textContent=manualSyncV0910?'Sincronizando…':state.recover?'Recuperar sesión':'Reintentar sincronización';
 }
 refreshStatus=async function(){
   // One indexed read of outstanding rows, instead of cloning the historical queue three times.
@@ -76,14 +76,14 @@ async function retrySyncNoticeV0910(){
   manualSyncV0910=true;
   const button=$('gkSyncRetry');button.disabled=true;button.textContent='Sincronizando…';
   try{
-    await probeCloudHealthV092();
     if(authContext?.offline){
-      const session=await ensureAuthSession();
-      if(!session){toast('No se pudo recuperar la sesión. Conserva tus datos y consulta al administrador.');return;}
-      const recovered=await loadRemoteUserContext(session,false,authContext);
-      authContext=recovered;updateAuthenticatedUI();
+      let session=null;try{session=await ensureAuthSession();}catch(_){}
+      if(!session){openAuthRecoveryV0912();return;}
+      try{authContext=await loadRemoteUserContext(session,false,authContext);updateAuthenticatedUI();}
+      catch(error){authSession=null;await logAppError('auth-recover-v0912',error).catch(()=>{});openAuthRecoveryV0912();return;}
     }
     const result=await syncPendingRecords({force:true});
+    if(result.authRequired){openAuthRecoveryV0912();return;}
     if(result.busy)toast('Ya hay una sincronización en curso.');
     else if(result.failed||result.blocked)toast('Hay registros que todavía necesitan revisión. Se conservaron localmente.');
     else if(result.checked)toast('Comprobación de sincronización terminada.');
