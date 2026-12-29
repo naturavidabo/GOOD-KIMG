@@ -1,7 +1,6 @@
 /* Fallbacks for old WebView only; current phone and desktop keep existing styling. */
 .gk-legacy .status-strip{height:auto;min-height:30px;padding:5px 12px;flex-wrap:wrap}
 .gk-legacy .catalog-toolbar{display:block}
-.gk-legacy .catalog-toolbar .search-box{margin-top:8px}
 .gk-legacy .product-grid{display:flex;flex-wrap:wrap;margin:0 -4px}
 .gk-legacy .product-grid .product-card{width:calc(50% - 8px);box-sizing:border-box;margin:4px;min-width:0}
 .gk-legacy .cart-panel{width:100%;max-width:470px;height:88vh;padding:9px 12px 18px;box-sizing:border-box}
@@ -146,8 +145,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 @media(max-width:400px){#app .topbar{gap:5px;padding-left:7px;padding-right:7px}#app .topbar .brand{min-width:0;flex:1 1 auto;gap:4px}#app .topbar .brand img{width:36px;height:36px;flex:0 0 36px}#app .topbar .brand-copy{min-width:0}#app .topbar .brand-copy strong{font-size:16px;white-space:nowrap}#app .topbar .cash-pill{font-size:12px;padding:8px;white-space:nowrap}}
 #gkSyncErrorInfo[hidden]{display:none!important}
 
-/* 0.9.20: lista completa y controles táctiles compactos */
-.catalog-toolbar .search-box{display:none!important}
+/* 0.9.21: lista completa y controles táctiles compactos */
 #floatingCart>span:nth-child(2){min-width:0;flex:1;overflow:hidden}
 #floatingItems{white-space:pre-line!important;text-overflow:clip!important;overflow:auto!important;overflow-wrap:break-word;word-wrap:break-word;max-height:90px;line-height:1.35;font-size:12px}
 #clearOrderBtn{background:#fff!important;color:#bb101b!important;border:1px solid #fff!important;font-weight:800}

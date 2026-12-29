@@ -15,10 +15,10 @@ const {chromium}=require('playwright'),fs=require('node:fs'),http=require('node:
   const page=await ctx.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.goto(origin);await page.evaluate(()=>storageReadyV097);await page.waitForTimeout(600);
   await page.evaluate(()=>{hideAuthGate();renderProducts();});
-  await page.locator('#searchInput').fill('porcion');
+  await page.evaluate(()=>{currentCategory='Extras';renderCategories();renderProducts();});
   const matches=await page.locator('.product-card h3').allTextContents();
   assert(matches.some(text=>text.toLowerCase().includes('porción de arroz')));
-  await page.locator('#searchInput').fill('');await page.locator('.product-stepper button[data-delta="1"]').first().click();
+  await page.evaluate(()=>{currentCategory='Menú';renderCategories();renderProducts();});await page.locator('.product-stepper button[data-delta="1"]').first().click();
   await page.evaluate(()=>{payment='Efectivo';openCart();renderCart();});
   const input=page.locator('#cashReceivedInputV094');await input.focus();await input.pressSequentially('100.50');
   assert.equal(await input.inputValue(),'100.50');assert(await input.evaluate(el=>document.activeElement===el));
@@ -76,7 +76,7 @@ const {chromium}=require('playwright'),fs=require('node:fs'),http=require('node:
   await page.locator('#ticketCopy').selectOption('client');assert(!(await page.locator('.kitchen-ticket-v094').isVisible()));assert(await page.locator('.client-ticket-v094').isVisible());
   assert((await page.locator('.client-ticket-v094').textContent()).includes('No registrado'));
   assert.deepEqual(errors,[]);
-  console.log('OK: búsqueda global, teclado de efectivo, total válido, costo directo+indirecto, stock y reversión, UUID estable, protección de datos pendientes y orden de cola, lista automática sin duplicados y respeto a edición manual, copias de ticket.');
+  console.log('OK: catálogo por categoría, teclado de efectivo, total válido, costo directo+indirecto, stock y reversión, UUID estable, protección de datos pendientes y orden de cola, lista automática sin duplicados y respeto a edición manual, copias de ticket.');
   await ctx.close();
  }finally{await browser.close();server.close();}
 })().catch(e=>{console.error(e);process.exit(1)});

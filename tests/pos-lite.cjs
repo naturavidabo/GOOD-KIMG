@@ -13,9 +13,9 @@ const {chromium}=require('playwright'),fs=require('node:fs'),http=require('node:
   const initial=await page.evaluate(()=>{hideAuthGate();products=Array.from({length:150},(_,i)=>({id:'p'+i,name:'Producto '+i,category:'Menú',price:10,emoji:'🍔',active:true,imageUrl:'https://example.test/photo-'+i+'.jpg'}));renderProducts();return {lite:gkPosLiteV0913,cards:document.querySelectorAll('.product-card').length,images:document.querySelectorAll('#productGrid img').length};});
   assert.deepEqual(initial,{lite:true,cards:16,images:16});await page.waitForFunction(()=>document.querySelector('#productGrid img:not([hidden])'));assert(peak<=2);assert(imageRequests<16);
   await page.locator('#gkCatalogNext').click();assert.match(await page.locator('#productGrid h3').first().textContent(),/Producto 16/);
-  await page.locator('#searchInput').fill('Producto 149');await page.waitForFunction(()=>document.querySelectorAll('#productGrid h3').length===1&&document.querySelector('#productGrid h3').textContent==='Producto 149');
-  await page.evaluate(()=>window.beforeQty=document.querySelector('#productGrid img'));await page.locator('#productGrid button[data-delta="1"]').click();await page.locator('#productGrid button[data-delta="1"]').click();assert.equal(await page.evaluate(()=>cart[0].qty),2);assert(await page.evaluate(()=>window.beforeQty===document.querySelector('#productGrid img')));
-  await page.evaluate(()=>{cart=[];renderCart();$('searchInput').value='';renderProducts();togglePosLiteV0913();});assert.equal(await page.locator('#productGrid img').count(),150);await page.evaluate(()=>togglePosLiteV0913());assert.equal(await page.locator('#productGrid .product-card').count(),16);
+  for(let i=0;i<8;i++)await page.locator('#gkCatalogNext').click();assert.equal(await page.locator('#productGrid h3').last().textContent(),'Producto 149');assert.equal(await page.locator('#searchInput').count(),0);
+  await page.evaluate(()=>window.beforeQty=document.querySelector('#productGrid img'));await page.locator('#productGrid button[data-delta="1"]').first().click();await page.locator('#productGrid button[data-delta="1"]').first().click();assert.equal(await page.evaluate(()=>cart[0].qty),2);assert(await page.evaluate(()=>window.beforeQty===document.querySelector('#productGrid img')));
+  await page.evaluate(()=>{cart=[];renderCart();renderProducts();togglePosLiteV0913();});assert.equal(await page.locator('#productGrid img').count(),150);await page.evaluate(()=>togglePosLiteV0913());assert.equal(await page.locator('#productGrid .product-card').count(),16);
   // Test the actual queue path with mocked transport: automatic sending continues even if broad pulls are throttled.
   const sync=await page.evaluate(async()=>{const tx=db.transaction('syncQueue','readwrite');tx.objectStore('syncQueue').clear();await transactionPromise(tx);
     authContext={userId:'u',businessId:'b',role:'owner',offline:false};authSession={access_token:'mock'};ensureAuthSession=async()=>authSession;
@@ -24,7 +24,7 @@ const {chromium}=require('playwright'),fs=require('node:fs'),http=require('node:
     const beforeForce=pulls;await syncPendingRecords({force:true});
     return {pushes,pulls,beforeForce,remaining:(await pendingQueueV099(db.transaction('syncQueue','readonly'))).length};});
   assert.deepEqual(sync,{pushes:2,pulls:2,beforeForce:1,remaining:0});
-  assert.deepEqual(errors,[]);console.log('OK SUNMI 1 GB / Chrome 55 capability simulation: 150→16 cards; progressive thumbnails, no rebuild on quantity changes; global search, paging, quantity, reversible mode, no suppression of pending uploads, manual full pull.');
+  assert.deepEqual(errors,[]);console.log('OK SUNMI 1 GB / Chrome 55 capability simulation: 150→16 cards; progressive thumbnails, no rebuild on quantity changes; no search bar, paging, quantity, reversible mode, no suppression of pending uploads, manual full pull.');
   await context.close();
  }finally{await browser.close();server.close();}
 })().catch(e=>{console.error(e);process.exit(1)});

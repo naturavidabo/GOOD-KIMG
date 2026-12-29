@@ -5,3 +5,5 @@ const source="'use strict';\n"+files.map(p=>'\n;\n'+fs.readFileSync(p,'utf8')).j
 const out=esbuild.transformSync(source,{target:'chrome55',minifyWhitespace:true,minifySyntax:true,legalComments:'inline',charset:'utf8'});
 const version=JSON.parse(fs.readFileSync('version.json','utf8')).version;
 fs.writeFileSync('good-king.compat.js','/* Good King build '+version+' | Generated: npm run build:compat */\n'+out.code);
+// A network-only alternate entrance for devices with a damaged offline shell.
+fs.copyFileSync('index.html','acceso.html');

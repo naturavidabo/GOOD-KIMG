@@ -1,3 +1,8 @@
+## 0.9.21
+- Elimina el buscador del catálogo y su lógica.
+- Restaura acceso en línea si se pierde la caché de la aplicación, sin limpiar registros locales.
+- Entrada alternativa de la misma aplicación.
+
 ## 0.9.20
 - Carrito vertical, búsqueda oculta, limpieza visible, cuatro indicaciones rápidas, QR sin efectivo y billetes de Bs 10 a 200.
 - Flujo SUNMI opcional con dos tickets y encabezado grande.

@@ -19,10 +19,8 @@ function productVisualHTML(product, admin=false) {
 // A page of cards bounds the DOM even if the business has hundreds of products.
 let catalogPageV0913=0,catalogViewKeyV0913='',catalogRenderKeyV0913='';
 renderProducts = function() {
-  const normalize=value=>String(value||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
-  const query=normalize($('searchInput').value.trim());
-  const list=products.filter(product=>product.active!==false&&(query?normalize(product.name+' '+product.category+' '+(product.desc||'')).includes(query):product.category===currentCategory));
-  const viewKey=JSON.stringify([query,currentCategory,gkPosLiteV0913]);
+  const list=products.filter(product=>product.active!==false&&product.category===currentCategory);
+  const viewKey=JSON.stringify([currentCategory,gkPosLiteV0913]);
   if(viewKey!==catalogViewKeyV0913){catalogPageV0913=0;catalogViewKeyV0913=viewKey;}
   const limit=gkPosLiteV0913?16:Math.max(1,list.length);
   const pages=Math.max(1,Math.ceil(list.length/limit));

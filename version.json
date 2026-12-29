@@ -1,1 +1,1 @@
-{"version":"0.9.20","build":"2026-12-29-v0920-r2","notes":"Carrito vertical, QR directo, billetes bolivianos y conector opcional de dos tickets."}
+{"version":"0.9.21","build":"2026-12-29-v0921-r1","notes":"Venta sin buscador y recuperación de acceso tras pérdida de caché."}

@@ -1,13 +1,13 @@
-/* Good King 0.9.20: one complete version per active worker. */
-const VERSION='0.9.20';
-const BUILD='2026-12-29-v0920-r2';
+/* Good King 0.9.21: one complete version per active worker. */
+const VERSION='0.9.21';
+const BUILD='2026-12-29-v0921-r1';
 const CACHE_PREFIX='good-king-';
-const CACHE_NAME=CACHE_PREFIX+'v0920-r2-shell';
+const CACHE_NAME=CACHE_PREFIX+'v0921-r1-shell';
 const IMAGE_CACHE_NAME='good-king-v0913-product-images';
 const LEGACY_IMAGE_CACHE='good-king-v097-product-images';
 const IMAGE_LIMIT=8;
 const PRODUCT_IMAGE_HOSTS=new Set(['www.coca-cola.com','images.pexels.com','www.jugosbolivianos.com.bo']);
-const LOCAL_SHELL=['./index.html','./printer-help.html','./printer-setup.html','./styles.css?v=0.9.20','./v094.css?v=0.9.20','./v095.css?v=0.9.20','./compat.css?v=0.9.20','./config.js?v=0.9.20','./good-king.compat.js?v=0.9.20','./manifest.webmanifest?v=0.9.20','./version.json','./assets/logo.jpg','./assets/icon-192.png','./assets/icon-512.png','./assets/icon-maskable-512.png','./assets/apple-touch-icon.png','./assets/favicon-64.png'];
+const LOCAL_SHELL=['./index.html','./printer-help.html','./printer-setup.html','./styles.css?v=0.9.21','./v094.css?v=0.9.21','./v095.css?v=0.9.21','./compat.css?v=0.9.21','./config.js?v=0.9.21','./good-king.compat.js?v=0.9.21','./manifest.webmanifest?v=0.9.21','./version.json','./assets/logo.jpg','./assets/icon-192.png','./assets/icon-512.png','./assets/icon-maskable-512.png','./assets/apple-touch-icon.png','./assets/favicon-64.png'];
 const absolute=p=>new URL(p,self.registration.scope).href;
 const SHELL_URLS=new Set(LOCAL_SHELL.map(absolute));
 const COMPLETE=absolute('./__shell_complete__');
@@ -44,9 +44,15 @@ self.addEventListener('activate',e=>e.waitUntil((async()=>{
   await trimImages(await caches.open(IMAGE_CACHE_NAME)).catch(()=>{});
   await self.clients.claim();
 })()));
-async function shellResponse(q){
-  const c=await caches.open(CACHE_NAME),r=await c.match(q);
-  return r||Response.error();
+async function shellResponse(q,navigation){
+  // Low-storage devices may evict the shell while leaving the worker installed.
+  // Do not convert a recoverable cache miss into Chrome's network error page.
+  try{const c=await caches.open(CACHE_NAME),r=await c.match(q);if(r){
+    if(!navigation)return r;
+    const required=LOCAL_SHELL.filter(p=>/\.(css|js)\?/.test(p));
+    if((await Promise.all(required.map(p=>c.match(absolute(p))))).every(Boolean))return r;
+  }}catch(_){}
+  return fetch(q,{cache:'reload'});
 }
 async function productImageCache(q){
   const c=await caches.open(IMAGE_CACHE_NAME),cached=await c.match(q);
@@ -71,7 +77,7 @@ self.addEventListener('fetch',e=>{
   if(u.pathname===new URL(absolute('./version.json')).pathname){e.respondWith(fetch(e.request,{cache:'no-store'}));return;}
   // Keep app HTML and its versioned JS/CSS together until the operator accepts an update.
   if(e.request.mode==='navigate'&&(u.pathname===new URL(absolute('./')).pathname||u.pathname===new URL(absolute('./index.html')).pathname)){
-    e.respondWith(shellResponse(absolute('./index.html')));return;
+    e.respondWith(shellResponse(absolute('./index.html'),true));return;
   }
   if(SHELL_URLS.has(u.href))e.respondWith(shellResponse(e.request));
 });

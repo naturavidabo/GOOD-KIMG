@@ -1,7 +1,7 @@
 'use strict';
 
 const APP_ID = 'good-king';
-const APP_VERSION = '0.9.20';
+const APP_VERSION = '0.9.21';
 const PUBLIC_CONFIG = window.GOOD_KING_CONFIG || {};
 const PUBLIC_CONFIG_VERSION = String(PUBLIC_CONFIG.configVersion || 'unknown');
 const PUBLIC_CONFIG_BUILD = String(PUBLIC_CONFIG.build || 'unknown');
@@ -402,8 +402,7 @@ function renderCategories() {
 }
 
 function renderProducts() {
-  const query = $('searchInput').value.trim().toLowerCase();
-  const list = products.filter(product => product.active !== false && product.category === currentCategory && (!query || product.name.toLowerCase().includes(query)));
+  const list = products.filter(product => product.active !== false && product.category === currentCategory);
   $('productGrid').innerHTML = list.map(product => {
     const quantity = getCartQuantity(product.id);
     const soldOut = product.status === 'soldout';
@@ -2134,8 +2133,6 @@ async function init() {
   updateClock();
   setInterval(updateClock, 30000);
 
-  let searchTimerV0913;
-  $('searchInput').oninput=()=>{clearTimeout(searchTimerV0913);if(gkPosLiteV0913)searchTimerV0913=setTimeout(renderProducts,160);else renderProducts();};
   $('gkPosLiteBtn').onclick=togglePosLiteV0913;updatePosLiteButtonV0913();
   $('gkCheckUpdateBtn').onclick=()=>checkForAppUpdate({interactive:true});
   $('floatingCart').onclick = openCart;
