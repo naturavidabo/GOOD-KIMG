@@ -1,5 +1,10 @@
 # Changelog Good King
 
+## V0.9.14
+- Enlace explícito para conector original y candidato de compatibilidad separado; evita conflictos de firma.
+- Impresión de texto sin buffer y diagnóstico del servicio SUNMI, sin reintentos de impresión automáticos.
+- Transferencia manual por portapapeles mediante acción del usuario.
+
 ## V0.9.13
 - Modo ligero automático y reversible; máximo de 16 tarjetas por página, búsqueda global, sin descargar fotos del catálogo.
 - Logotipo e iconos comprimidos; caché de fotos externas prescindible eliminada y caché nueva limitada.

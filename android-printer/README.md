@@ -1,21 +1,6 @@
-# Conector opcional Good King para SUNMI (candidato 0.1.1)
-La PWA conserva sus datos y su sesión originales en Chrome. Una app Android separada
-recibe únicamente el texto del ticket mediante un intent explícito al paquete
-`bo.goodking.print`. El operador confirma desde la vista previa nativa; el
-conector usa el servicio oficial SUNMI y muestra el resultado informado por el SDK.
-No requiere permiso de Internet, acceso a Supabase ni a la base local.
-No modifica ni elude administración MDM, SOTI o GoDroid.
-
-## Compilar y probar
-Android Studio, JDK 17, Android SDK 35 y Gradle 8.9. Abrir esta carpeta,
-sincronizar dependencias (Google Maven y Maven Central) y generar APK de prueba.
-El SDK oficial es `com.sunmi:printerlibrary:1.0.18` según
-https://github.com/shangmisunmi/SunmiPrinterDemo .
-Instalar solamente con autorización del administrador del POS. Probar primero el
-conector desde su propio icono, luego desde Conexión y actualizaciones → Probar
-impresora SUNMI y finalmente desde la vista previa de un pedido de prueba.
-Comprobar ambas copias, acentos, cambios, ausencia de papel y reimpresión.
-Si no está instalado, Chrome no puede abrir el intent; la alternativa es Imprimir web
-si el equipo tiene un servicio de impresión Android. No se afirma que ya funcione
-físicamente. La compilación de prueba está prevista en GitHub Actions (Build SUNMI test connector). El APK debug no es un APK de producción y puede tener firma diferente a la del instalado; no desinstalar ni reemplazar sin verificar firma, autorización y compatibilidad. No usar
-en producción hasta la prueba real en el T5921.
+# Good King Impresora Compat 0.1.2 (candidato de prueba)
+APK separado con ID bo.goodking.print.compat; no reemplaza el antiguo bo.goodking.print ni borra Good King.
+SDK oficial SUNMI: com.sunmi:printerlibrary:1.0.18. Android mínimo 6.0. La aplicación prueba el enlace con el servicio interno SUNMI y muestra el estado disponible en firmware, incluido su código. Envía texto mediante printText directo, sin transacciones de buffer ni configuración adicional de fuente. No se afirma que un callback de aceptación confirme la salida física del papel.
+No necesita Internet, permisos de acceso a ventas ni base de datos. Recibe texto mediante intent explícito al paquete nuevo o mediante pulsación voluntaria de Pegar ticket. No reintenta automáticamente.
+Compilar mediante Gradle 8.9 / JDK 17 / SDK 35 y flujo Build SUNMI test connector. El APK es debug para validar en el POS; instalar solo con autorización del administrador del dispositivo y no desinstalar el conector anterior. No cambia, repara ni actualiza firmware o administración corporativa.
+Prueba: abrir Good King Impresora Compat desde su icono, consultar estado, imprimir ticket de prueba; luego desde Good King, Conexión y actualizaciones → Probar conector compatible; finalmente una venta guardada, seleccionar la copia y pulsar Conector compatible. Confirmar papel antes de repetir.

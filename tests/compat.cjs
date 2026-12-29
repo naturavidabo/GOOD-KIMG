@@ -4,7 +4,7 @@ const html=fs.readFileSync('index.html','utf8'), bundle=fs.readFileSync('good-ki
 const version=JSON.parse(fs.readFileSync('version.json')).version;
 // Chrome 55 predates optional chaining, nullish coalescing, object spread and async generators.
 acorn.parse(bundle,{ecmaVersion:2017});acorn.parse(sw,{ecmaVersion:2017});
-assert.equal(version,'0.9.13');
+assert.equal(version,'0.9.14');
 assert(html.includes('good-king.compat.js?v='+version));
 assert(sw.includes('good-king.compat.js?v='+version));
 assert(!html.includes('app.js?v='));
@@ -31,9 +31,10 @@ assert(!sandbox.window.GKPrinting.makeTicket(sale,'client').includes('COCINA'));
 const incomplete=sandbox.window.GKPrinting.makeTicket({...sale,receivedAmount:null,changeAmount:null},'client');
 assert(!incomplete.includes('Recibido:'));assert(!incomplete.includes('Cambio:'));
 const intent=sandbox.window.GKPrinting.nativeUrl(ticket);
-assert(intent.startsWith('intent://print#Intent;scheme=goodking;package=bo.goodking.print;S.ticket='));
+assert(intent.startsWith('intent://print/#Intent;scheme=goodking;package=bo.goodking.print;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;S.ticket='));
 assert.equal(decodeURIComponent(intent.split('S.ticket=')[1].split(';S.browser_fallback_url=')[0]),ticket);
 assert.equal(decodeURIComponent(intent.split('S.browser_fallback_url=')[1].split(';end')[0]),'https://example.invalid/GOOD-KIMG/printer-help.html');
+assert.match(sandbox.window.GKPrinting.nativeUrl(ticket,'compat'),/scheme=goodkingprint;package=bo.goodking.print.compat;/);
 assert.throws(()=>sandbox.window.GKPrinting.nativeUrl(''));
 assert.throws(()=>sandbox.window.GKPrinting.nativeUrl('x'.repeat(7001)));
 assert(!bundle.includes('Hotfix de acceso, PWA y sincronización'));

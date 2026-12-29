@@ -67,34 +67,51 @@
   var testTicket='GOOD KING\nPrueba de impresora 58 mm\n--------------------------------\n01234567890123456789012345678901\nImpresion correcta si se lee todo.\n';
   // Explicit Android intent. Chrome can fall back to a local help page, never a blank URL.
   var nativeBusy=false, nativeTimer=null, nativeLeftPage=false;
-  function nativeUrl(ticket) {
+  // The compatibility APK has its own package, avoiding a signature conflict
+  // with a previously installed debug connector. No automatic second attempt.
+  function nativeUrl(ticket,mode) {
     if(typeof ticket!=='string'||!ticket.trim()||ticket.length>7000)throw new Error('Ticket vacío o demasiado largo.');
     var fallback=new URL('printer-help.html',document.baseURI).href;
-    return 'intent://print#Intent;scheme=goodking;package=bo.goodking.print;S.ticket='+encodeURIComponent(ticket)+';S.browser_fallback_url='+encodeURIComponent(fallback)+';end';
+    var compatible=mode==='compat',scheme=compatible?'goodkingprint':'goodking',pkg=compatible?'bo.goodking.print.compat':'bo.goodking.print';
+    return 'intent://print/#Intent;scheme='+scheme+';package='+pkg+';action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;S.ticket='+encodeURIComponent(ticket)+';S.browser_fallback_url='+encodeURIComponent(fallback)+';end';
+  }
+  function rememberTicket(ticket){
+    try{sessionStorage.setItem('gk-print-attempt',JSON.stringify({text:ticket,at:Date.now()}));}catch(e){}
+  }
+  function copyTicket(ticket){
+    if(!ticket)return false;
+    var field=document.getElementById('gkTicketClipboard');
+    if(!field)return false;
+    field.hidden=false;field.value=ticket;field.focus();field.select();
+    try{if(document.execCommand('copy')){field.hidden=true;printStatus('Ticket copiado. Abre Good King Impresora Compat y pulsa Pegar ticket.');return true;}}catch(e){}
+    printStatus('Selecciona y copia el texto del ticket. Después abre Good King Impresora Compat.');
+    return false;
   }
   function printStatus(message){
     ['gkPrintStatus','gkTestPrintStatus'].forEach(function(id){var el=document.getElementById(id);if(el){el.textContent=message;el.hidden=!message;}});
   }
   function setNativeBusy(value){
     nativeBusy=value;
-    ['printSunmiBtn','testSunmiBtn'].forEach(function(id){var el=document.getElementById(id);if(el)el.disabled=value;});
+    ['printSunmiBtn','testSunmiBtn','printSunmiCompatBtn','testSunmiCompatBtn'].forEach(function(id){var el=document.getElementById(id);if(el){el.disabled=value;el.setAttribute&&el.setAttribute('aria-disabled',String(value));}});
   }
   function resetNative(message){
     clearTimeout(nativeTimer);setNativeBusy(false);nativeLeftPage=false;printStatus(message);
   }
-  function nativePrint(ticket) {
-    if(!android||nativeBusy)return;
-    if(typeof cart!=='undefined'&&cart.length){printStatus('Termina o vacía el pedido actual antes de abrir el conector.');return;}
+  function nativePrint(ticket,mode,event) {
+    if(!android||nativeBusy){if(event)event.preventDefault();return;}
+    if(typeof cart!=='undefined'&&cart.length){if(event)event.preventDefault();printStatus('Termina o vacía el pedido actual antes de abrir el conector.');return;}
     var url;
-    try {url=nativeUrl(ticket);}
-    catch(e){printStatus(e.message||'No se pudo preparar el ticket.');return;}
+    try {url=nativeUrl(ticket,mode);}
+    catch(e){if(event)event.preventDefault();printStatus(e.message||'No se pudo preparar el ticket.');return;}
+    rememberTicket(ticket);
     setNativeBusy(true);nativeLeftPage=false;
     printStatus('Abriendo Good King Impresora… Confirma allí. No se volverá a enviar automáticamente.');
     nativeTimer=setTimeout(function(){
       if(!nativeLeftPage)resetNative('No se pudo confirmar la apertura. Comprueba Good King Impresora o utiliza la ayuda.');
     },4500);
     // Perform navigation synchronously within the click, so Chrome retains user activation.
-    try { window.location.href=url; }
+    // A real link is the most compatible Chrome launch path. The click is never delayed.
+    try { if(event&&event.currentTarget&&event.currentTarget.tagName==='A')event.currentTarget.href=url;else window.location.href=url; }
     catch(e) {resetNative('No se pudo abrir Good King Impresora. Revisa la ayuda.');}
   }
   function nativeVisibility(){
@@ -116,8 +133,11 @@
     nativeUrl:nativeUrl,
     setSale:function(sale){currentSale=sale;if(!nativeBusy)printStatus('');},
     chooseCopy:chooseCopy,
-    nativePrint:function(){if(currentSale)nativePrint(makeTicket(currentSale,copyMode));},
-    testNative:function(){nativePrint(testTicket);},
+    nativePrint:function(event){if(currentSale)nativePrint(makeTicket(currentSale,copyMode),'legacy',event);else if(event)event.preventDefault();},
+    testNative:function(event){nativePrint(testTicket,'legacy',event);},
+    nativeCompat:function(event){if(currentSale)nativePrint(makeTicket(currentSale,copyMode),'compat',event);else if(event)event.preventDefault();},
+    testCompat:function(event){nativePrint(testTicket,'compat',event);},
+    copyCurrent:function(){if(currentSale)copyTicket(makeTicket(currentSale,copyMode));},
     hasAndroid:android,
     isLaunching:function(){return nativeBusy;},
     print:function () {
@@ -136,6 +156,8 @@
     window.addEventListener('pageshow',function(){if(nativeBusy&&nativeLeftPage)nativeVisibility();});
     if(nativeButton){nativeButton.hidden=!android;nativeButton.addEventListener('click',window.GKPrinting.nativePrint);}
     if(testButton){testButton.hidden=!android;testButton.addEventListener('click',window.GKPrinting.testNative);}
+    [['printSunmiCompatBtn',window.GKPrinting.nativeCompat],['testSunmiCompatBtn',window.GKPrinting.testCompat],['copySunmiTicketBtn',window.GKPrinting.copyCurrent]].forEach(function(pair){var el=document.getElementById(pair[0]);if(el){el.hidden=!android;el.addEventListener('click',pair[1]);}});
+
     var field=document.getElementById('ticketFormat');
     if(field)field.addEventListener('change',function(){choose(field.value);});
     // @page is not reliably scoped by selector; use a separate stylesheet only in thermal mode.

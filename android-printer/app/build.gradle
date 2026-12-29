@@ -3,11 +3,11 @@ android {
     namespace 'bo.goodking.print'
     compileSdk 35
     defaultConfig {
-        applicationId 'bo.goodking.print'
+        applicationId 'bo.goodking.print.compat'
         minSdk 23
         targetSdk 35
-        versionCode 2
-        versionName '0.1.1'
+        versionCode 3
+        versionName '0.1.2'
     }
 }
 dependencies { implementation 'com.sunmi:printerlibrary:1.0.18' }

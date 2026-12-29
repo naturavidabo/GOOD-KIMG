@@ -1,13 +1,13 @@
-/* Good King 0.9.13: one complete version per active worker. */
-const VERSION='0.9.13';
-const BUILD='2026-12-29-v0913-r1';
+/* Good King 0.9.14: one complete version per active worker. */
+const VERSION='0.9.14';
+const BUILD='2026-12-29-v0914-r1';
 const CACHE_PREFIX='good-king-';
-const CACHE_NAME=CACHE_PREFIX+'v0913-r1-shell';
+const CACHE_NAME=CACHE_PREFIX+'v0914-r1-shell';
 const IMAGE_CACHE_NAME='good-king-v0913-product-images';
 const LEGACY_IMAGE_CACHE='good-king-v097-product-images';
 const IMAGE_LIMIT=8;
 const PRODUCT_IMAGE_HOSTS=new Set(['www.coca-cola.com','images.pexels.com','www.jugosbolivianos.com.bo']);
-const LOCAL_SHELL=['./index.html','./printer-help.html','./styles.css?v=0.9.13','./v094.css?v=0.9.13','./v095.css?v=0.9.13','./compat.css?v=0.9.13','./config.js?v=0.9.13','./good-king.compat.js?v=0.9.13','./manifest.webmanifest?v=0.9.13','./version.json','./assets/logo.jpg','./assets/icon-192.png','./assets/icon-512.png','./assets/icon-maskable-512.png','./assets/apple-touch-icon.png','./assets/favicon-64.png'];
+const LOCAL_SHELL=['./index.html','./printer-help.html','./styles.css?v=0.9.14','./v094.css?v=0.9.14','./v095.css?v=0.9.14','./compat.css?v=0.9.14','./config.js?v=0.9.14','./good-king.compat.js?v=0.9.14','./manifest.webmanifest?v=0.9.14','./version.json','./assets/logo.jpg','./assets/icon-192.png','./assets/icon-512.png','./assets/icon-maskable-512.png','./assets/apple-touch-icon.png','./assets/favicon-64.png'];
 const absolute=p=>new URL(p,self.registration.scope).href;
 const SHELL_URLS=new Set(LOCAL_SHELL.map(absolute));
 const COMPLETE=absolute('./__shell_complete__');

@@ -1,0 +1,4 @@
+# Good King 0.9.14 — conexión SUNMI
+La imagen reportada muestra la página de fallback de Chrome; acredita que el enlace no lanzó el conector, pero no identifica un error del controlador físico. El usuario también informó que no logra imprimir desde la app instalada.
+Se ofrece un enlace HTML explícito con gesto del operador al paquete antiguo y, alternativamente, al candidato nuevo. Si falla, la selección se puede copiar y pegar en el candidato. La página no muestra ni transmite credenciales, solo texto del ticket seleccionado, guardado de forma transitoria en sessionStorage durante 10 minutos.
+El candidato 0.1.2 conserva el SDK recomendado por SUNMI, cambia a la API de texto sin llamadas de buffer o de fuente, diagnostica el estado del servicio y no actualiza firmware ni elude restricciones del equipo. Package separado evita conflicto de firma con el conector anterior. No se afirma que la impresión física haya sido probada.
