@@ -1,5 +1,5 @@
 'use strict';
-/* Good King V0.9.28 · caja, tickets, sesión, costos y flujo receta→mercado */
+/* Good King V0.9.29 · caja, tickets, sesión, costos y flujo receta→mercado */
 const V094_VERSION=APP_VERSION;
 let cashReceivedV094='';
 function saleTotalV094(){return cart.reduce((sum,item)=>sum+Math.round(Number(item.price||0)*100)*Number(item.qty||0),0)/100}

@@ -56,3 +56,27 @@ assert.match(client,/PEDIDO 23[\s\S]*PARA LA MESA[\s\S]*2 x Hamburguesa simple[\
 assert.match(kitchen,/PEDIDO 23[\s\S]*COCINA[\s\S]*INDICACIONES: Solo papa/);
 assert.doesNotMatch(kitchen,/TOTAL:|Pago:/);
 console.log('OK: verified SUNMI defaults to 0.3.2 despite stale flag; actual order 23 sends both copies and QR total; explicit fallback and other devices respected.');
+
+// Consecutive saved sales on the corrected connector: completely different
+// receipt contents and unique Android job IDs, even if the first UI never returned.
+const sync=mode('Android SUNMI V2',{'gk-printer-route':'tickets33'});
+assert.equal(sync.printerRoute(),'tickets33');
+const aSale={...sale,id:'order-a',orderNumber:901,items:[{name:'Pollo',qty:1,price:17}],total:17};
+const bSale={...sale,id:'order-b',orderNumber:902,items:[{name:'Lomo montado',qty:2,price:28}],total:56};
+sync.setSale(aSale);sync.nativeCompat();
+const firstIntent=nav[nav.length-1];
+sync.setSale(bSale);sync.nativeCompat();
+const nextIntent=nav[nav.length-1];
+function extra(intent,key){return decodeURIComponent(intent.split(';S.'+key+'=')[1].split(';')[0]);}
+assert.notEqual(extra(firstIntent,'jobId'),extra(nextIntent,'jobId'));
+assert.match(nextIntent,/scheme=gkprintsync;package=bo.goodking.tickets.sync;/);
+assert.match(extra(firstIntent,'ticket'),/PEDIDO 901[\s\S]*CLIENTE[\s\S]*Pollo/);
+assert.match(extra(firstIntent,'kitchenTicket'),/PEDIDO 901[\s\S]*COCINA/);
+assert.match(extra(nextIntent,'ticket'),/PEDIDO 902[\s\S]*CLIENTE[\s\S]*Lomo montado[\s\S]*Bs 56.00/);
+assert.match(extra(nextIntent,'kitchenTicket'),/PEDIDO 902[\s\S]*COCINA[\s\S]*LOMO MONTADO/);
+assert.doesNotMatch(decodeURIComponent(nextIntent),/PEDIDO 901|Pollo/);
+const nativeSource=fs.readFileSync('android-gk-tickets/app/src/main/java/bo/goodking/print/PrintActivity.java','utf8');
+assert.match(nativeSource,/p\.enterPrinterBuffer\(true\);[\s\S]*p\.printBitmap\(bitmap,enqueue\);[\s\S]*p\.lineWrap\(3,enqueue\);[\s\S]*p\.exitPrinterBufferWithCallback\(true,result\);/);
+assert.doesNotMatch(nativeSource,/onRunResult\(boolean ok\)[^\n]*complete\(attempt,ok\)/);
+assert.match(nativeSource,/onNewIntent\(Intent intent\)/);
+console.log('OK regression: orders 901 and 902, four distinct correct receipts, fresh intent and transaction per receipt.');

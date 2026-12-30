@@ -1,3 +1,7 @@
+## 0.9.29
+- Reinicia el contexto de impresión antes de cada pedido. ID de solicitud único.
+- Conector 0.3.3 opcional: transacción limpia por copia, papel confirmado y prueba de dos pedidos antes de activación.
+
 ## 0.9.28
 - Arte aprobado por nombre exacto, incluso con URL incorrecta sincronizada.
 - Fichas completas, compactas y selector de cantidad naranja.

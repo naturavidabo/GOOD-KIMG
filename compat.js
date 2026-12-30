@@ -26,11 +26,11 @@
     if(embeddedPrinter)return 'compat';
     var choice='',pref='',styled='';
     try{choice=localStorage.getItem('gk-printer-route');pref=localStorage.getItem('gk-flow-printer');styled=localStorage.getItem('gk-styled-printer');}catch(e){}
-    if(choice==='compat'||choice==='tickets')return choice;
+    if(choice==='compat'||choice==='tickets'||choice==='tickets33')return choice;
     if(legacyPos||pref==='tickets')return 'tickets';
     return pref==='lite'?'flowlite':pref==='on'?'flow':styled==='on'?'styled':'compat';
   }
-  function routeLabel(){var route=printerRoute();return route==='tickets'?'Impresora Lite Good King · 0.3.2':embeddedPrinter?'Impresora interna de Good King Android':route==='flowlite'?'Conector Lite 0.3.1':route==='flow'?'Conector 0.3.0':route==='styled'?'Conector formato 0.2.0':'Conector compatible 0.1.2';}
+  function routeLabel(){var route=printerRoute();return route==='tickets33'?'Good King Impresora · 0.3.3':route==='tickets'?'Impresora Lite Good King · 0.3.2':embeddedPrinter?'Impresora interna de Good King Android':route==='flowlite'?'Conector Lite 0.3.1':route==='flow'?'Conector 0.3.0':route==='styled'?'Conector formato 0.2.0':'Conector compatible 0.1.2';}
 
   document.documentElement.classList.toggle('gk-native-pos',android);
   var currentSale = null;
@@ -100,7 +100,7 @@
     if(!currentSale){if(event)event.preventDefault();return;}
     if(nativeBusy){if(event)event.preventDefault();return;}
     pendingCopy=selected||actualCopy();
-    var route=printerRoute(),flow=route==='tickets'||route==='flowlite'||route==='flow';
+    var route=printerRoute(),flow=route==='tickets33'||route==='tickets'||route==='flowlite'||route==='flow';
     var first=makeTicket(currentSale,pendingCopy,ticketName),second=flow&&!selected&&copyMode==='both'&&printStage==='client'?makeTicket(currentSale,'kitchen',ticketName):'';
     // Keep the selected connector even when a combined intent would be too
     // large. Send the kitchen copy separately rather than reverting to text.
@@ -108,19 +108,20 @@
     if(second)pendingCopy='flow';
     nativePrint(first,route,event,second);
   }
-  var testTicket='GOOD KING\nPrueba de impresora 58 mm\n--------------------------------\n01234567890123456789012345678901\nImpresion correcta si se lee todo.\n';
+  var testTicket='GOOD KING\nPEDIDO 9000\nCLIENTE\nPRUEBA DE IMPRESORA 58 MM\n--------------------------------\n01234567890123456789012345678901\nImpresion correcta si se lee todo.\n';
   // Explicit Android intent. Chrome can fall back to a local help page, never a blank URL.
-  var nativeBusy=false, nativeTimer=null, nativeLeftPage=false;
+  var nativeBusy=false, nativeTimer=null, nativeLeftPage=false, jobSequence=0;
   // The compatibility APK has its own package, avoiding a signature conflict
   // with a previously installed debug connector. No automatic second attempt.
-  function nativeUrl(ticket,mode,kitchenTicket) {
+  function nativeUrl(ticket,mode,kitchenTicket,jobId) {
     if(typeof ticket!=='string'||!ticket.trim()||ticket.length>7000)throw new Error('Ticket vacío o demasiado largo.');
     var fallback=new URL('printer-help.html',document.baseURI).href;
-    var enhanced=mode==='styled',tickets=mode==='tickets',lite=mode==='flowlite',flow=tickets||lite||mode==='flow',scheme=tickets?'gkprintlite':lite?'goodkingflowlite':flow?'goodkingflow':enhanced?'goodkingformat':'goodkingprint',pkg=tickets?'bo.goodking.tickets.lite':lite?'bo.goodking.print.flowlite':flow?'bo.goodking.print.flow':enhanced?'bo.goodking.print.format':'bo.goodking.print.compat';
-    return 'intent://print/#Intent;scheme='+scheme+';package='+pkg+';action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;S.ticket='+encodeURIComponent(ticket)+(flow&&kitchenTicket?';S.kitchenTicket='+encodeURIComponent(kitchenTicket):'')+';S.browser_fallback_url='+encodeURIComponent(fallback)+';end';
+    jobId=jobId||'pedido-'+Date.now()+'-'+(++jobSequence);
+    var enhanced=mode==='styled',tickets=mode==='tickets',sync=mode==='tickets33',lite=mode==='flowlite',flow=sync||tickets||lite||mode==='flow',scheme=sync?'gkprintsync':tickets?'gkprintlite':lite?'goodkingflowlite':flow?'goodkingflow':enhanced?'goodkingformat':'goodkingprint',pkg=sync?'bo.goodking.tickets.sync':tickets?'bo.goodking.tickets.lite':lite?'bo.goodking.print.flowlite':flow?'bo.goodking.print.flow':enhanced?'bo.goodking.print.format':'bo.goodking.print.compat';
+    return 'intent://print/'+(sync?encodeURIComponent(jobId):'')+'#Intent;scheme='+scheme+';package='+pkg+';action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;S.ticket='+encodeURIComponent(ticket)+(flow&&kitchenTicket?';S.kitchenTicket='+encodeURIComponent(kitchenTicket):'')+(sync?';S.jobId='+encodeURIComponent(jobId):'')+';S.browser_fallback_url='+encodeURIComponent(fallback)+';end';
   }
-  function rememberTicket(ticket,mode,kitchenTicket){
-    try{sessionStorage.setItem('gk-print-attempt',JSON.stringify({text:ticket,mode:mode,kitchen:kitchenTicket||'',at:Date.now()}));}catch(e){}
+  function rememberTicket(ticket,mode,kitchenTicket,jobId){
+    try{sessionStorage.setItem('gk-print-attempt',JSON.stringify({text:ticket,mode:mode,kitchen:kitchenTicket||'',jobId:jobId||'',at:Date.now()}));}catch(e){}
   }
   function copyTicket(ticket){
     if(!ticket)return false;
@@ -144,10 +145,10 @@
   function nativePrint(ticket,mode,event,kitchenTicket) {
     if(!android||nativeBusy){if(event)event.preventDefault();return;}
     if(typeof cart!=='undefined'&&cart.length){if(event)event.preventDefault();printStatus('Termina o vacía el pedido actual antes de abrir el conector.');return;}
-    var url;
-    try {url=nativeUrl(ticket,mode,kitchenTicket);}
+    var url,jobId='gk-'+Date.now()+'-'+(++jobSequence);
+    try {url=nativeUrl(ticket,mode,kitchenTicket,jobId);}
     catch(e){if(event)event.preventDefault();printStatus(e.message||'No se pudo preparar el ticket.');return;}
-    rememberTicket(ticket,mode,kitchenTicket);
+    rememberTicket(ticket,mode,kitchenTicket,jobId);
     setNativeBusy(true);nativeLeftPage=false;
     printStatus('Abriendo '+routeLabel()+'… No se volverá a enviar automáticamente.');
     nativeTimer=setTimeout(function(){
@@ -156,7 +157,7 @@
     // Perform navigation synchronously within the click, so Chrome retains user activation.
     // A real link is the most compatible Chrome launch path. The click is never delayed.
     try { if(event&&event.currentTarget&&event.currentTarget.tagName==='A')event.currentTarget.href=url;else window.location.href=url; }
-    catch(e) {resetNative('No se pudo abrir Good King Impresora. Revisa la ayuda.');}
+    catch(e) {if(event)event.preventDefault();resetNative('No se pudo abrir Good King Impresora. Revisa la ayuda.');}
   }
   function nativeVisibility(){
     if(!nativeBusy)return;
@@ -177,7 +178,7 @@
     makeTicket:makeTicket,
     nativeUrl:nativeUrl,
     printerRoute:printerRoute,
-    setSale:function(sale){currentSale=sale;chooseCopy('both');setTicketName(sale.customerName||sale.clientName||'');var input=document.getElementById('gkTicketName');if(input)input.value=ticketName;if(!nativeBusy)printStatus('');},
+    setSale:function(sale){resetNative('');try{sessionStorage.removeItem('gk-print-attempt');}catch(e){}var link=document.getElementById('printSunmiCompatBtn');if(link)link.href='./printer-help.html';currentSale=sale;chooseCopy('both');setTicketName(sale.customerName||sale.clientName||'');var input=document.getElementById('gkTicketName');if(input)input.value=ticketName;if(!nativeBusy)printStatus('');},
     setTicketName:setTicketName,
     chooseCopy:chooseCopy,
     nativePrint:function(event){dispatchSale(event);},
