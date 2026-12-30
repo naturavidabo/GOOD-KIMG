@@ -1,3 +1,9 @@
+## 0.9.31
+
+- PWA en orientación vertical; solicita bloqueo de orientación al sistema cuando el navegador lo permite.
+- En navegadores sin bloqueo, protege el menú y los diálogos contra el diseño horizontal, sin perder el pedido.
+- Escala móvil fija al 100 %. Conserva el modo en línea y el protocolo de impresión 0.3.3.
+
 ## 0.9.30
 - Acceso exclusivamente online; no continuar sin conexión.
 - No confirmar impresión de venta hasta verificar pedido completo en Supabase.

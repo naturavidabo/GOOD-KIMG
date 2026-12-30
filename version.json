@@ -1,1 +1,1 @@
-{"version":"0.9.30","build":"2026-12-30-v0930-r1","notes":"Modo exclusivamente en línea. Confirma ventas en Supabase antes de imprimir; conserva registros anteriores para recuperación."}
+{"version":"0.9.31","build":"2026-12-30-v0931-r1","notes":"Pantalla vertical fija, zoom controlado y modo exclusivamente en línea. Conserva las correcciones de impresión de la versión anterior."}

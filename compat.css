@@ -223,3 +223,13 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 #gkOnlineGate h2{margin:0 0 8px;color:#b90d18}
 #gkOnlineGate p{font-size:16px;line-height:1.45}
 #gkOnlineGate button{width:100%}
+
+/* Mobile portrait protection for browser tabs that disallow an OS orientation lock. */
+#gkPortraitGate[hidden]{display:none!important}
+#gkPortraitGate{position:fixed;z-index:2147483647;top:0;right:0;bottom:0;left:0;display:flex;align-items:center;justify-content:center;padding:16px;background:#fff8ed;color:#24191a;text-align:center;overflow:auto}
+#gkPortraitGate>div{max-width:440px;padding:12px 18px}
+.gk-portrait-symbol{display:inline-block;color:#c9101a;font-size:64px;font-weight:bold;line-height:1}
+#gkPortraitGate h2{font-size:23px;margin:8px 0}
+#gkPortraitGate p{font-size:16px;margin:0}
+html.gk-portrait-blocked body>*:not(#gkPortraitGate),html.gk-portrait-blocked body>*:not(#gkPortraitGate) *{visibility:hidden!important;pointer-events:none!important}
+html.gk-portrait-blocked dialog::backdrop{visibility:hidden!important}
