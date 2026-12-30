@@ -1,2 +1,2 @@
-# Impresora Lite Good King 0.3.2
-Nuevo identificador bo.goodking.tickets.lite y nombre de inicio distinto. Usa exactamente compileSdk 35, targetSdk 35, minSdk 23 y la biblioteca SUNMI 1.0.18 del APK 0.1.2 que funcionó en el POS; conserva el flujo simplificado 0.3.1. No requiere Play Store, no reemplaza ni borra los conectores anteriores. La instalación física requiere comprobación.
+# Good King Impresora 0.3.3
+Paquete separado bo.goodking.tickets.sync (gkprintsync); conserva 0.3.2 como respaldo para evitar conflictos de firma Android. Conserva el diseño de 58 mm. Cada copia inicia una transacción limpia, se envía con avance de papel y termina mediante exitPrinterBufferWithCallback; solo onPrintResult confirma éxito. Un intent nuevo reemplaza el pedido anterior únicamente cuando no se está imprimiendo y las dos copias deben tener el mismo número. Pendiente de validar físicamente en SUNMI V2.

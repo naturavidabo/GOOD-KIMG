@@ -1,8 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
   <queries><package android:name="woyou.aidlservice.jiuiv5"/></queries>
-  <application android:label="Impresora Lite Good King" android:allowBackup="false"
+  <application android:label="Good King Impresora 0.3.3" android:allowBackup="false"
       android:theme="@android:style/Theme.Material.Light.NoActionBar">
-    <activity android:name="bo.goodking.print.PrintActivity" android:exported="true">
+    <activity android:name="bo.goodking.print.PrintActivity" android:exported="true" android:launchMode="singleTop">
       <intent-filter>
         <action android:name="android.intent.action.MAIN"/>
         <category android:name="android.intent.category.LAUNCHER"/>
@@ -11,7 +11,7 @@
         <action android:name="android.intent.action.VIEW"/>
         <category android:name="android.intent.category.DEFAULT"/>
         <category android:name="android.intent.category.BROWSABLE"/>
-        <data android:scheme="gkprintlite" android:host="print"/>
+        <data android:scheme="gkprintsync" android:host="print"/>
       </intent-filter>
     </activity>
   </application>
