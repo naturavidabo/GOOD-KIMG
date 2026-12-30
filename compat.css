@@ -145,7 +145,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 @media(max-width:400px){#app .topbar{gap:5px;padding-left:7px;padding-right:7px}#app .topbar .brand{min-width:0;flex:1 1 auto;gap:4px}#app .topbar .brand img{width:36px;height:36px;flex:0 0 36px}#app .topbar .brand-copy{min-width:0}#app .topbar .brand-copy strong{font-size:16px;white-space:nowrap}#app .topbar .cash-pill{font-size:12px;padding:8px;white-space:nowrap}}
 #gkSyncErrorInfo[hidden]{display:none!important}
 
-/* 0.9.25: lista completa y controles táctiles compactos */
+/* 0.9.26: lista completa y controles táctiles compactos */
 #floatingCart>span:nth-child(2){min-width:0;flex:1;overflow:hidden}
 #floatingItems{white-space:pre-line!important;text-overflow:clip!important;overflow:auto!important;overflow-wrap:break-word;word-wrap:break-word;max-height:90px;line-height:1.35;font-size:12px}
 #clearOrderBtn{background:#fff!important;color:#bb101b!important;border:1px solid #fff!important;font-weight:800}
@@ -153,10 +153,43 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 #cashReceivedPanelV094 .cash-presets-v094{display:flex;flex-wrap:wrap;gap:4px}
 #cashReceivedPanelV094 .cash-presets-v094 button{flex:1 0 28%;min-width:0;padding:8px 3px}
 
-/* 0.9.25 four compact tabs and catalogue access */
+/* 0.9.26 four compact tabs and catalogue access */
 #categoryTabs{display:flex!important;gap:5px!important;overflow:visible!important;width:100%}
 #categoryTabs button{flex:1 1 0;min-width:0;padding:10px 3px!important;font-size:14px!important;min-height:42px;text-align:center}
 #sideLinks button[data-module="products"],#sideLinks button[data-module="inventory"]{background:#fff4e4;color:#98131d;font-weight:800;margin-bottom:3px;border:1px solid #efd8b2}
 .gk-pos-lite .product-visual .gk-lite-photo[src*="salchicha.jpg"],.gk-pos-lite .product-visual .gk-lite-photo[src*="huevo.jpg"]{object-fit:cover!important;padding:0!important}
 @media(max-width:390px){#categoryTabs button{font-size:12px!important}.module-summary>div{flex:1 1 44%;min-width:0;padding:8px 10px}.module-summary strong{font-size:18px}.module-hero{padding:14px}.module-hero h1{font-size:22px}.module-summary{gap:7px}}
 .gk-dictate{color:#9b111b;background:#fff6ed;border:1px solid #e4ccc0;border-radius:8px;font-size:13px;min-height:36px;padding:6px 10px;margin:3px 0;align-self:start}
+
+/* Four persistent, equal-width category controls: no reliance on flex-gap in Chrome 55. */
+#salesView .catalog-toolbar{display:block!important;margin-bottom:10px!important}
+#categoryTabs{padding:1px 0!important;gap:0!important;overflow:visible!important}
+#categoryTabs button{flex:1 1 0;min-width:0;min-height:44px!important;margin:0 3px 0 0!important;padding:9px 2px!important;border-radius:11px;font-size:14px!important;line-height:1.1}
+#categoryTabs button:last-child{margin-right:0!important}
+#categoryTabs button.active{background:#bc101b!important;color:white!important;border-color:#bc101b}
+#productGrid .product-card{min-height:0!important;overflow:hidden}
+#productGrid .product-visual{position:relative;display:block!important;width:100%;height:0!important;padding-top:62.5%!important;min-height:0!important;aspect-ratio:auto!important;overflow:hidden;background:#fff1c4}
+#productGrid .product-visual .product-photo,#productGrid .product-visual .gk-lite-photo{position:absolute!important;inset:0;top:0;left:0;display:block;width:100%!important;height:100%!important;max-width:none;max-height:none;aspect-ratio:auto!important;padding:0!important;object-fit:cover!important;object-position:center!important;background:none!important}
+#productGrid .product-card[data-category="Bebidas"] .product-visual .product-photo{object-fit:contain!important;padding:3px!important;background:#fff7ea!important}
+#productGrid .product-visual .product-photo[hidden],#productGrid .product-visual .food-emoji[hidden]{display:none!important}
+#productGrid .product-visual .food-emoji{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:48px!important;line-height:1.1;z-index:1}
+#productGrid .product-visual:after{display:none}
+#productGrid .product-body{padding:8px!important;display:flex;flex-direction:column;flex:1;min-width:0;gap:3px}
+#productGrid .product-body h3{font-size:15px!important;line-height:1.16!important;min-height:2.32em!important;margin:0 0 2px;font-weight:750;color:#211f26}
+#productGrid .product-body p{display:none!important}
+#productGrid .product-control-row{display:flex;align-items:center;justify-content:space-between;margin-top:auto;min-width:0}
+#productGrid .product-price{margin:0 3px 0 0!important;min-width:0;flex:0 1 auto}
+#productGrid .product-price strong{display:flex;align-items:baseline;white-space:nowrap;line-height:1;color:#b80d18;font-size:24px!important;font-weight:900}
+#productGrid .price-currency{font-size:11px;font-weight:700;margin-right:2px}
+#productGrid .product-stepper{display:flex!important;align-items:center;margin-top:0;flex:0 0 auto;min-width:0;width:auto!important;min-height:38px!important;border:1px solid #e4d9d5;border-radius:9px;overflow:hidden}
+#productGrid .product-stepper button{width:32px!important;min-width:32px!important;height:38px!important;min-height:38px!important;font-size:24px!important;line-height:1;padding:0!important;border-radius:0!important;flex:0 0 32px}
+#productGrid .product-stepper b{min-width:22px;max-width:45px;text-align:center;font-size:15px;line-height:1}
+#productGrid .product-stepper button[data-delta="1"]{background:#c9101a!important;color:#fff}
+#productGrid .product-stepper button[data-delta="-1"]{background:#f7f1ed!important;color:#98131d}
+#productGrid .product-stepper button:disabled{opacity:.45}
+@media(max-width:390px){#categoryTabs button{font-size:12px!important}#productGrid .product-body{padding:6px!important}#productGrid .product-body h3{font-size:14px!important}#productGrid .product-price strong{font-size:21px!important}#productGrid .product-stepper button{width:29px!important;min-width:29px!important;flex-basis:29px}}
+@media(max-width:340px){#productGrid .product-control-row{flex-wrap:wrap}#productGrid .product-stepper{width:100%!important;justify-content:space-between;margin-top:4px}#productGrid .product-stepper button{width:35px!important;min-width:35px!important;flex-basis:35px}}
+/* Legacy flex rows use margins only; flex-gap would force a single column on newer engines. */
+.gk-legacy #productGrid{gap:0!important;align-items:stretch}
+.gk-legacy #productGrid .product-card{flex:0 0 calc(50% - 8px);max-width:calc(50% - 8px);margin:4px!important}
+#salesView .catalog-toolbar{position:sticky;top:0;z-index:5;background:#fff8ed;padding:4px 0}

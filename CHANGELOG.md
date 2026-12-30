@@ -1,3 +1,8 @@
+## 0.9.26
+- Cuatro pestañas fijas: Pollos, Comidas, Bebidas y Extras.
+- Fichas con fotos de borde a borde, precios grandes y cantidades junto al precio.
+- Referencias fotográficas locales y carga gradual. No se reinicia ninguna venta.
+
 ## 0.9.25
 - Catálogo de apertura, cuatro categorías y precios indicados.
 - Cliente antes de cocina, menú sin duplicados, dictado en campos de texto.

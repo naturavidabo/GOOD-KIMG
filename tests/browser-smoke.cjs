@@ -1,6 +1,6 @@
 const {chromium}=require('playwright'),fs=require('node:fs'),http=require('node:http'),path=require('node:path'),assert=require('node:assert/strict');
 (async()=>{
- const server=http.createServer((req,res)=>{let p=path.resolve('.','.'+new URL(req.url,'http://localhost').pathname);if(p===path.resolve('.'))p=path.join(p,'index.html');if(!p.startsWith(path.resolve('.')+path.sep)||!fs.existsSync(p)){res.writeHead(404);return res.end();}res.setHeader('Content-Type',p.endsWith('.js')?'application/javascript':p.endsWith('.css')?'text/css':p.endsWith('.html')?'text/html':'application/json');res.end(fs.readFileSync(p));});
+ const server=http.createServer((req,res)=>{let p=path.resolve('.','.'+new URL(req.url,'http://localhost').pathname);if(p===path.resolve('.'))p=path.join(p,'index.html');if(!p.startsWith(path.resolve('.')+path.sep)||!fs.existsSync(p)){res.writeHead(404);return res.end();}res.setHeader('Content-Type',p.endsWith('.js')?'application/javascript':p.endsWith('.css')?'text/css':p.endsWith('.html')?'text/html':p.endsWith('.jpg')?'image/jpeg':'application/json');res.end(fs.readFileSync(p));});
  await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port;
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_BIN||chromium.executablePath(),headless:true,args:['--no-sandbox']});
  try { for(const profile of [{name:'mobile',width:390,height:844},{name:'legacy-capabilities',width:360,height:640,legacy:true},{name:'SUNMI-V2',width:360,height:640,legacy:true,android:true},{name:'desktop',width:1280,height:800}]){
@@ -9,7 +9,7 @@ const {chromium}=require('playwright'),fs=require('node:fs'),http=require('node:
    if(profile.legacy)await ctx.addInitScript(()=>{Object.fromEntries=undefined;String.prototype.padStart=undefined;Promise.prototype.finally=undefined;crypto.randomUUID=undefined;window.AbortController=undefined;CSS.supports=()=>false;});
    const page=await ctx.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.stack||e.message));
    await page.goto(origin);await page.waitForTimeout(1500);
-   assert(await page.locator('#authGate').isVisible());assert.equal(await page.title(),'Good King V0.9.25');
+   assert(await page.locator('#authGate').isVisible());assert.equal(await page.title(),'Good King V0.9.26');
    await page.evaluate(()=>storageReadyV097);
    // Isolated localhost DB; all external requests blocked; no production credentials.
    const ui=await page.evaluate(()=>{
@@ -24,8 +24,23 @@ const {chromium}=require('playwright'),fs=require('node:fs'),http=require('node:
      cart=[];renderProducts();renderCart();
      return result;
    });
-   assert.equal(ui.version,'V0.9.25');assert(ui.menuWidth<=365 && ui.menuWidth>100);
+   assert.equal(ui.version,'V0.9.26');assert(ui.menuWidth<=365 && ui.menuWidth>100);
    assert.equal(ui.quantity,2);assert(ui.same);assert(!ui.toast);
+   assert.deepEqual(await page.locator('#categoryTabs button').allTextContents(),['Pollos','Comidas','Bebidas','Extras']);
+   await page.getByRole('button',{name:'Pollos',exact:true}).click();
+   assert.deepEqual(await page.locator('#productGrid h3').allTextContents(),['Económico pecho','Económico ala','Económico contra','Económico pierna','Cuarto pecho','Cuarto pierna']);
+   await page.getByRole('button',{name:'Comidas',exact:true}).click();
+   assert.deepEqual((await page.locator('#productGrid h3').allTextContents()).sort(),['Salchipapa','Salchicarne','Hamburguesa simple','Hamburguesa doble','Lomo montado'].sort());
+   await page.locator('#productGrid [data-product-id="hamb-simple"]').scrollIntoViewIfNeeded();
+   await page.waitForFunction(()=>{const i=document.querySelector('#productGrid [data-product-id="hamb-simple"] img');return i&&i.complete&&i.naturalWidth>0;},{},{timeout:10000});
+   await page.locator('#productGrid [data-product-id="salchicarne"]').scrollIntoViewIfNeeded();
+   await page.waitForFunction(()=>{const i=document.querySelector('#productGrid [data-product-id="salchicarne"] img');return i&&i.complete&&i.naturalWidth>0;},{},{timeout:10000});
+   const dimensions=await page.evaluate(()=>{const card=document.querySelector('#productGrid [data-product-id="hamb-simple"]'),image=card.querySelector('img'),visual=card.querySelector('.product-visual'),price=card.querySelector('.product-price'),stepper=card.querySelector('.product-stepper'),tabs=Array.from(document.querySelectorAll('#categoryTabs button'));return {fit:getComputedStyle(image).objectFit,width:Math.abs(image.getBoundingClientRect().width-visual.getBoundingClientRect().width),sameRow:Math.abs(price.getBoundingClientRect().top+price.getBoundingClientRect().height/2-stepper.getBoundingClientRect().top-stepper.getBoundingClientRect().height/2)<3,overflow:stepper.getBoundingClientRect().right>card.getBoundingClientRect().right,tabs:tabs.every(t=>t.getBoundingClientRect().right<=innerWidth&&t.getBoundingClientRect().height>=40)};});
+   assert.deepEqual(dimensions,{fit:'cover',width:0,sameRow:true,overflow:false,tabs:true});
+   await page.evaluate(()=>{window.scrollTo(0,0);document.getElementById('mainPage').scrollTop=0;});
+   if(profile.width<=390){const positions=await page.locator('#productGrid .product-card').evaluateAll(cards=>cards.slice(0,2).map(c=>{const r=c.getBoundingClientRect();return {x:r.x,y:r.y}}));assert(positions[1].x>positions[0].x&&Math.abs(positions[1].y-positions[0].y)<2,'Two products per row');}
+   if(profile.android)await page.screenshot({path:'/tmp/gk0926-sunmi.png'});
+   await page.getByRole('button',{name:'Pollos',exact:true}).click();
    const controls=await page.evaluate(()=>{
      cart=[{id:'a',name:'Hamburguesa doble',qty:1,price:25},{id:'b',name:'Cuarto pierna y contra',qty:1,price:26},{id:'c',name:'Broaster económico',qty:1,price:18}];renderCart();
      const items=$('floatingItems').textContent,search=$('searchInput')===null&&!document.querySelector('.catalog-toolbar .search-box');
@@ -63,7 +78,7 @@ const {chromium}=require('playwright'),fs=require('node:fs'),http=require('node:
    const x=await page.evaluate(()=>({id:uid(),active:typeof GKPrinting==='object',legacy:document.documentElement.classList.contains('gk-legacy')}));
    assert.match(x.id,/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i);assert(x.active);if(profile.legacy)assert(x.legacy);
    await page.evaluate(()=>{showPrint({orderNumber:1,createdAt:new Date().toISOString(),items:[{name:'Producto de prueba',qty:2,price:10}],total:20,orderType:'Para llevar',payment:'Efectivo',receivedAmount:30,changeAmount:10,note:'Sin sal'});});
-   assert(await page.locator('#printContent .ticket').first().evaluate(el=>el.classList.contains('client-ticket-v094')));assert.deepEqual(await page.locator('#categoryTabs button').allTextContents(),['Pollo','Comidas','Bebidas','Extras']);assert.equal(await page.locator('#sideLinks button[data-module=orders]').count(),0);if(profile.android){assert(!(await page.locator('#printContent').isVisible()));assert(!(await page.locator('#ticketFormat').isVisible()));assert(await page.locator('#printSunmiCompatBtn').isVisible());assert(await page.locator('#printDoneBtn').isVisible());const b=await page.locator('#printSunmiCompatBtn').boundingBox();assert(b.y+b.height<=profile.height);await page.locator('#printDoneBtn').click();assert(!(await page.locator('#printDialog').isVisible()));assert.equal(await page.locator('#categoryTabs button').first().textContent(),'Pollo');assert.equal(await page.locator('.bottom-nav button').count(),2);assert.deepEqual(errors,[]);console.log('OK SUNMI compact print and sales navigation');await ctx.close();continue;}
+   assert(await page.locator('#printContent .ticket').first().evaluate(el=>el.classList.contains('client-ticket-v094')));assert.deepEqual(await page.locator('#categoryTabs button').allTextContents(),['Pollos','Comidas','Bebidas','Extras']);assert.equal(await page.locator('#sideLinks button[data-module=orders]').count(),0);if(profile.android){assert(!(await page.locator('#printContent').isVisible()));assert(!(await page.locator('#ticketFormat').isVisible()));assert(await page.locator('#printSunmiCompatBtn').isVisible());assert(await page.locator('#printDoneBtn').isVisible());const b=await page.locator('#printSunmiCompatBtn').boundingBox();assert(b.y+b.height<=profile.height);await page.locator('#printDoneBtn').click();assert(!(await page.locator('#printDialog').isVisible()));assert.equal(await page.locator('#categoryTabs button').first().textContent(),'Pollos');assert.equal(await page.locator('.bottom-nav button').count(),2);assert.deepEqual(errors,[]);console.log('OK SUNMI compact print and sales navigation');await ctx.close();continue;}
    await page.locator('#ticketFormat').selectOption('thermal');assert(await page.locator('html').evaluate(el=>el.classList.contains('gk-thermal')));
    await page.emulateMedia({media:'print'});const w=await page.locator('.ticket').first().evaluate(el=>el.getBoundingClientRect().width);assert(w<220&&w>180,'58mm layout width '+w);
    await page.emulateMedia({media:'screen'});await page.locator('#ticketFormat').selectOption('standard');assert(!(await page.locator('html').evaluate(el=>el.classList.contains('gk-thermal'))));

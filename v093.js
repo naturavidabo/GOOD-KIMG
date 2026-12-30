@@ -2,6 +2,14 @@
 /* Good King V0.9.3 · catálogo visual y pedido móvil optimizado */
 const V093_VERSION='0.9.3';
 const BUILTIN_PRODUCT_PHOTOS_V093={
+'hamb-simple':'./assets/products/hamb-simple.jpg',
+'salchipapa':'./assets/products/salchipapa.jpg',
+'lomo':'./assets/products/lomo-ref.jpg',
+'eco-pecho':'./assets/products/pollo-pecho.jpg',
+'eco-ala':'./assets/products/pollo-ala.jpg',
+'broaster-eco':'./assets/products/pollo-contra.jpg',
+'eco-pierna':'./assets/products/pollo-pierna.jpg',
+'cuarto-pierna':'./assets/products/pollo-pierna.jpg',
 'coca-mini':'./assets/products/coca-mini.jpg',
 'coca-cola-peque-mt5nhldi':'./assets/products/coca-peque.jpg',
 'coca-pop':'https://www.coca-cola.com/content/dam/onexp/bo/es/brands/coca-cola/new/coca_cola_600ml.png',
@@ -43,10 +51,14 @@ function loadLiteCatalogPhotos(grid){
 }
 productVisualHTML=function(product,admin=false){
   const original=product?.imageUrl||builtinPhotoForProductV093(product),src=original.replace('https://naturavidabo.github.io/GOOD-KIMG/assets/products/','./assets/products/'),emoji=escapeHTML(product?.emoji||'🍽️');
+  const mirrorsV0926={'salchicarne.png':'salchicarne.jpg','hamb-double.png':'hamb-double.jpg','cuarto-pecho.png':'cuarto-pecho.jpg'};
+  const originalPath='https://iufpbpwkvrrvbolfnptw.supabase.co/storage/v1/object/public/product-images/8a4a3515-304f-4db5-b6fa-fafb6fd4547a/';
+  const mirror=original.indexOf(originalPath)===0?mirrorsV0926[original.slice(originalPath.length)]:null;
+  const displaySrc=mirror?'./assets/products/'+mirror:src;
   const cls=admin?'admin-product-photo':'product-photo',fb=admin?'admin-fallback image-fallback-v093':'food-emoji image-fallback-v093',alt=escapeHTML(product?.name||'Producto');
   if(!src)return`<span class="food-emoji">${emoji}</span>`;
-  if(gkPosLiteV0913&&!admin)return`<img class="${cls} gk-lite-photo" data-lite-src="${escapeHTML(src)}" alt="${alt}" decoding="async" referrerpolicy="no-referrer" hidden><span class="${fb}">${emoji}</span>`;
-  return`<img class="${cls}" src="${escapeHTML(src)}" alt="${alt}" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span class="${fb}" hidden>${emoji}</span>`;
+  if(gkPosLiteV0913&&!admin)return`<img class="${cls} gk-lite-photo" data-lite-src="${escapeHTML(displaySrc)}" alt="${alt}" decoding="async" referrerpolicy="no-referrer" hidden><span class="${fb}">${emoji}</span>`;
+  return`<img class="${cls}" src="${escapeHTML(displaySrc)}" alt="${alt}" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span class="${fb}" hidden>${emoji}</span>`;
 };
 function refreshSegmentA11yV093(id){const g=$(id);if(!g)return;g.querySelectorAll('button').forEach(b=>{const a=b.classList.contains('active');b.setAttribute('aria-pressed',a?'true':'false');b.setAttribute('aria-checked',a?'true':'false')})}
 const originalSetupSegmentV093=setupSegment;setupSegment=function(id,setter){originalSetupSegmentV093(id,v=>{setter(v);refreshSegmentA11yV093(id)});refreshSegmentA11yV093(id)};

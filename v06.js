@@ -19,7 +19,7 @@ function productVisualHTML(product, admin=false) {
 // A page of cards bounds the DOM even if the business has hundreds of products.
 let catalogPageV0913=0,catalogViewKeyV0913='',catalogRenderKeyV0913='';
 renderProducts = function() {
-  const list=products.filter(product=>product.active!==false&&product.category===currentCategory);
+  const list=products.filter(product=>product.active!==false&&salesCategory(product)===currentCategory);
   const viewKey=JSON.stringify([currentCategory,gkPosLiteV0913]);
   if(viewKey!==catalogViewKeyV0913){catalogPageV0913=0;catalogViewKeyV0913=viewKey;}
   const limit=gkPosLiteV0913?16:Math.max(1,list.length);
@@ -40,9 +40,9 @@ renderProducts = function() {
     const quantity = getCartQuantity(product.id);
     const soldOut = product.status === 'soldout';
     const low = product.status === 'low';
-    return `<article class="product-card ${soldOut ? 'soldout' : ''} ${low ? 'low-stock' : ''}">
+    return `<article data-product-id="${escapeHTML(product.id)}" data-category="${escapeHTML(salesCategory(product))}" class="product-card ${soldOut ? 'soldout' : ''} ${low ? 'low-stock' : ''}">
       <div class="product-visual"><span class="product-badge">${escapeHTML(soldOut ? 'Agotado' : low ? 'Poco stock' : '')}</span>${productVisualHTML(product)}</div>
-      <div class="product-body"><h3>${escapeHTML(product.name)}</h3><p>${escapeHTML(product.desc || '')}</p><div class="product-price"><strong>${money(product.price)}</strong></div><div class="product-stepper"><button data-id="${escapeHTML(product.id)}" data-delta="-1" aria-label="Restar ${escapeHTML(product.name)}" ${quantity===0?'disabled':''}>−</button><b>${quantity}</b><button data-id="${escapeHTML(product.id)}" data-delta="1" aria-label="Agregar ${escapeHTML(product.name)}" ${soldOut?'disabled':''}>＋</button></div></div>
+      <div class="product-body"><h3>${escapeHTML(product.name)}</h3><p>${escapeHTML(product.desc || '')}</p><div class="product-control-row"><div class="product-price"><strong aria-label="${money(product.price)}"><span class="price-currency">Bs</span> <span class="price-number">${catalogPrice(product.price)}</span></strong></div><div class="product-stepper"><button data-id="${escapeHTML(product.id)}" data-delta="-1" aria-label="Restar ${escapeHTML(product.name)}" ${quantity===0?'disabled':''}>−</button><b>${quantity}</b><button data-id="${escapeHTML(product.id)}" data-delta="1" aria-label="Agregar ${escapeHTML(product.name)}" ${soldOut?'disabled':''}>＋</button></div></div></div>
     </article>`;
   }).join('') || '<div class="empty-state">No se encontraron productos.</div>';
   loadLiteCatalogPhotos(grid);

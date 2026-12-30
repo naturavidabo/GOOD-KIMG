@@ -1,7 +1,7 @@
 'use strict';
 
 const APP_ID = 'good-king';
-const APP_VERSION = '0.9.25';
+const APP_VERSION = '0.9.26';
 const PUBLIC_CONFIG = window.GOOD_KING_CONFIG || {};
 const PUBLIC_CONFIG_VERSION = String(PUBLIC_CONFIG.configVersion || 'unknown');
 const PUBLIC_CONFIG_BUILD = String(PUBLIC_CONFIG.build || 'unknown');
@@ -731,22 +731,38 @@ function getCartQuantity(id) {
   return cart.find(item => item.id === id)?.qty || 0;
 }
 
-function renderCategories() {
-  const categories = ['Pollo', 'Menú', 'Bebidas', 'Extras'];
-  $('categoryTabs').innerHTML = categories.map(category =>
-    `<button class="${category === currentCategory ? 'active' : ''}" data-cat="${escapeHTML(category)}" >${escapeHTML(category==='Menú'?'Comidas':category)}</button>`
-  ).join('');
-  $('categoryTabs').querySelectorAll('button').forEach(button => {
-    button.onclick = () => {
-      currentCategory = button.dataset.cat;
-      renderCategories();
-      renderProducts();
-    };
+// Stable categories: old cached records may still call chicken "Menú".
+const SALES_CATEGORIES = ['Pollo','Menú','Bebidas','Extras'];
+const SALES_CATEGORY_LABELS = {'Pollo':'Pollos','Menú':'Comidas','Bebidas':'Bebidas','Extras':'Extras'};
+const LEGACY_CHICKEN_IDS = new Set(['eco-pecho','eco-ala','broaster-eco','eco-pierna','cuarto-pecho','cuarto-pierna','cuarto-mixto']);
+const LEGACY_MEAL_IDS = new Set(['salchipapa','salchicarne','hamb-simple','hamb-double','lomo']);
+function salesCategory(product){
+  if(LEGACY_CHICKEN_IDS.has(product.id))return 'Pollo';
+  if(LEGACY_MEAL_IDS.has(product.id))return 'Menú';
+  if(product.category==='Pollos')return 'Pollo';
+  if(product.category==='Comidas')return 'Menú';
+  return product.category;
+}
+function catalogPrice(value){
+  const n=Number(value||0);return Number.isInteger(n)?String(n):moneyFormatter.format(n);
+}
+function renderCategories(){
+  const tabs=$('categoryTabs');
+  if(tabs.querySelectorAll('button[data-cat]').length!==SALES_CATEGORIES.length){
+    tabs.innerHTML=SALES_CATEGORIES.map(c=>'<button type="button" data-cat="'+escapeHTML(c)+'">'+SALES_CATEGORY_LABELS[c]+'</button>').join('');
+  }
+  if(!SALES_CATEGORIES.includes(currentCategory))currentCategory='Pollo';
+  tabs.querySelectorAll('button[data-cat]').forEach(button=>{
+    const active=button.dataset.cat===currentCategory;
+    button.textContent=SALES_CATEGORY_LABELS[button.dataset.cat];
+    button.classList.toggle('active',active);
+    button.setAttribute('aria-pressed',String(active));
+    button.onclick=()=>{if(currentCategory===button.dataset.cat)return;currentCategory=button.dataset.cat;renderCategories();renderProducts();};
   });
 }
 
 function renderProducts() {
-  const list = products.filter(product => product.active !== false && product.category === currentCategory);
+  const list = products.filter(product => product.active !== false && salesCategory(product) === currentCategory);
   $('productGrid').innerHTML = list.map(product => {
     const quantity = getCartQuantity(product.id);
     const soldOut = product.status === 'soldout';
