@@ -1,10 +1,10 @@
 const {chromium}=require('playwright'),fs=require('node:fs'),http=require('node:http'),path=require('node:path'),assert=require('node:assert/strict'),{execFileSync}=require('node:child_process');
 (async()=>{
  const root=path.resolve('.'),base='/GOOD-KIMG/';
- const previous=process.env.GK_PREVIOUS_REF||'HEAD^';
+ const previous=process.env.GK_PREVIOUS_REF||'e4176c8';
  const old=new Map();
  const oldVersion=JSON.parse(execFileSync('git',['show',previous+':version.json'],{encoding:'utf8'})).version;
- assert.equal(oldVersion,'0.9.25');
+ assert.equal(oldVersion,'0.9.26');
  let release=false;
  const server=http.createServer((req,res)=>{
   const u=new URL(req.url,'http://localhost');
@@ -27,7 +27,7 @@ const {chromium}=require('playwright'),fs=require('node:fs'),http=require('node:
   const page=await ctx.newPage();await page.goto(origin+base);
   await page.waitForFunction(()=>!!navigator.serviceWorker.controller,{},{timeout:15000});
   await page.evaluate(async()=>{await storageReadyV097;await putRecord('settings',{id:'upgrade-marker',value:'preserved'});await putRecord('sales',{id:'trial-sale',date:'2026-12-29',orderNumber:27,createdAt:'2026-12-29T16:00:00Z'});await putRecord('cashSessions',{id:'trial-cash',date:'2026-12-29',openedAt:'2026-12-29T16:00:00Z'});await putRecord('syncQueue',{id:'trial-queue',entity:'sales',entityId:'trial-sale',status:'pending',createdAt:'2026-12-29T16:00:00Z'});await putRecord('settings',{id:'order-counter-2026-12-29',value:27});await putRecord('syncQueue',{id:'upgrade-pending',entity:'sales',entityId:'marker',status:'pending',createdAt:'2026-12-29T16:00:00Z'});const photos=await caches.open('good-king-v097-product-images');await photos.put('./fake-photo.jpg',new Response('photo')); cart=[{id:'unsaved',name:'Prueba',price:10,qty:1}];});
-  assert.equal(await page.title(),'Good King V0.9.25');
+  assert.equal(await page.title(),'Good King V0.9.26');
   await page.waitForFunction(()=>!!swRegistration);
   await page.waitForTimeout(3000);
   release=true;
@@ -35,12 +35,12 @@ const {chromium}=require('playwright'),fs=require('node:fs'),http=require('node:
   for(let i=0;i<80;i++){if(await page.evaluate(async()=>!!(await navigator.serviceWorker.ready).waiting))break;await page.waitForTimeout(250);}
   assert.equal(await page.evaluate(async()=>!!(await navigator.serviceWorker.ready).waiting),true);
   await page.evaluate(async()=>{await applyAppUpdate();});
-  assert.equal(await page.title(),'Good King V0.9.25');
+  assert.equal(await page.title(),'Good King V0.9.26');
   assert.equal(await page.evaluate(()=>cart.length),1);
   await page.evaluate(async()=>{cart=[];await applyAppUpdate();});
-  await page.waitForFunction(()=>document.title==='Good King V0.9.26',{},{timeout:20000});
+  await page.waitForFunction(()=>document.title==='Good King V0.9.28',{},{timeout:20000});
   await page.evaluate(()=>storageReadyV097);assert.equal(await page.evaluate(async()=>(await getRecord('settings','upgrade-marker')).value),'preserved');assert.equal(await page.evaluate(async()=>(await getRecord('syncQueue','upgrade-pending')).status),'pending');assert.equal(await page.evaluate(async()=>Boolean(await getRecord('sales','trial-sale'))),true);assert.equal(await page.evaluate(async()=>Boolean(await getRecord('cashSessions','trial-cash'))),true);assert.equal(await page.evaluate(async()=>Boolean(await getRecord('syncQueue','trial-queue'))),true);assert.equal(await page.evaluate(async()=>Boolean(await getRecord('settings','order-counter-2026-12-29'))),true);assert(!(await page.evaluate(()=>caches.keys())).includes('good-king-v097-product-images'));
-  console.log('OK upgrade 0.9.25 → 0.9.26: pedido en curso bloquea actualización; activación aceptada conserva IndexedDB.');
+  console.log('OK upgrade 0.9.26 → 0.9.28: pedido en curso bloquea actualización; activación aceptada conserva IndexedDB.');
   await ctx.close();
  }finally{await browser.close();server.close();}
 })().catch(e=>{console.error(e);process.exit(1)});

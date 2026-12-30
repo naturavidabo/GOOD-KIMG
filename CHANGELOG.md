@@ -1,3 +1,12 @@
+## 0.9.28
+- Arte aprobado por nombre exacto, incluso con URL incorrecta sincronizada.
+- Fichas completas, compactas y selector de cantidad naranja.
+
+## 0.9.27
+- Nuevas imágenes de salchipapa, hamburguesa simple, lomo y cortes de pollo con identidad Good King.
+- Cuarto pierna y contra con su propia imagen; los títulos de las fichas quedan completos en formato 4:3.
+- Imágenes JPEG ligeras disponibles sin conexión; conserva datos, precios y configuraciones.
+
 ## 0.9.26
 - Cuatro pestañas fijas: Pollos, Comidas, Bebidas y Extras.
 - Fichas con fotos de borde a borde, precios grandes y cantidades junto al precio.

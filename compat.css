@@ -193,3 +193,25 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .gk-legacy #productGrid{gap:0!important;align-items:stretch}
 .gk-legacy #productGrid .product-card{flex:0 0 calc(50% - 8px);max-width:calc(50% - 8px);margin:4px!important}
 #salesView .catalog-toolbar{position:sticky;top:0;z-index:5;background:#fff8ed;padding:4px 0}
+
+/* Good King 0.9.27: artwork is 4:3. Preserve the full printed product title. */
+#productGrid .product-card[data-category="Pollo"] .product-visual,#productGrid .product-card[data-category="Menú"] .product-visual{padding-top:75%!important}
+
+/* 0.9.28: compact sales layout, no cropping of named artwork. */
+#app:not(.gk-module) #mainPage.page{padding-top:2px!important}
+#salesView .catalog-toolbar{margin-bottom:4px!important;padding:2px 0 3px!important}
+#categoryTabs button{min-height:40px!important;padding:7px 2px!important}
+#productGrid{gap:7px!important}
+#productGrid .product-card{height:auto!important;border-radius:12px}
+#productGrid .product-visual .product-photo,#productGrid .product-visual .gk-lite-photo{object-fit:contain!important;background:#fff1c4!important}
+#productGrid .product-body{padding:5px 7px 6px!important;gap:3px!important}
+#productGrid .product-body h3{min-height:0!important;margin:0!important;line-height:1.15!important}
+#productGrid .product-control-row{margin-top:0!important;min-height:38px}
+#productGrid .product-stepper{background:#fff0d9!important;border-color:#f2b16b!important;min-height:38px!important}
+#productGrid .product-stepper button[data-delta="1"]{background:#d85a00!important;color:#fff!important}
+#productGrid .product-stepper button[data-delta="-1"]{background:#ffdfb8!important;color:#9e3d00!important}
+#productGrid .product-stepper b{color:#582600!important}
+#productGrid .product-stepper button:disabled{opacity:.55}
+.gk-legacy #productGrid{gap:0!important}
+@media(max-width:390px){#productGrid .product-body{padding:5px 6px 6px!important}}
+@media(max-width:340px){#productGrid .product-stepper{margin-top:2px}}

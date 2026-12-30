@@ -60,7 +60,8 @@ function updateProductImagePreview(product=null) {
   const box=$('productImagePreview');
   if (!box) return;
   if (pendingProductImageFile) { const url=URL.createObjectURL(pendingProductImageFile); box.innerHTML=`<img src="${url}" alt="Vista previa" />`; return; }
-  if (product?.imageUrl && !removeExistingProductImage) box.innerHTML=`<img src="${escapeHTML(product.imageUrl)}" alt="${escapeHTML(product.name||'Producto')}" />`;
+  const photo=productImageSourceV0928(product);
+  if (photo && !removeExistingProductImage) box.innerHTML=`<img src="${escapeHTML(photo)}" alt="${escapeHTML(product.name||'Producto')}" />`;
   else box.innerHTML='<span>Sin fotografía</span>';
 }
 

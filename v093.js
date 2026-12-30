@@ -9,7 +9,7 @@ const BUILTIN_PRODUCT_PHOTOS_V093={
 'eco-ala':'./assets/products/pollo-ala.jpg',
 'broaster-eco':'./assets/products/pollo-contra.jpg',
 'eco-pierna':'./assets/products/pollo-pierna.jpg',
-'cuarto-pierna':'./assets/products/pollo-pierna.jpg',
+'cuarto-pierna':'./assets/products/cuarto-pierna-contra.jpg',
 'coca-mini':'./assets/products/coca-mini.jpg',
 'coca-cola-peque-mt5nhldi':'./assets/products/coca-peque.jpg',
 'coca-pop':'https://www.coca-cola.com/content/dam/onexp/bo/es/brands/coca-cola/new/coca_cola_600ml.png',
@@ -49,8 +49,24 @@ function loadLiteCatalogPhotos(grid){
     Array.prototype.forEach.call(list,img=>litePhotoObserver.observe(img.parentElement));
   }else{Array.prototype.forEach.call(list,img=>pending.push(img));pump();}
 }
+// Approved Good King artwork follows the exact menu name, not an old network photo.
+const APPROVED_MENU_ART_V0928={
+ 'economico pecho':'pollo-pecho.jpg','economico ala':'pollo-ala.jpg',
+ 'economico contra':'pollo-contra.jpg','economico pierna':'pollo-pierna.jpg',
+ 'cuarto pecho':'cuarto-pecho.jpg','cuarto pierna':'cuarto-pierna-contra.jpg',
+ 'cuarto pierna y contra':'cuarto-pierna-contra.jpg','salchipapa':'salchipapa.jpg',
+ 'salchicarne':'salchicarne.jpg','hamburguesa simple':'hamb-simple.jpg',
+ 'hamburguesa doble':'hamb-double.jpg','lomo montado':'lomo-ref.jpg'
+};
+function approvedMenuArtV0928(product){
+ const key=normalizeProductNameV093(product?.name).trim().replace(/\s+/g,' ');
+ return Object.prototype.hasOwnProperty.call(APPROVED_MENU_ART_V0928,key)?'./assets/products/'+APPROVED_MENU_ART_V0928[key]:'';
+}
+function productImageSourceV0928(product){
+ return approvedMenuArtV0928(product)||product?.imageUrl||builtinPhotoForProductV093(product);
+}
 productVisualHTML=function(product,admin=false){
-  const original=product?.imageUrl||builtinPhotoForProductV093(product),src=original.replace('https://naturavidabo.github.io/GOOD-KIMG/assets/products/','./assets/products/'),emoji=escapeHTML(product?.emoji||'🍽️');
+  const original=productImageSourceV0928(product),src=original.replace('https://naturavidabo.github.io/GOOD-KIMG/assets/products/','./assets/products/'),emoji=escapeHTML(product?.emoji||'🍽️');
   const mirrorsV0926={'salchicarne.png':'salchicarne.jpg','hamb-double.png':'hamb-double.jpg','cuarto-pecho.png':'cuarto-pecho.jpg'};
   const originalPath='https://iufpbpwkvrrvbolfnptw.supabase.co/storage/v1/object/public/product-images/8a4a3515-304f-4db5-b6fa-fafb6fd4547a/';
   const mirror=original.indexOf(originalPath)===0?mirrorsV0926[original.slice(originalPath.length)]:null;
