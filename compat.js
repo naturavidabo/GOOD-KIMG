@@ -98,6 +98,7 @@
   function setTicketName(value){ticketName=clean(value).slice(0,60);var node=document.getElementById('gkTicketNamePreview');if(node){node.textContent=ticketName?'Nombre: '+ticketName:'';node.hidden=!ticketName;}}
   function dispatchSale(event,selected){
     if(!currentSale){if(event)event.preventDefault();return;}
+    if(navigator.onLine===false){if(event)event.preventDefault();printStatus('Conéctate a internet antes de imprimir.');return;}
     if(nativeBusy){if(event)event.preventDefault();return;}
     pendingCopy=selected||actualCopy();
     var route=printerRoute(),flow=route==='tickets33'||route==='tickets'||route==='flowlite'||route==='flow';

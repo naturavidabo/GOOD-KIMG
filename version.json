@@ -1,1 +1,1 @@
-{"version":"0.9.29","build":"2026-12-30-v0929-r1","notes":"Impresión sin arrastre: solicitud única por pedido y conector 0.3.3 con confirmación de cada copia; activación tras pruebas."}
+{"version":"0.9.30","build":"2026-12-30-v0930-r1","notes":"Modo exclusivamente en línea. Confirma ventas en Supabase antes de imprimir; conserva registros anteriores para recuperación."}

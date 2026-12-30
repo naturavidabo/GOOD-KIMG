@@ -1,0 +1,25 @@
+const assert=require('node:assert/strict');
+const vm=require('node:vm');
+const fs=require('node:fs');
+const ctx={navigator:{onLine:true},authContext:{businessId:'b',userId:'u',role:'admin'},authSession:{user:{id:'u'}},authRecoveryV0912:false,lastAutoPullV0913:1,window:{addEventListener(){}},db:{transaction(){}},SYNC_ADMIN_ENTITIES_V0910:new Set(),setTimeout,console,queue:[],remote:{id:'s',order_number:2,status:'confirmed',sale_items:[{id:'line'}]},membership:{business_id:'b',active:true},syncResult:{checked:true,failed:0,blocked:0}};
+for(const name of ['normalizeSupabaseConfig','completeAuthentication','continueOffline','bootstrapAuthentication','openAuthRecoveryV0912','refreshStatus','confirmOpenCash','confirmCloseCash','annulSale','saveClient','saveClientTransaction','saveProduct','saveIngredient','saveInventoryAdjustment','savePurchase','saveRecipe','saveMarketItem','removeMarketItem','seedInitialIngredients','saveExpenseV08','cancelExpenseV08'])ctx[name]=()=>({});
+ctx.$=()=>null;
+ctx.ensureAuthSession=async()=>ctx.authSession;
+ctx.pendingQueueV099=async()=>ctx.queue;
+ctx.syncPendingRecords=async()=>ctx.syncResult;
+ctx.supabaseClient={from(table){return {select(){return this},eq(){return this},maybeSingle:async()=>({data:table==='sales'?ctx.remote:ctx.membership,error:null})}}};
+vm.createContext(ctx);
+vm.runInContext(fs.readFileSync('v095-online.js','utf8'),ctx);
+(async()=>{
+ const run=code=>vm.runInContext(code,ctx);
+ await run('onlinePreflightV0930()');
+ ctx.navigator.onLine=false;await assert.rejects(run('onlinePreflightV0930()'),/Sin internet/);
+ ctx.navigator.onLine=true;
+ ctx.queue=[{entity:'sales',id:'previous'}];await assert.rejects(run('onlinePreflightV0930()'),/registros anteriores/);assert.equal(ctx.queue.length,1);
+ ctx.queue=[];ctx.syncResult={checked:false};await assert.rejects(run("confirmRemoteSaleV0930({id:'s',orderNumber:2,items:[{}]})"),/no confirmó/);
+ ctx.syncResult={checked:true,failed:0,blocked:0};
+ ctx.remote.order_number=1;await assert.rejects(run("confirmRemoteSaleV0930({id:'s',orderNumber:2,items:[{}]})"),/pedido completo/);
+ ctx.remote.order_number=2;await run("confirmRemoteSaleV0930({id:'s',orderNumber:2,items:[{}]})");
+ ctx.membership=null;await assert.rejects(run('onlinePreflightV0930()'),/permiso/);
+ console.log('OK: online only, preserves pending records, verifies membership and exact remote order before printing.');
+})().catch(e=>{console.error(e);process.exitCode=1});

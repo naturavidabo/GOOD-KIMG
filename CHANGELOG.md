@@ -1,3 +1,8 @@
+## 0.9.30
+- Acceso exclusivamente online; no continuar sin conexión.
+- No confirmar impresión de venta hasta verificar pedido completo en Supabase.
+- Conserva registros pendientes existentes sin borrarlos.
+
 ## 0.9.29
 - Reinicia el contexto de impresión antes de cada pedido. ID de solicitud único.
 - Conector 0.3.3 opcional: transacción limpia por copia, papel confirmado y prueba de dos pedidos antes de activación.

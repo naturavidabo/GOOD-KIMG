@@ -1,7 +1,7 @@
 'use strict';
 
 const APP_ID = 'good-king';
-const APP_VERSION = '0.9.29';
+const APP_VERSION = '0.9.30';
 const PUBLIC_CONFIG = window.GOOD_KING_CONFIG || {};
 const PUBLIC_CONFIG_VERSION = String(PUBLIC_CONFIG.configVersion || 'unknown');
 const PUBLIC_CONFIG_BUILD = String(PUBLIC_CONFIG.build || 'unknown');
@@ -2398,13 +2398,13 @@ async function renderModule(key) {
   } else if (key === 'market') {
     body = `<div class="module-grid"><div class="module-card"><h3>Lista de mercado</h3><p>Este módulo se implementará después de estabilizar ventas y caja.</p><strong>Datos protegidos desde la base</strong></div><div class="module-card"><h3>Sugerencias automáticas</h3><p>Se calcularán según stock mínimo e historial de consumo.</p><strong>Previsto en la arquitectura</strong></div><div class="module-card"><h3>Ingreso a inventario</h3><p>Las compras confirmadas aumentarán el stock mediante movimientos auditables.</p><strong>Próxima fase funcional</strong></div></div>`;
   } else {
-    body = `<div class="module-grid"><div class="module-card"><h3>Estructura preparada</h3><p>${escapeHTML(module[3])}</p><strong>No se habilitarán botones ficticios.</strong></div><div class="module-card"><h3>Persistencia local</h3><p>El módulo utilizará IndexedDB y movimientos auditables.</p><strong>Base local y remota estabilizada en V0.5</strong></div><div class="module-card"><h3>Sincronización autenticada</h3><p>Los cambios se guardan primero localmente y después se envían a Supabase.</p><strong>Sin depender de internet para operar</strong></div></div>`;
+    body = `<div class="module-grid"><div class="module-card"><h3>Estructura preparada</h3><p>${escapeHTML(module[3])}</p><strong>No se habilitarán botones ficticios.</strong></div><div class="module-card"><h3>Persistencia local</h3><p>El módulo utilizará IndexedDB y movimientos auditables.</p><strong>Base local y remota estabilizada en V0.5</strong></div><div class="module-card"><h3>Sincronización autenticada</h3><p>Los cambios se guardan primero localmente y después se envían a Supabase.</p><strong>Conexión a internet obligatoria</strong></div></div>`;
   }
   $('moduleContent').innerHTML = `<div class="module-hero"><p class="eyebrow" style="color:#ffd54d">Good King V${APP_VERSION}</p><h1>${escapeHTML(module[2])}</h1><p>${escapeHTML(module[3])}</p></div>${body}`;
 
   $('moduleContent').querySelectorAll('.reprint-sale').forEach(button => button.onclick = async () => {
     const sale = await getRecord('sales', button.dataset.id);
-    if (sale) showPrint(sale, 'Reimpresión de pedido');
+    if (sale) {try{await onlinePreflightV0930();await confirmRemoteSaleV0930(sale);showPrint(sale, 'Reimpresión de pedido');}catch(error){toast(error.message||'Pedido no verificado en Supabase.',5200);}}
   });
   $('moduleContent').querySelectorAll('.annul-sale').forEach(button => button.onclick = () => annulSale(button.dataset.id));
   $('cashSummaryModuleBtn')?.addEventListener('click', showSummary);

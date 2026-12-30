@@ -1,5 +1,5 @@
 'use strict';
-/* Good King V0.9.29 · caja, tickets, sesión, costos y flujo receta→mercado */
+/* Good King V0.9.30 · caja, tickets, sesión, costos y flujo receta→mercado */
 const V094_VERSION=APP_VERSION;
 let cashReceivedV094='';
 function saleTotalV094(){return cart.reduce((sum,item)=>sum+Math.round(Number(item.price||0)*100)*Number(item.qty||0),0)/100}
@@ -92,6 +92,7 @@ confirmSale=async function(){
   setSaving(true);
   let sale;
   try {
+    await onlinePreflightV0930();
     sale=await saveSaleAtomically({items,orderType,payment,note,total,receivedAmount,changeAmount});
   } catch(error) {
     console.error(error);toast(`No se guardó el pedido: ${error.message||'error local'}`,5200);setSaving(false);return;
@@ -100,6 +101,7 @@ confirmSale=async function(){
   cart=[];selectedNotes.clear();cashReceivedV094='';
   try {
     $('customNote').value='';renderQuickNotes();resetCatalogQuantitiesV0911();renderCart();closeCart();
+    try{await confirmRemoteSaleV0930(sale);}catch(error){showOnlineBlockV0930("Pedido "+sale.orderNumber+" conservado. Supabase todavía no confirmó la venta; no repitas el cobro ni el pedido. "+(error.message||""));return;}
     showPrint(sale);
     await refreshOrderNumber();await refreshStatus();
     if(canManageBusiness())reconcileMarketListV094().catch(console.error);
