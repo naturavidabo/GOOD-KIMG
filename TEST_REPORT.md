@@ -1,3 +1,13 @@
+# Good King 0.9.36 · Apertura de caja confirmada
+
+- Causa verificada en producción: propietaria activa, 0 cajas en Supabase después de reinicio autorizado; el flujo 0.9.35 mostraba un aviso al vender y podía usar la apariencia de una caja local. No era un bloqueo de permisos.
+- RPC SECURITY INVOKER, membresía autenticada, permiso anon revocado, fecha y hora del servidor, bloqueo transaccional de apertura y restricción única día/negocio, fondo explícito, registro de auditoría en la misma transacción. Permite 0 Bs; no abre automáticamente ni modifica el fondo de una caja existente.
+- Pruebas SQL con identidad real de propietaria y RLS: apertura, segunda solicitud devuelve la misma caja sin alterar fondo, rechazo de fecha incorrecta y saldo negativo; inserción de pedido 1 y línea ligada a caja y lectura de ambos. ROLLBACK: 0 cajas, 0 ventas, 0 líneas, 25 productos. Sin ventas de prueba persistentes.
+- Chromium 360 px, reloj UTC: caja local fantasma no cuenta como confirmada, tocar Confirmar pedido conserva carrito y abre formulario, fondo 0, respuesta de RPC perdida tras apertura, siguiente intento reconoce caja existente, no duplica, pedido 1 asociado al ID exacto y vista de impresión. Pasaron compatibilidad ES2017, navegador cuatro perfiles, PWA, caja histórica, modo online y reinicio.
+- Actualización web; los APK Vertical 0.9.35 e Impresora 0.3.4 no necesitan reinstalación. Pendiente la prueba de uso real y de papel en SUNMI.
+
+---
+
 # Good King 0.9.35 · Auditoría y reinicio autorizado
 
 - Supabase producción: cinco ventas, seis líneas y una caja de prueba eliminadas junto con sus eventos y auditorías transaccionales. Verificación posterior: cero ventas, líneas, cajas y eventos de prueba; 25 productos y 4 categorías conservados. Huella del catálogo intacta: 68f624e769bf4996096279ac20cd3ace. Se conserva configuración, usuarios, recetas, inventario y listas. Barrera de fecha impide reinserción de ventas/cajas antiguas; reinicio local aislado e idempotente.

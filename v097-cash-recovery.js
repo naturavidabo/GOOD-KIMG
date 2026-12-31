@@ -85,8 +85,9 @@ async function requireServerCashV0932(){
   const date=localDateKey(),rows=await serverCashForDayV0932(date);
   const open=rows.filter(r=>r.status==='open'&&!r.closed_at);
   if(open.length!==1){
-    currentCash=null;updateCashUI();
-    throw new Error(open.length?'Hay más de una caja abierta. Consulta al administrador.':'No hay caja abierta confirmada en Supabase. Abre la caja antes de vender.');
+    if(typeof setCashAuthorityV0936==='function')setCashAuthorityV0936(open.length?'unverified':rows.some(r=>r.status==='closed')?'closed-today':'empty',null,date);else{currentCash=null;updateCashUI();}
+    const error=new Error(open.length?'Hay más de una caja abierta. Consulta al administrador.':rows.some(r=>r.status==='closed')?'La caja de esta jornada ya fue cerrada.':'Abre la caja para continuar el pedido.');
+    error.cashNeedsOpen=!open.length&&!rows.some(r=>r.status==='closed');throw error;
   }
   const selected=cloudCashLocalV0932(open[0]);
   // Preflight drained the queue. Recheck against simultaneous local opening/closing.
@@ -94,7 +95,7 @@ async function requireServerCashV0932(){
   const queue=await pendingQueueV099(tx);
   if(queue.some(q=>q.entity==='cashSessions'&&q.payload?.date===date)){await done;throw new Error('La apertura o cierre de caja aún está pendiente.');}
   tx.objectStore('cashSessions').put(selected);
-  await done;currentCash=selected;updateCashUI();
+  await done;if(typeof setCashAuthorityV0936==='function')setCashAuthorityV0936('open',selected,date);else{currentCash=selected;updateCashUI();}
   // A different device may already have used a higher number.
   const {data,error}=await supabaseClient.from('sales').select('order_number').eq('business_id',authContext.businessId).eq('business_date',date).order('order_number',{ascending:false}).limit(1);
   if(error)throw error;

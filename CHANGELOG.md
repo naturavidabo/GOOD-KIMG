@@ -1,3 +1,8 @@
+## 0.9.36
+- Apertura de caja transaccional en el servidor, autorizada por la cuenta activa. Sin éxito optimista ni caja abierta basada exclusivamente en el dispositivo.
+- Si falta caja al vender, abre formulario y conserva el carrito. Zona horaria del negocio, evita abrir dos cajas y resuelve respuestas perdidas.
+- APK Vertical 0.9.35 y conector 0.3.4 siguen siendo compatibles; actualización web únicamente.
+
 ## 0.9.35
 
 - Reinicio explícitamente autorizado de ventas, caja, colas y auditoría de prueba; catálogo sin modificaciones. El servidor rechaza reenvíos anteriores al reinicio.

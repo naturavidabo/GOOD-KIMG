@@ -1,7 +1,7 @@
 'use strict';
 
 const APP_ID = 'good-king';
-const APP_VERSION = '0.9.35';
+const APP_VERSION = '0.9.36';
 const PUBLIC_CONFIG = window.GOOD_KING_CONFIG || {};
 const PUBLIC_CONFIG_VERSION = String(PUBLIC_CONFIG.configVersion || 'unknown');
 const PUBLIC_CONFIG_BUILD = String(PUBLIC_CONFIG.build || 'unknown');
@@ -400,6 +400,8 @@ let orderType = 'Para la mesa';
 let payment = 'Efectivo';
 let selectedNotes = new Set();
 let currentCash = null;
+let cashAuthorityV0936={date:'',state:'unverified',id:null};
+let cashOpeningBusyV0936=false,cashOpeningRequestV0936=null;
 let isSaving = false;
 let fallbackLock = false;
 let backupTimer = null;
@@ -428,10 +430,15 @@ const uid = () => {
 };
 const nowIso = () => new Date().toISOString();
 const localDateKey = (date = new Date()) => {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
+  // The POS and the phone may have different time zones; use the business day.
+  try {
+    const parts=new Intl.DateTimeFormat('en-CA',{timeZone:authContext?.timezone||'America/La_Paz',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(date);
+    const part=t=>parts.find(p=>p.type===t).value;
+    return part('year')+'-'+part('month')+'-'+part('day');
+  }catch(_){
+    const local=new Date(date.getTime()-4*3600000);
+    return local.toISOString().slice(0,10);
+  }
 };
 const escapeHTML = value => String(value ?? '').replace(/[&<>'"]/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[char]));
 const requestPromise = request => new Promise((resolve, reject) => {
@@ -870,72 +877,96 @@ function setupSegment(id, setter) {
   });
 }
 
-async function loadCash() {
-  const date = localDateKey();
-  const sessions = await getAllRecords('cashSessions');
-  currentCash = sessions
-    .filter(session => session.date === date && !session.closedAt && session.status !== 'superseded')
-    .sort((a, b) => String(b.openedAt).localeCompare(String(a.openedAt)))[0] || null;
-  const lastClosed = sessions.filter(session => session.closedAt && Number.isFinite(Number(session.nextFund))).sort((a,b) => String(b.closedAt).localeCompare(String(a.closedAt)))[0];
-  if (lastClosed && !currentCash) $('openingAmount').value = Number(lastClosed.nextFund || 0);
+function setCashAuthorityV0936(state,session=null,date=localDateKey()){
+  cashAuthorityV0936={date,state,id:session?.id||null};
+  currentCash=state==='open'?session:null;
   updateCashUI();
 }
-
+async function refreshCashAuthorityV0936(){
+  const date=localDateKey();
+  if(!authContext||authContext.offline||!navigator.onLine||!supabaseClient||!authSession){
+    setCashAuthorityV0936('unverified',null,date);throw new Error('Conéctate e ingresa para comprobar la caja.');
+  }
+  try{
+    const rows=await serverCashForDayV0932(date);
+    if(date!==localDateKey())throw new Error('Cambió la fecha de la jornada. Vuelve a comprobar la caja.');
+    const open=rows.filter(r=>r.status==='open'&&!r.closed_at);
+    if(open.length>1)throw new Error('Hay varias cajas abiertas. Consulta al administrador.');
+    if(!open.length){setCashAuthorityV0936(rows.some(r=>r.status==='closed')?'closed-today':'empty',null,date);return null;}
+    const session=cloudCashLocalV0932(open[0]);
+    // A pending local closing must not be overwritten by a remote opening.
+    const tx=db.transaction(['cashSessions','syncQueue'],'readwrite'),done=transactionPromise(tx);
+    const q=await pendingQueueV099(tx);
+    if(q.some(r=>r.entity==='cashSessions'&&r.payload?.date===date)){await done;throw new Error('La apertura o el cierre anterior aún está pendiente de confirmación.');}
+    tx.objectStore('cashSessions').put(session);await done;
+    setCashAuthorityV0936('open',session,date);return session;
+  }catch(error){setCashAuthorityV0936('unverified',null,date);throw error;}
+}
+async function loadCash() {
+  const sessions=await getAllRecords('cashSessions');
+  const lastClosed=sessions.filter(s=>s.closedAt&&s.nextFund!=null&&Number.isFinite(Number(s.nextFund))).sort((a,b)=>String(b.closedAt).localeCompare(String(a.closedAt)))[0];
+  if(lastClosed&&!$('cashDialog').open&&!$('openingAmount').value)$('openingAmount').value=Number(lastClosed.nextFund);
+  // A local record alone is never proof of an open cash session.
+  if(authContext&&!authContext.offline&&navigator.onLine&&authSession&&supabaseClient){
+    await refreshCashAuthorityV0936().catch(()=>{});
+  }else setCashAuthorityV0936('unverified');
+}
 function updateCashUI() {
-  if (currentCash) {
-    $('cashStatus').innerHTML = '<i style="background:#58d09a"></i> Caja abierta';
-    $('openCashBtn').textContent = 'Caja abierta';
-  } else {
-    $('cashStatus').innerHTML = '<i></i> Caja cerrada';
-    $('openCashBtn').textContent = 'Abrir caja';
+  const confirmed=currentCash&&cashAuthorityV0936.state==='open'&&cashAuthorityV0936.date===localDateKey()&&cashAuthorityV0936.id===currentCash.id;
+  const checked=cashAuthorityV0936.date===localDateKey()&&['empty','closed-today'].includes(cashAuthorityV0936.state);
+  $('cashStatus').innerHTML=confirmed?'<i style="background:#58d09a"></i> Caja confirmada':checked?'<i></i> Caja cerrada':'<i></i> Caja sin verificar';
+  $('openCashBtn').textContent=confirmed?'Caja abierta':checked?'Abrir caja':'Verificar caja';
+}
+function showCashOpeningV0936(){
+  const dialog=$('cashDialog');
+  if(cashAuthorityV0936.state==='closed-today'){toast('La caja de hoy ya fue cerrada. No se abrirá otra jornada por seguridad.',5200);return;}
+  if(!dialog.open){
+    cashOpeningRequestV0936={id:uid(),date:localDateKey()};
+    $('cashOpenMessageV0936').textContent=cart.length?'Abre la caja para continuar tu pedido. Los productos se conservan.':'Indica el efectivo que tienes disponible para dar cambio.';
+    $('cashOpenResultV0936').textContent='';
+    dialog.showModal();
+    $('openingAmount').focus();
   }
 }
-
 async function openCash() {
-  if (currentCash) {
-    await showSummary();
-    return;
-  }
-  const sessions = await getAllRecords('cashSessions');
-  const closedToday = sessions.some(session => session.date === localDateKey() && session.closedAt);
-  if (closedToday) {
-    toast('La caja de hoy ya fue cerrada. No se abrirá otra jornada por seguridad.', 4200);
-    return;
-  }
-  $('cashDialog').showModal();
+  if(cashOpeningBusyV0936)return;
+  try{
+    await verifyOnlineV0930();
+    const session=await refreshCashAuthorityV0936();
+    if(session){await showSummary();return;}
+    showCashOpeningV0936();
+  }catch(error){toast(error.message||'No se pudo comprobar la caja.',5000);}
 }
-
 async function confirmOpenCash(event) {
   event.preventDefault();
-  const amount = Number($('openingAmount').value);
-  if (!Number.isFinite(amount) || amount < 0) return toast('Ingresa un monto inicial válido.');
-  try {
-    await withAppLock('cash', async () => {
-      const sessions = await getAllRecords('cashSessions');
-      if (sessions.some(session => session.date === localDateKey() && !session.closedAt && session.status !== 'superseded')) throw new Error('La caja ya fue abierta en otra pestaña.');
-      const session = {
-        id: uid(), date: localDateKey(), openedAt: nowIso(), openingAmount: amount,
-        closedAt: null, closingAmount: null, nextFund: null, status: 'open', appVersion: APP_VERSION
-      };
-      const transaction = db.transaction(['cashSessions','syncQueue','auditLogs'], 'readwrite');
-      transaction.objectStore('cashSessions').put(session);
-      transaction.objectStore('syncQueue').put(queueRecord('cashSessions', session));
-      transaction.objectStore('auditLogs').put({id:uid(),action:'cash_opened',entity:'cashSessions',entityId:session.id,details:{openingAmount:amount},createdAt:nowIso(),appVersion:APP_VERSION});
-      await transactionPromise(transaction);
-      currentCash = session;
-    });
-    $('cashDialog').close();
-    updateCashUI();
-    await refreshStatus();
-    scheduleAutoBackup('apertura de caja');
+  if(cashOpeningBusyV0936)return;
+  const raw=$('openingAmount').value.trim(),amount=Number(raw),result=$('cashOpenResultV0936'),button=$('confirmOpenCash');
+  if(!raw||!Number.isFinite(amount)||amount<0||Math.abs(amount*100-Math.round(amount*100))>0.00001){result.textContent='Ingresa un fondo inicial válido. Puedes escribir 0 si no hay efectivo.';return;}
+  cashOpeningBusyV0936=true;button.disabled=true;button.textContent='Verificando…';result.textContent='Confirmando apertura con Supabase…';
+  try{
+    await onlinePreflightV0930();
+    const existing=await refreshCashAuthorityV0936();
+    if(existing){
+      $('cashDialog').close();toast('La caja ya está confirmada. Fondo: '+money(existing.openingAmount)+'. '+(cart.length?'Continúa tu pedido.':''),5200);return;
+    }
+    if(cashAuthorityV0936.state==='closed-today')throw new Error('La caja de esta jornada ya fue cerrada.');
+    if(!cashOpeningRequestV0936||cashOpeningRequestV0936.date!==localDateKey())throw new Error('Cambió la fecha. Cancela y vuelve a abrir el formulario de caja.');
+    const {data,error}=await supabaseClient.rpc('gk_open_cash_v0936',{p_business_id:authContext.businessId,p_request_id:cashOpeningRequestV0936.id,p_amount:amount,p_expected_date:cashOpeningRequestV0936.date});
+    if(error)throw error;
+    const row=data?.cash;
+    if(!row||row.business_id!==authContext.businessId||row.business_date!==localDateKey()||row.status!=='open'||row.closed_at)throw new Error('Supabase no confirmó la apertura de caja.');
+    const session=cloudCashLocalV0932(row);
+    await putRecord('cashSessions',session);
+    setCashAuthorityV0936('open',session,row.business_date);
+    $('cashDialog').close();cashOpeningRequestV0936=null;
     notifyOtherTabs('cash-changed');
-    toast('Caja abierta y guardada correctamente.');
-  } catch (error) {
-    console.error(error);
-    toast(error.message || 'No se pudo abrir la caja.', 4200);
-  }
+    toast((data.created?'Caja confirmada en Supabase.':'Caja ya abierta en Supabase.')+' Fondo: '+money(session.openingAmount)+'. '+(cart.length?'Continúa tu pedido.':''),5200);
+  }catch(error){
+    // Cloud may have received the first request even if the response was lost. Recheck on retry; never duplicate or pretend success.
+    result.textContent=error.message||'No se pudo confirmar la apertura. Reintenta.';
+    await refreshCashAuthorityV0936().catch(()=>{});
+  }finally{cashOpeningBusyV0936=false;button.disabled=false;button.textContent='Abrir caja';}
 }
-
 async function saveSaleAtomically(saleDraft) {
   return withAppLock('sale', async () => {
     const date = localDateKey();
@@ -1804,6 +1835,7 @@ async function completeAuthentication(session, options={}) {
   authContext=verified;
   if(!verified.offline&&await resetTrialDataV0935(verified)){await loadCash();await repairOrderCounters();await refreshOrderNumber();await refreshStatus();}
   updateAuthenticatedUI();
+  if(!verified.offline)await loadCash();
   hideAuthGate();
   if (navigator.onLine && !authContext.offline && !authRecoveryV0912) {
     // The sync worker registers the device; do not register and pull twice on login.
@@ -2515,6 +2547,7 @@ async function init() {
   $('closeMenuBtn').onclick = closeSideMenu;
   $('menuBackdrop').onclick = closeSideMenu;
   $('openCashBtn').onclick = openCash;
+  setInterval(()=>{if(cashAuthorityV0936.date!==localDateKey())loadCash().catch(()=>{});},30000);
   $('cashForm').onsubmit = confirmOpenCash;
   $('cancelOpenCash').onclick = () => $('cashDialog').close();
   $('todayBtn').onclick = ()=>{closeSideMenu();showSummary();};

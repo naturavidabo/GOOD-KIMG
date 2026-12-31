@@ -1,4 +1,4 @@
-# Good King V0.9.35
+# Good King V0.9.36
 
 Reinicio autorizado de ventas de prueba sin alterar el catálogo; cantidad blanca, marca de selección y confirmación real de cada copia de impresión.
 

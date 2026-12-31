@@ -123,7 +123,7 @@ function onlineMutationV0930(handler){
    finally{onlineBusyV0930=false;}
  };
 }
-confirmOpenCash=onlineMutationV0930(confirmOpenCash);
+// Cash opening is its own confirmed server transaction (0.9.36).
 confirmCloseCash=onlineMutationV0930(confirmCloseCash);
 annulSale=onlineMutationV0930(annulSale);
 saveClient=onlineMutationV0930(saveClient);

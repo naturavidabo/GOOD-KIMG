@@ -3,7 +3,7 @@ const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/st
  const db=await new Promise((resolve,reject)=>{
   const q=indexedDB.open('good-king-test',1);q.onupgradeneeded=()=>{for(const name of ['cashSessions','sales','movements','syncQueue','auditLogs','settings']){const s=q.result.createObjectStore(name,{keyPath:'id'});if(name==='syncQueue')s.createIndex('status','status');}};q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(q.error);
  });
- const context={db,console,authContext:null,supabaseClient:null,currentCash:null,APP_VERSION:'0.9.35',localDateKey:()=>new Date().toISOString().slice(0,10),nowIso:()=>new Date().toISOString(),uid:()=>require('node:crypto').randomUUID(),updateCashUI:()=>{}};
+ const context={db,console,authContext:null,supabaseClient:null,currentCash:null,APP_VERSION:'0.9.36',localDateKey:()=>new Date().toISOString().slice(0,10),nowIso:()=>new Date().toISOString(),uid:()=>require('node:crypto').randomUUID(),updateCashUI:()=>{}};
  vm.createContext(context);
  const source=fs.readFileSync('app.js','utf8');
  vm.runInContext(source.slice(source.indexOf('const requestPromise ='),source.indexOf('function openDB()'))+source.slice(source.indexOf('async function getRecord('),source.indexOf('async function countRecords('))+source.slice(source.indexOf('async function pendingQueueV099('),source.indexOf('function pendingProtectsV099(')),context);
@@ -46,7 +46,7 @@ const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/st
    const ambiguous=resolveCashCandidateV0932([remote,{...remote,id:'second'}],date,'other',sale);
    // New sale must not be allowed when there is no verified open session.
    remote.status='closed';remote.closed_at=createdAt;let refused=false;
-   try{await requireServerCashV0932();}catch(e){refused=/No hay caja abierta/.test(e.message);}
+   try{await requireServerCashV0932();}catch(e){refused=/ya fue cerrada/.test(e.message);}
    return {reviewBlocked,first,again,queueStatus:q.status,attempts:q.attempts,saleID:q.payload.id,lineID:q.payload.items[0].remoteId,queueCash:q.payload.cashSessionId,localCash:local.cashSessionId,ledgerCash:ledger.cashSessionId,openingStatus:cashQ.status,oldStatus:old.status,oldFund:old.openingAmount,canonical,counter,rejected,conflictCash:conflictQ.payload.cashSessionId,early:tooEarly.row,closed:closed.row,ambiguous:ambiguous.row,refused,cloudScoped:calls.every(c=>c.filters.business_id==='test-biz')};
 })()`,context);
   assert.deepEqual(JSON.parse(JSON.stringify(data)),{reviewBlocked:true,first:2,again:0,queueStatus:'pending',attempts:0,saleID:'pending-sale',lineID:'stable-line',queueCash:'server-cash',localCash:'server-cash',ledgerCash:'server-cash',openingStatus:'synced',oldStatus:'superseded',oldFund:80,canonical:'server-cash',counter:5,rejected:0,conflictCash:'other-stale',early:null,closed:null,ambiguous:null,refused:true,cloudScoped:true});

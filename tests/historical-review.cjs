@@ -3,7 +3,7 @@ const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/st
  const db=await new Promise((resolve,reject)=>{
   const q=indexedDB.open('good-king-historical-review',1);q.onupgradeneeded=()=>{for(const name of ['cashSessions','sales','movements','syncQueue','auditLogs','settings','inventoryIngredients']){const s=q.result.createObjectStore(name,{keyPath:'id'});if(name==='syncQueue')s.createIndex('status','status');}};q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(q.error);
  });
- const ctx={db,console,authContext:{businessId:'biz'},supabaseClient:null,currentCash:null,APP_VERSION:'0.9.35',localDateKey:()=> '2026-12-30',nowIso:()=> '2026-12-31T02:00:00Z',uid:()=>require('node:crypto').randomUUID(),updateCashUI(){}};
+ const ctx={db,console,authContext:{businessId:'biz'},supabaseClient:null,currentCash:null,APP_VERSION:'0.9.36',localDateKey:()=> '2026-12-30',nowIso:()=> '2026-12-31T02:00:00Z',uid:()=>require('node:crypto').randomUUID(),updateCashUI(){}};
  vm.createContext(ctx);
  const source=fs.readFileSync('app.js','utf8');
  vm.runInContext(source.slice(source.indexOf('const requestPromise ='),source.indexOf('function openDB()'))+source.slice(source.indexOf('async function getRecord('),source.indexOf('async function countRecords('))+source.slice(source.indexOf('async function pendingQueueV099('),source.indexOf('function pendingProtectsV099(')),ctx);

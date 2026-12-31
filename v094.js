@@ -94,6 +94,7 @@ confirmSale=async function(){
     await preflightSaleV0933();
     sale=await saveSaleAtomically({items,orderType,payment,note,total,receivedAmount,changeAmount});
   } catch(error) {
+    if(error.cashNeedsOpen){setSaving(false);showCashOpeningV0936();return;}
     if(error.historicalReview){toast(error.message,6500);}else{console.error(error);toast(`No se guardó el pedido: ${error.message||'error local'}`,5200);}setSaving(false);return;
   }
   // The transaction already committed. Never report it as failed or keep the old cart.
