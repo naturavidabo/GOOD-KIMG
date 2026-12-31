@@ -1,3 +1,11 @@
+# Good King 0.9.38 · Prueba de impresión
+
+- Prueba local de JavaScript: pedido 4 cliente/cocina seguido de pedido 5 cliente/cocina, snapshot inmune a cambios, click doble ignorado, callback tardío rechazado, reintento explícito de la misma copia, identidad número/tipo verificada en código Android.
+- Compatibilidad ES2017, pruebas online, recuperación caja, historial, reinicio y vertical superadas. No se ejecutó la prueba Chromium: binario no disponible, descarga bloqueada (403). No se efectuaron ventas ni escrituras de producción.
+- Compilación y firma APK 0.3.5 dependen de Actions; prueba de papel real todavía pendiente. La aceptación de SUNMI no acredita papel impreso.
+
+---
+
 # Good King 0.9.36 · Apertura de caja confirmada
 
 - Causa verificada en producción: propietaria activa, 0 cajas en Supabase después de reinicio autorizado; el flujo 0.9.35 mostraba un aviso al vender y podía usar la apariencia de una caja local. No era un bloqueo de permisos.

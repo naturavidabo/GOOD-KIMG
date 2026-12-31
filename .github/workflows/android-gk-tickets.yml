@@ -1,12 +1,12 @@
-name: Build Good King Impresora 0.3.4 y Good King Vertical 0.9.35
+name: Build GK Impresión 0.3.5
 on:
   push:
     branches: [main]
-    paths: ['android-gk-tickets/**', 'android-pos/**', '.github/workflows/android-gk-tickets.yml']
+    paths: ['android-gk-tickets/**', '.github/workflows/android-gk-tickets.yml']
   workflow_dispatch:
 concurrency:
-  group: good-king-android-035
-  cancel-in-progress: true
+  group: good-king-printer-035
+  cancel-in-progress: false
 permissions:
   contents: read
 jobs:
@@ -24,26 +24,20 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: Build and verify both APKs
+      - name: Build and verify connector APK
         run: |
           set -e
           (cd android-gk-tickets && gradle --no-daemon :app:assembleDebug)
-          (cd android-pos && gradle --no-daemon :app:assembleDebug)
           mkdir -p "$RUNNER_TEMP/gk-release"
-          cp android-gk-tickets/app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/gk-release/Good-King-Impresora-0.3.4.apk"
-          cp android-pos/app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/gk-release/Good-King-Vertical-0.9.35.apk"
-          for apk in "$RUNNER_TEMP/gk-release/"*.apk; do
-            "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --min-sdk-version 23 "$apk"
-            "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$apk" | tee "$apk.txt"
-          done
-          grep -F "name='bo.goodking.tickets.one'" "$RUNNER_TEMP/gk-release/Good-King-Impresora-0.3.4.apk.txt"
-          grep -F "versionName='0.3.4'" "$RUNNER_TEMP/gk-release/Good-King-Impresora-0.3.4.apk.txt"
-          grep -F "name='bo.goodking.pos.portrait'" "$RUNNER_TEMP/gk-release/Good-King-Vertical-0.9.35.apk.txt"
-          grep -F "versionName='0.9.35'" "$RUNNER_TEMP/gk-release/Good-King-Vertical-0.9.35.apk.txt"
-          rm "$RUNNER_TEMP/gk-release/"*.txt
+          apk="$RUNNER_TEMP/gk-release/GK-Impresion-0.3.5.apk"
+          cp android-gk-tickets/app/build/outputs/apk/debug/app-debug.apk "$apk"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --min-sdk-version 23 "$apk"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$apk" | tee "$RUNNER_TEMP/badging.txt"
+          grep -F "name='bo.goodking.tickets.direct'" "$RUNNER_TEMP/badging.txt"
+          grep -F "versionName='0.3.5'" "$RUNNER_TEMP/badging.txt"
       - uses: actions/upload-artifact@v4
         with:
-          name: Good-King-Android-035
+          name: GK-Impresion-0.3.5
           path: ${{ runner.temp }}/gk-release/*.apk
           if-no-files-found: error
   publish:
@@ -58,27 +52,23 @@ jobs:
           fetch-depth: 0
       - uses: actions/download-artifact@v4
         with:
-          name: Good-King-Android-035
+          name: GK-Impresion-0.3.5
           path: ${{ runner.temp }}/gk-release
-      - name: Publish signed APKs
+      - name: Publish signed connector
         run: |
+          set -e
           git fetch origin main
-          git diff --quiet "$GITHUB_SHA" origin/main -- android-gk-tickets android-pos .github/workflows/android-gk-tickets.yml || exit 1
+          git diff --quiet "$GITHUB_SHA" origin/main -- android-gk-tickets .github/workflows/android-gk-tickets.yml
           git switch -C main origin/main
           mkdir -p downloads
-          for apk in "$RUNNER_TEMP/gk-release/"*.apk; do
-            file="downloads/$(basename "$apk")"
-            if test -f "$file"; then
-              published=$(git log -1 --format=%H -- "$file")
-              git diff --quiet "$published" HEAD -- android-gk-tickets android-pos || exit 1
-            else
-              cp "$apk" "$file"
-            fi
-            git add "$file"
-          done
+          file=downloads/GK-Impresion-0.3.5.apk
+          if test -f "$file"; then
+            echo "APK version already published; not overwriting"
+            exit 1
+          fi
+          cp "$RUNNER_TEMP/gk-release/GK-Impresion-0.3.5.apk" "$file"
+          git add "$file"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          if ! git diff --cached --quiet; then
-            git commit -m "Release verified Good King printer 0.3.4 and portrait APK 0.9.35"
-            git push origin HEAD:main
-          fi
+          git commit -m "Release verified Good King printer APK 0.3.5"
+          git push origin HEAD:main

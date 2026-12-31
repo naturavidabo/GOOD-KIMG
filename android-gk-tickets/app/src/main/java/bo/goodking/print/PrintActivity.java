@@ -45,6 +45,10 @@ public final class PrintActivity extends Activity {
         int orders=0,copies=0;
         for(String line:lines){String t=line.trim();if(t.startsWith("PEDIDO "))orders++;if(t.equals("CLIENTE")||t.equals("COCINA"))copies++;}
         invalid=orders!=1||copies!=1||!kindName.matches("CLIENTE|COCINA")||!requestId.matches("[A-Za-z0-9_-]{1,180}")||!extra(intent,"kitchenTicket").isEmpty();
+        if("bo.goodking.tickets.direct".equals(getPackageName())&&!launcher) {
+            String expectedOrder=extra(intent,"order"),expectedCopy=extra(intent,"copy");
+            invalid=invalid||!expectedOrder.matches("[0-9]+")||!find("PEDIDO ","").equals("PEDIDO "+expectedOrder)||!kindName.equals(expectedCopy);
+        }
         attempted=!invalid&&getPreferences(MODE_PRIVATE).getBoolean(requestId,false);
         autoStart=!launcher&&!attempted&&!invalid;
     }
@@ -95,6 +99,7 @@ public final class PrintActivity extends Activity {
     }
     private void submitted(int attempt,boolean accepted){
         if(destroyed||attempt!=token||!busy)return;busy=false;attempted=true;refresh();
+        if(accepted && !Intent.ACTION_MAIN.equals(getIntent().getAction())) { finishResult(true); return; }
         if(!accepted)status.setText("El envío no fue confirmado. Comprueba el papel antes de reintentar.");
     }
     private void print(){
@@ -112,10 +117,7 @@ public final class PrintActivity extends Activity {
                     @Override public void onPrintResult(int code,String msg)throws RemoteException{ui.post(()->submitted(attempt,code==0));}
                 };
                 Bitmap bitmap=render(output);
-                // SUNMI: enter(true) discards unsubmitted data; exit(false) never commits it.
-                // Print a single bitmap outside transaction mode. No commit can flush an older ticket.
-                p.enterPrinterBuffer(true);
-                p.exitPrinterBuffer(false);
+                // One direct submission. Do not enter, exit or commit the shared transaction buffer.
                 if(bitmap==null)p.printText(output+"\n\n\n",callback);else p.printBitmap(bitmap,callback);
             }catch(Exception|OutOfMemoryError e){ui.post(()->submitted(attempt,false));}
         },"gk-one-copy").start();

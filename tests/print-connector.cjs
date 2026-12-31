@@ -13,18 +13,30 @@ const a={id:'sale-a',orderNumber:4,items:[{name:'Hamburguesa',qty:1,price:18}],t
 const b={...a,id:'sale-b',orderNumber:5,items:[{name:'Coca Cola',qty:2,price:3}],total:6};
 function receipt(intent,key='ticket'){return decodeURIComponent(intent.split(';S.'+key+'=')[1].split(';')[0]);}
 function back(){document.visibilityState='hidden';listeners.visibilitychange();document.visibilityState='visible';listeners.visibilitychange();}
-assert.equal(g.printerRoute(),'tickets34');
-g.setSale(a);g.setTicketName('Ana');g.nativeCompat();g.nativeCompat();assert.equal(nav.length,1);
-assert.match(nav[0],/scheme=gkprintone;package=bo.goodking.tickets.one;/);assert.match(receipt(nav[0]),/PEDIDO 4[\s\S]*CLIENTE[\s\S]*Nombre: Ana/);assert.doesNotMatch(receipt(nav[0]),/COCINA/);assert(!nav[0].includes('S.kitchenTicket'));
-const job1=receipt(nav[0],'jobId');back();assert.equal(returned,0);assert(!byId.gkPrintConfirmBtn.hidden);assert(byId.printSunmiCompatBtn.hidden);g.nativeCompat();assert.equal(nav.length,1);assert(!g.printComplete());
-g.confirmPrinted();assert.match(byId.printSunmiCompatBtn.textContent,/cocina/);g.nativeCompat();assert.equal(nav.length,2);assert.match(receipt(nav[1]),/PEDIDO 4[\s\S]*COCINA/);assert.doesNotMatch(receipt(nav[1]),/CLIENTE|Nombre: Ana/);
-const job2=receipt(nav[1],'jobId');assert.notEqual(job1,job2);assert.equal(g.nativeResult(job1,true),false);back();assert(!g.printComplete());g.confirmPrinted();assert(g.printComplete());assert.equal(returned,0);
-// Two orders in succession, a stale activity result cannot advance a new order.
+assert.equal(g.printerRoute(),'tickets35');
+g.setSale(a);
+a.items[0].name='MUTADO';
+g.nativeCompat();g.nativeCompat();assert.equal(nav.length,1);
+assert.match(nav[0],/scheme=gkprintdirect;package=bo.goodking.tickets.direct;/);
+assert.match(receipt(nav[0]),/PEDIDO 4[\s\S]*CLIENTE[\s\S]*Hamburguesa/);
+assert.equal(receipt(nav[0],'order'),'4');assert.equal(receipt(nav[0],'copy'),'CLIENTE');
+assert.doesNotMatch(receipt(nav[0]),/COCINA|MUTADO/);assert(!nav[0].includes('S.kitchenTicket'));
+const job1=receipt(nav[0],'jobId');back();assert.equal(returned,0);assert(byId.gkPrintConfirmBtn.hidden);assert(!byId.printSunmiCompatBtn.hidden);assert.equal(byId.printSunmiCompatBtn.textContent,'Imprimir cocina');assert(!g.printComplete());
+// The kitchen button is itself the operator's check that the client paper is correct.
+g.nativeCompat();g.nativeCompat();assert.equal(nav.length,2);assert.match(receipt(nav[1]),/PEDIDO 4[\s\S]*COCINA[\s\S]*HAMBURGUESA/);assert.doesNotMatch(receipt(nav[1]),/CLIENTE|MUTADO/);
+const job2=receipt(nav[1],'jobId');assert.notEqual(job1,job2);assert.equal(g.nativeResult(job1,true),false);back();assert(!g.printComplete());assert.equal(byId.printDoneBtn.textContent,'Seguir vendiendo');assert(g.finishKitchen());assert(g.printComplete());
 g.setSale(b);g.nativeCompat();const job3=receipt(nav[2],'jobId');assert.match(receipt(nav[2]),/PEDIDO 5[\s\S]*CLIENTE[\s\S]*Coca Cola/);assert.doesNotMatch(receipt(nav[2]),/PEDIDO 4|Hamburguesa|COCINA/);
-assert.equal(g.nativeResult(job2,true),false);assert.equal(g.nativeResult(job3,true),true);g.nativeCompat();const job4=receipt(nav[3],'jobId');assert.match(receipt(nav[3]),/PEDIDO 5[\s\S]*COCINA[\s\S]*COCA COLA/);assert.equal(g.nativeResult(job4,true),true);assert(g.printComplete());assert.equal(new Set([job1,job2,job3,job4]).size,4);
-g.setSale(b);g.nativeCompat();for(const [id,fn] of [...timers]){timers.delete(id);fn();}assert(!byId.gkPrintConfirmBtn.hidden);assert(!g.printComplete());assert.equal(nav.length,5);g.nativeCompat();assert.equal(nav.length,5);
+assert.equal(g.nativeResult(job2,true),false);assert.equal(g.nativeResult(job3,true),true);assert(!g.printComplete());g.nativeCompat();const job4=receipt(nav[3],'jobId');assert.match(receipt(nav[3]),/PEDIDO 5[\s\S]*COCINA[\s\S]*COCA COLA/);assert.equal(g.nativeResult(job4,true),true);assert(!g.printComplete());g.finishKitchen();assert(g.printComplete());assert.equal(new Set([job1,job2,job3,job4]).size,4);
+g.setSale(b);g.nativeCompat();for(const [id,fn] of [...timers]){timers.delete(id);fn();}
+assert(byId.gkPrintConfirmBtn.hidden);assert(!g.printComplete());assert.equal(nav.length,5);
 byId.gkRetryClientBtn.click({preventDefault(){}});assert.equal(nav.length,6);assert.match(receipt(nav[5]),/PEDIDO 5[\s\S]*CLIENTE/);
 assert.equal(returned,0);
-const native=fs.readFileSync('android-gk-tickets/app/src/main/java/bo/goodking/print/PrintActivity.java','utf8');assert.match(native,/p\.enterPrinterBuffer\(true\);\s*p\.exitPrinterBuffer\(false\);/);assert.doesNotMatch(native,/exitPrinterBufferWithCallback\(true|exitPrinterBuffer\(true/);assert.match(native,/putBoolean\(requestId,true\)\.commit\(\)/);assert.match(native,/finishResult\(true\)/);
+const native=fs.readFileSync('android-gk-tickets/app/src/main/java/bo/goodking/print/PrintActivity.java','utf8');
+assert.doesNotMatch(native,/p\.(enterPrinterBuffer|exitPrinterBuffer|commitPrinterBuffer)/);
+assert.match(native,/putBoolean\(requestId,true\)\.commit\(\)/);assert.match(native,/finishResult\(true\)/);
+assert.match(native,/!kindName.equals\(expectedCopy\)/);
+const manifest=fs.readFileSync('android-gk-tickets/app/src/main/AndroidManifest.xml','utf8');
+assert.match(manifest,/launchMode="standard"/);assert.match(manifest,/gkprintdirect/);
+assert(!fs.readFileSync('index.html','utf8').includes('id="gkTicketName"'));
 assert.match(fs.readFileSync('android-pos/app/src/main/java/bo/goodking/pos/MainActivity.java','utf8'),/nativeResult\(/);
-console.log('OK: one copy per request, explicit paper confirmation, no premature close, 4→5 no bleed, stale callback rejected, retry same copy only and native direct printing.');
+console.log('OK: frozen payload, correct 4→5 client/kitchen identities, no extra confirmation, duplicate clicks/stale callbacks rejected, explicit retry, no shared buffer transaction.');

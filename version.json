@@ -1,1 +1,1 @@
-{"version":"0.9.36","build":"2026-12-31-v0936-r1","notes":"Apertura de caja transaccional confirmada por Supabase, fecha de Bolivia, formulario directo al intentar vender sin caja, carrito conservado; sin reinstalar APK."}
+{"version":"0.9.38","build":"2026-12-31-v0938-r1","notes":"Impresión directa: cliente primero, cocina después, pedido congelado por copia; conector 0.3.5; sin campo nombre. Caja y datos sin cambios."}

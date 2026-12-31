@@ -9,7 +9,7 @@ const {chromium}=require('playwright'),fs=require('node:fs'),http=require('node:
    if(profile.legacy)await ctx.addInitScript(()=>{Object.fromEntries=undefined;String.prototype.padStart=undefined;Promise.prototype.finally=undefined;crypto.randomUUID=undefined;window.AbortController=undefined;CSS.supports=()=>false;});
    const page=await ctx.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.stack||e.message));
    await page.goto(origin);await page.waitForTimeout(1500);
-   assert(await page.locator('#authGate').isVisible());assert.equal(await page.title(),'Good King V0.9.36');
+   assert(await page.locator('#authGate').isVisible());assert.equal(await page.title(),'Good King V0.9.38');
    await page.evaluate(()=>storageReadyV097);
    // Isolated localhost DB; all external requests blocked; no production credentials.
    const ui=await page.evaluate(()=>{
@@ -24,7 +24,7 @@ const {chromium}=require('playwright'),fs=require('node:fs'),http=require('node:
      cart=[];renderProducts();renderCart();result.hiddenAgain=$('floatingCart').hidden;
      return result;
    });
-   assert.equal(ui.version,'V0.9.36');assert(ui.menuWidth<=365 && ui.menuWidth>100);
+   assert.equal(ui.version,'V0.9.38');assert(ui.menuWidth<=365 && ui.menuWidth>100);
    assert.equal(ui.quantity,2);assert(ui.initiallyHidden&&ui.visible&&ui.hiddenAgain);assert(ui.same);assert(!ui.toast);
    assert.deepEqual(await page.locator('#categoryTabs button').allTextContents(),['Pollos','Comidas','Bebidas','Extras']);
    await page.getByRole('button',{name:'Pollos',exact:true}).click();
@@ -73,7 +73,7 @@ const {chromium}=require('playwright'),fs=require('node:fs'),http=require('node:
    if(profile.android){
      await page.evaluate(()=>{showSideMenu();$('gkSupport').open=true;});
      const buttons=await page.evaluate(()=>['gkCheckUpdateBtn','gkInstallPrinterBtn'].map(id=>{const e=$(id),c=getComputedStyle(e);return {text:e.textContent,background:c.backgroundColor,color:c.color,visible:e.getBoundingClientRect().height>=40,href:e.getAttribute('href')};}));
-     assert.match(await page.locator('#gkPrinterRouteStatus').textContent(),/0.3.4/);assert.equal(buttons[0].background,'rgb(184, 13, 24)');assert.equal(buttons[0].color,'rgb(255, 255, 255)');assert(buttons[0].visible);
+     assert.match(await page.locator('#gkPrinterRouteStatus').textContent(),/0.3.5/);assert.equal(buttons[0].background,'rgb(184, 13, 24)');assert.equal(buttons[0].color,'rgb(255, 255, 255)');assert(buttons[0].visible);
      assert.equal(buttons[1].background,'rgb(255, 207, 43)');assert.equal(buttons[1].color,'rgb(33, 31, 38)');assert(buttons[1].visible);assert.equal(buttons[1].href,'./printer-flow.html');assert.equal(await page.locator('#gkInstallPrinterBtn').getAttribute('download'),null);
      await page.evaluate(()=>closeSideMenu());
    }

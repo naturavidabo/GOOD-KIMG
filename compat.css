@@ -252,3 +252,5 @@ html.gk-portrait-fallback #salesView{min-height:0!important}
 #gkPrintConfirmBtn[hidden],#printSunmiCompatBtn[hidden]{display:none!important}
 #gkPrintConfirmBtn{background:#08783d!important;color:white!important;min-height:52px!important;font-size:17px!important}
 #gkPrintStep{font-size:16px!important;font-weight:800!important;color:#242424!important}
+
+.gk-native-pos #printDialog #printDoneBtn[hidden],.gk-native-pos #printDialog #gkPrintConfirmBtn[hidden]{display:none!important}

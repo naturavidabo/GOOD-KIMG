@@ -1,7 +1,7 @@
 'use strict';
 
 const APP_ID = 'good-king';
-const APP_VERSION = '0.9.36';
+const APP_VERSION = '0.9.38';
 const PUBLIC_CONFIG = window.GOOD_KING_CONFIG || {};
 const PUBLIC_CONFIG_VERSION = String(PUBLIC_CONFIG.configVersion || 'unknown');
 const PUBLIC_CONFIG_BUILD = String(PUBLIC_CONFIG.build || 'unknown');
@@ -2559,7 +2559,7 @@ async function init() {
   $('printBtn').onclick = () => window.GKPrinting.print();
   $('dismissPrint').onclick = () => {if(window.GKPrinting.canLeavePrint())$('printDialog').close();};
   $('printDialog').addEventListener('cancel',event=>{if(!window.GKPrinting.canLeavePrint())event.preventDefault();});
-  $('printDoneBtn').onclick = () => {if(!window.GKPrinting.canLeavePrint())return;$('printDialog').close();closeCart();navigate('sales');};
+  $('printDoneBtn').onclick = () => {window.GKPrinting.finishKitchen();if(!window.GKPrinting.canLeavePrint())return;$('printDialog').close();closeCart();navigate('sales');};
   $('dismissSummary').onclick = () => $('summaryDialog').close();
   $('summaryCloseButton').onclick = () => $('summaryDialog').close();
   $('dismissHealth').onclick = () => $('healthDialog').close();

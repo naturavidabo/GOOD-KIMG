@@ -1,3 +1,8 @@
+## 0.9.38 — impresión directa, conector 0.3.5
+- En Chrome/SUNMI, una sola ruta versionada. Cliente primero; después de comprobarlo, Imprimir cocina; al comprobar cocina, Seguir vendiendo. Sin campo de nombre ni confirmación duplicada.
+- Copias congeladas por pedido, identificador único y validación número/tipo. El conector usa envío directo sin abrir/cerrar/confirmar el búfer transaccional.
+- No cambia caja, catálogo, ventas ni Supabase. Prueba física SUNMI pendiente.
+
 ## 0.9.36
 - Apertura de caja transaccional en el servidor, autorizada por la cuenta activa. Sin éxito optimista ni caja abierta basada exclusivamente en el dispositivo.
 - Si falta caja al vender, abre formulario y conserva el carrito. Zona horaria del negocio, evita abrir dos cajas y resuelve respuestas perdidas.
