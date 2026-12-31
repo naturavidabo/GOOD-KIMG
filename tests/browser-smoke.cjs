@@ -9,7 +9,7 @@ const {chromium}=require('playwright'),fs=require('node:fs'),http=require('node:
    if(profile.legacy)await ctx.addInitScript(()=>{Object.fromEntries=undefined;String.prototype.padStart=undefined;Promise.prototype.finally=undefined;crypto.randomUUID=undefined;window.AbortController=undefined;CSS.supports=()=>false;});
    const page=await ctx.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.stack||e.message));
    await page.goto(origin);await page.waitForTimeout(1500);
-   assert(await page.locator('#authGate').isVisible());assert.equal(await page.title(),'Good King V0.9.43');
+   assert(await page.locator('#authGate').isVisible());assert.equal(await page.title(),'Good King V0.9.44');
    await page.evaluate(()=>storageReadyV097);
    // Isolated localhost DB; all external requests blocked; no production credentials.
    const ui=await page.evaluate(()=>{
@@ -24,7 +24,7 @@ const {chromium}=require('playwright'),fs=require('node:fs'),http=require('node:
      cart=[];renderProducts();renderCart();result.hiddenAgain=$('floatingCart').hidden;
      return result;
    });
-   assert.equal(ui.version,'V0.9.43');assert(ui.menuWidth<=365 && ui.menuWidth>100);
+   assert.equal(ui.version,'V0.9.44');assert(ui.menuWidth<=365 && ui.menuWidth>100);
    assert.equal(ui.quantity,2);assert(ui.initiallyHidden&&ui.visible&&ui.hiddenAgain);assert(ui.same);assert(!ui.toast);
    assert.deepEqual(await page.locator('#categoryTabs button').allTextContents(),['Pollos','Comidas','Bebidas','Extras']);
    await page.getByRole('button',{name:'Pollos',exact:true}).click();

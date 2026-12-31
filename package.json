@@ -1,7 +1,7 @@
 {
   "name": "good-king-compat",
   "private": true,
-  "version": "0.9.43",
+  "version": "0.9.44",
   "scripts": {
     "build:compat": "node scripts/build-compat.cjs",
     "test": "node tests/compat.cjs",

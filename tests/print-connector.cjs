@@ -29,7 +29,8 @@ g.setSale(b);g.nativeCompat();const job3=receipt(nav[2],'jobId');assert.match(re
 assert.equal(g.nativeResult(job2,true),false);assert.equal(g.nativeResult(job3,true),true);assert(!g.printComplete());g.nativeCompat();const job4=receipt(nav[3],'jobId');assert.match(receipt(nav[3]),/PEDIDO 5[\s\S]*COCINA[\s\S]*COCA COLA/);assert.equal(g.nativeResult(job4,true),true);assert(!g.printComplete());g.finishKitchen();assert(g.printComplete());assert.equal(new Set([job1,job2,job3,job4]).size,4);
 g.setSale(b);g.nativeCompat();for(const [id,fn] of [...timers]){timers.delete(id);fn();}
 assert(byId.gkPrintConfirmBtn.hidden);assert(!g.printComplete());assert.equal(nav.length,5);
-assert(byId.printSunmiCompatBtn.hidden,'known opening failure cannot offer kitchen');assert(!byId.printDoneBtn.hidden,'can leave failing print');g.finishKitchen();assert.equal(nav.length,5,'failed opening must not trigger another job');assert(g.printComplete());
+assert(!byId.printSunmiCompatBtn.hidden,'missing visibility event is not a known failure');assert.equal(byId.printSunmiCompatBtn.textContent,'Imprimir cocina');assert(byId.gkPrintStatus.hidden&&byId.gkPrintStep.hidden,'no false error after timeout');assert.equal(nav.length,5,'timeout must not trigger another job');
+const job5=receipt(nav[4],'jobId');assert.equal(g.nativeResult(job5,false),false);assert(byId.printSunmiCompatBtn.hidden,'explicit known failure still blocks kitchen');assert(!byId.printDoneBtn.hidden,'can leave known failing print');g.finishKitchen();assert.equal(nav.length,5);assert(g.printComplete());
 assert.equal(returned,0);
 const native=fs.readFileSync('android-gk-tickets/app/src/main/java/bo/goodking/print/PrintActivity.java','utf8');
 assert.doesNotMatch(native,/p\.(enterPrinterBuffer|exitPrinterBuffer|commitPrinterBuffer)/);

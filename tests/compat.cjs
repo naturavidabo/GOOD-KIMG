@@ -4,7 +4,7 @@ const html=fs.readFileSync('index.html','utf8'), bundle=fs.readFileSync('good-ki
 const version=JSON.parse(fs.readFileSync('version.json')).version;
 // Chrome 55 predates optional chaining, nullish coalescing, object spread and async generators.
 acorn.parse(bundle,{ecmaVersion:2017});acorn.parse(sw,{ecmaVersion:2017});
-assert.equal(version,'0.9.43');
+assert.equal(version,'0.9.44');
 assert(html.includes('good-king.compat.js?v='+version));
 assert(sw.includes('good-king.compat.js?v='+version));
 assert(!html.includes('app.js?v='));

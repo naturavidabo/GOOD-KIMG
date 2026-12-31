@@ -1,3 +1,10 @@
+# Good King 0.9.44 · Sin falsa alarma de impresión
+
+- Prueba física usuario 0.9.42 + GK Impresión 0.3.7: pedido 10 cliente huevo tradicional, QR, Gracias por su compra; cocina pedido 10; botón Seguir vendiendo. Sin FIN PEDIDO. Reportó aviso de apertura no confirmada aunque salió papel.
+- Causa en código: timeout de visibilidad trataba ausencia de evento Android como error. Se verifica por prueba de protocolo que no aparece aviso ni reenvía al agotar el plazo, mantiene siguiente botón, pero resultado negativo explícito impide avanzar. No se toca APK ni base de datos.
+
+---
+
 # Good King 0.9.43 · Entrada sin internet
 
 - Pruebas de estado de UI sin red y restaurada, login sin controles técnicos, bloqueo preventivo de operación online-only. No se accedió a Supabase ni se realizaron ventas.

@@ -1,1 +1,1 @@
-{"version":"0.9.43","build":"2026-12-31-v0943-r1","notes":"Ingreso limpio: sin internet solo aviso de conexión, sin botones técnicos; vuelve al ingreso al recuperar conexión. Conector 0.3.7 sin cambios."}
+{"version":"0.9.44","build":"2026-12-31-v0944-r1","notes":"Elimina falso aviso del navegador cuando el conector regresa rápido; mantiene error real y cierre manual. Incluye ingreso limpio; GK Impresión 0.3.7 no cambia."}

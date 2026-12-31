@@ -163,9 +163,12 @@
     catch(e){if(event)event.preventDefault();printStatus(e.message||'No se pudo preparar el ticket.');return;}
     nativeJob=jobId;rememberTicket(ticket,mode,'',jobId);
     setNativeBusy(true);nativeLeftPage=false;updatePrintFlow();
-    printStatus('Abriendo '+routeLabel()+'… No se volverá a enviar automáticamente.');
+    printStatus('Imprimiendo…');
     nativeTimer=setTimeout(function(){
-      if(!nativeLeftPage){resetNative('No se confirmó la apertura. Revisa el papel y la instalación del conector.');if(currentSale&&pendingCopy){verifyCopy=true;printIssue=true;updatePrintFlow();}}
+      // Chrome de algunos SUNMI no emite visibilitychange si el conector vuelve rápido.
+      // Ausencia de evento no es error ni confirmación física: conservar la copia para la
+      // decisión del operador (siguiente botón o cerrar), sin reenviar ni alarmar.
+      if(!nativeLeftPage){resetNative('');if(currentSale&&pendingCopy){verifyCopy=true;printIssue=false;updatePrintFlow();}}
     },4500);
     // Perform navigation synchronously within the click, so Chrome retains user activation.
     // A real link is the most compatible Chrome launch path. The click is never delayed.
@@ -259,6 +262,7 @@
     var install=document.getElementById('gkInstallPrinterBtn');if(install){install.hidden=!android;install.addEventListener('click',function(event){if(typeof cart!=='undefined'&&cart.length){event.preventDefault();printStatus('Termina el pedido antes de actualizar el conector.');}});}
     document.addEventListener('visibilitychange',nativeVisibility);
     window.addEventListener('pageshow',function(){if(nativeBusy&&nativeLeftPage)nativeVisibility();});
+    window.addEventListener('focus',function(){if(nativeBusy&&nativeLeftPage&&document.visibilityState==='visible')nativeVisibility();});
     [['printSunmiCompatBtn',window.GKPrinting.nativeCompat],['testSunmiCompatBtn',openPrinterDiagnosis],['copySunmiTicketBtn',window.GKPrinting.copyCurrent]].forEach(function(pair){var el=document.getElementById(pair[0]);if(el){el.hidden=!android;el.addEventListener('click',pair[1]);}});
 
     updatePrintFlow();

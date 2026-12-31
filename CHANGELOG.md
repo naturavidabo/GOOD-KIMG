@@ -1,3 +1,6 @@
+## 0.9.44
+- Usuario confirmó físicamente pedido 10 huevo: cliente, cocina, texto limpio, botón Seguir vendiendo. Chrome podía no emitir evento de visibilidad y mostraba una falsa alarma. Ahora espera y deja siguiente paso/volver sin avisar error por ausencia de evento, sin reenviar; error explícito sigue visible.
+
 ## 0.9.43
 - Sin internet se oculta el formulario y se muestra Conéctese a internet; al recuperar conexión vuelve la sesión o el ingreso. Retira diagnóstico/actualización/reparación/datos de conexión y texto de Supabase del login. Conector y ventas sin cambios.
 
