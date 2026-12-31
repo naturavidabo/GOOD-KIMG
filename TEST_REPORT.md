@@ -1,3 +1,15 @@
+# Good King 0.9.34 · Caja histórica y ajustes táctiles
+
+- Producción (solo lectura): Supabase devolvió repetidamente HTTP 409 por `sales_cash_session_id_fkey` en pedidos del 29/12; la jornada del 30/12 sí tiene caja válida. No se escribieron ni eliminaron datos de producción.
+- Prueba de aislamiento con IndexedDB y servidor simulado: conserva el pedido y sus movimientos originales, excluye revisión de la cola activa, protege conflictos de hoy, ventas ya remotas, apertura pendiente y stock ambiguo; confirma stock de nube antes de reutilizarlo. Prueba idempotente.
+- Pasaron recuperación de caja, modo online, sintaxis ES2017, impresión cliente/cocina, retrato y modo ligero.
+- Chromium: interfaz móvil y capacidades antiguas, SUNMI simulado y escritorio; toque real emulado sobre imagen dos veces + botón más, cantidad y total, agotado, carrito vuelve a ocultarse al llegar a cero; bloqueo vertical no interrumpe venta si Android lo deniega.
+- PWA: instalación atómica, compilación incongruente rechazada, versión no verificable ante fallo de red, conservación de IndexedDB y acceso alternativo.
+- Descarga APK 0.3.3 disponible junto a la app: SHA-256 3812ee9d25914f2b8e1cb7bd8e4d7a24c98eb23eaf4f3da20662978a88e17007, idéntico al APK publicado. No se requiere una nueva firma ni reinstalar si ya funciona.
+- Pendiente: confirmar una venta real y el comportamiento de la orientación en el SUNMI físico; revisar los pedidos históricos que permanezcan en el dispositivo. No se simula un cobro de producción.
+
+---
+
 # Good King 0.9.33 · Pruebas de recuperación de caja y conector
 
 - Supabase de producción: consulta de registros y logs en modo lectura; identificado HTTP 409 / SQLSTATE 23503 en `sales_cash_session_id_fkey`. No se crearon ventas de prueba ni se modificaron datos remotos.

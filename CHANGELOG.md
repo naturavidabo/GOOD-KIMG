@@ -1,3 +1,10 @@
+## 0.9.34
+
+- Separa del envío automático pedidos de una jornada anterior cuya caja no existe en Supabase, tras verificar que la venta no llegó a la nube. Conserva los datos para revisión y respaldo; no mueve ni repite cobros.
+- Tocar una imagen suma una unidad; la barra Ver pedido aparece solo con carrito no vacío.
+- Intenta el bloqueo vertical en pantalla completa del SUNMI; si el sistema se niega, no bloquea las ventas.
+- Descarga el conector firmado 0.3.3 desde la aplicación publicada.
+
 ## 0.9.33
 
 - Tras recuperar un pedido anterior, detiene la confirmación del carrito y exige revisar Pedidos antes de un nuevo intento; nunca crea otro cobro automáticamente. Incluye la reparación de caja 0.9.32 y el APK publicado.

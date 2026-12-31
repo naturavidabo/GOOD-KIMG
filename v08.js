@@ -187,7 +187,7 @@ async function reportDataV08(start, end) {
   const [sales, expenses, purchases, clients, recipes] = await Promise.all([
     getAllRecords('sales'), loadExpensesV08(), getAllRecords('purchasesLocal'), getAllRecords('clients'), recipeCostMapV08()
   ]);
-  const validSales = sales.filter(item => item.status === 'confirmed' && inDateRangeV08(item.date, start, end));
+  const validSales = sales.filter(item => item.status === 'confirmed' && !item.syncReviewV0934 && inDateRangeV08(item.date, start, end));
   const rangeExpenses = expenses.filter(item => inDateRangeV08(item.date, start, end));
   const rangePurchases = purchases.filter(item => inDateRangeV08(dateFromRecordV08(item), start, end));
   const totalSales = validSales.reduce((sum, item) => sum + Number(item.total || 0), 0);
@@ -410,6 +410,7 @@ saveSaleAtomically = async function(saleDraft) {
 
 annulSale = async function(id) {
   const sale = await getRecord('sales', id);
+  if(sale?.syncReviewV0934)return toast('Este pedido antiguo está pendiente de revisión. No se puede anular ni volver a cobrar desde aquí.');
   if (!sale || sale.status === 'cancelled') return toast('La venta ya está anulada o no existe.');
   const reason = prompt(`Motivo para anular el pedido ${String(sale.orderNumber).padStart(3, '0')}:`, 'Error en el pedido');
   if (!reason?.trim()) return;
@@ -419,7 +420,7 @@ annulSale = async function(id) {
       const stores = ['sales', 'movements', 'syncQueue', 'auditLogs', 'inventoryIngredients', 'inventoryMovementsLocal'];
       const transaction = db.transaction(stores, 'readwrite');
       const sale = await requestPromise(transaction.objectStore('sales').get(id));
-      if (!sale || sale.status==='cancelled') { transaction.abort(); throw new Error('La venta ya está anulada. No se duplicará la reversión.'); }
+      if (!sale || sale.syncReviewV0934 || sale.status==='cancelled') { transaction.abort(); throw new Error('La venta ya está anulada. No se duplicará la reversión.'); }
       const consumption = Array.isArray(sale.inventoryConsumption) ? sale.inventoryConsumption : [];
       const updated = { ...sale, status: 'cancelled', cancelledAt: nowIso(), cancellationReason: reason.trim(), updatedAt: nowIso() };
       transaction.objectStore('sales').put(updated);
@@ -658,7 +659,7 @@ verifyDataIntegrity = async function() {
   });
   const saleMovementRefs = new Set(inventoryMovements.filter(item => item.type === 'sale').map(item => item.referenceId));
   const sales = await getAllRecords('sales');
-  sales.filter(item => item.status === 'confirmed' && Array.isArray(item.inventoryConsumption) && item.inventoryConsumption.length).forEach(item => {
+  sales.filter(item => item.status === 'confirmed' && !item.syncReviewV0934 && Array.isArray(item.inventoryConsumption) && item.inventoryConsumption.length).forEach(item => {
     if (!saleMovementRefs.has(item.id)) report.warnings.push(`El pedido ${item.orderNumber} tiene consumo calculado, pero falta su movimiento de inventario.`);
   });
   report.counts.expenses = expenses.length;

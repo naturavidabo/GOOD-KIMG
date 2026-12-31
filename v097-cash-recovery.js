@@ -114,7 +114,100 @@ async function preflightSaleV0933(){
   const tx=db.transaction('settings','readwrite'),done=transactionPromise(tx),settings=tx.objectStore('settings');
   const review=await requestPromise(settings.get('cash-recovery-review-v0932'));
   if(review?.value)settings.delete('cash-recovery-review-v0932');
+  const historical=await requestPromise(settings.get('historical-cash-review-v0934'));
+  if(historical?.value)settings.delete('historical-cash-review-v0934');
   await done;
+  if(historical?.value){const notice=new Error('Pedidos antiguos separados para revisión. Consulta el menú antes de confirmar únicamente un pedido nuevo.');notice.historicalReview=true;throw notice;}
   if(hadPendingSales||review?.value)throw new Error('Se recuperaron pedidos anteriores. Revisa Pedidos antes de confirmar este carrito para no duplicar el cobro.');
   return requireServerCashV0932();
+}
+
+// A historical orphan is evidence to retain, not a sale to post against today's cash.
+// Only isolate a past day with no cash in the cloud and a confirmed FK rejection.
+async function isolateHistoricalCashV0934(){
+  const initial=await pendingQueueV099(db.transaction('syncQueue','readonly'));
+  const dateNow=localDateKey(),businessId=authContext.businessId;
+  const dates=[...new Set(initial.filter(q=>q.entity==='sales'&&q.payload?.date<dateNow&&/^\d{4}-\d{2}-\d{2}$/.test(q.payload.date)&&q.payload.cashSessionId&&/sales_cash_session_id_fkey/i.test(q.lastError||'')).map(q=>q.payload.date))];
+  let isolated=0;
+  for(const date of dates){
+    const rows=await serverCashForDayV0932(date);
+    if(rows.length)continue; // any real session for that day deserves manual or same-day recovery
+    const salesQ=initial.filter(q=>q.entity==='sales'&&q.payload?.date===date&&q.payload.cashSessionId);
+    const orphanIds=new Set(salesQ.filter(q=>/sales_cash_session_id_fkey/i.test(q.lastError||'')).map(q=>q.payload.cashSessionId));
+    const targets=salesQ.filter(q=>orphanIds.has(q.payload.cashSessionId)&&!initial.some(c=>c.entity==='cashSessions'&&c.payload?.id===q.payload.cashSessionId));
+    if(!targets.length)continue;
+    const ids=new Set(targets.map(q=>q.payload.id));
+    if(initial.some(q=>q.entity==='clientPayments'&&ids.has(q.payload?.saleId)))continue; // credit balances require explicit reconciliation
+    let safe=true;
+    for(const id of ids){
+      const {data,error}=await supabaseClient.from('sales').select('id').eq('business_id',businessId).eq('id',id).maybeSingle();
+      if(error)throw error;
+      if(data){safe=false;break;}
+    }
+    if(!safe)continue;
+    const depends=q=>q.entity==='inventoryMovementsLocal'&&q.payload?.referenceType==='sale'&&ids.has(q.payload.referenceId);
+    const deps=initial.filter(depends),related=targets.concat(deps);
+    const ingredientIds=new Set(deps.map(q=>q.payload.ingredient?.id||q.payload.ingredientId).filter(Boolean));
+    const touchesStock=q=>['inventoryMovementsLocal','inventoryIngredients','purchasesLocal'].includes(q.entity)&&ingredientIds.has(q.payload?.ingredient?.id||q.payload?.ingredientId||q.payload?.id);
+    // Absolute stock snapshots must not silently carry forward the unconfirmed consumption.
+    // If there are later independent changes to those ingredients, don't guess the balance.
+    if(initial.some(q=>touchesStock(q)&&!depends(q)))continue;
+    const balances=new Map();
+    for(const id of ingredientIds){
+      const {data,error}=await supabaseClient.from('inventory_items').select('ingredient_id,theoretical_quantity').eq('business_id',businessId).eq('ingredient_id',id).is('deleted_at',null).maybeSingle();
+      if(error)throw error;
+      if(!data||data.theoretical_quantity==null||!Number.isFinite(Number(data.theoretical_quantity))){safe=false;break;}
+      balances.set(id,Number(data.theoretical_quantity));
+    }
+    if(!safe||authContext?.businessId!==businessId)continue;
+    const stores=['syncQueue','sales','settings','auditLogs'];
+    if(ingredientIds.size)stores.push('inventoryIngredients');
+    const tx=db.transaction(stores,'readwrite'),done=transactionPromise(tx),store=n=>tx.objectStore(n);
+    const [queue,localSales]=await Promise.all([requestPromise(store('syncQueue').getAll()),requestPromise(store('sales').getAll())]);
+    const pending=queue.filter(pendingStatusV0932),checked=new Map(related.map(q=>[q.id,JSON.stringify(q)]));
+    const fresh=pending.filter(q=>(q.entity==='sales'&&ids.has(q.payload?.id))||depends(q));
+    if(fresh.length!==related.length||fresh.some(q=>checked.get(q.id)!==JSON.stringify(q))||pending.some(q=>q.entity==='cashSessions'&&orphanIds.has(q.payload?.id))||pending.some(q=>touchesStock(q)&&!depends(q))||pending.some(q=>q.entity==='clientPayments'&&ids.has(q.payload?.saleId))){await done;continue;}
+    const localIngredients=ingredientIds.size?await Promise.all([...ingredientIds].map(id=>requestPromise(store('inventoryIngredients').get(id)))):[];
+    if(localIngredients.some(r=>!r)){await done;continue;}
+    const ts=nowIso(),review={businessId,date,at:ts,reason:'Caja histórica ausente en Supabase. Venta sin confirmación.'};
+    for(const q of fresh)store('syncQueue').put({...q,status:'review',syncReviewV0934:review,updatedAt:ts});
+    for(const sale of localSales)if(ids.has(sale.id))store('sales').put({...sale,syncReviewV0934:review});
+    // Original quantities remain in the untouched queue payloads; live stock follows confirmed cloud values.
+    for(const ing of localIngredients)store('inventoryIngredients').put({...ing,theoreticalQuantity:balances.get(ing.id)});
+    store('settings').put({id:'historical-cash-review-v0934',value:true,updatedAt:ts});
+    store('auditLogs').put({id:uid(),action:'historical_cash_review_required',entity:'sales',entityId:[...ids][0],details:{date,saleIds:[...ids],cashIds:[...orphanIds],inventorySnapshots:deps.length},createdAt:ts,appVersion:APP_VERSION});
+    await done;isolated+=ids.size;
+  }
+  return isolated;
+}
+async function historicalReviewRecordsV0934(){
+  if(!db||!authContext)return [];
+  return (await pendingQueueV099(db.transaction('syncQueue','readonly'),true)).filter(q=>q.status==='review'&&q.syncReviewV0934?.businessId===authContext.businessId);
+}
+function historicalSalesV0934(rows){
+  const byId=new Map();
+  for(const q of rows.filter(q=>q.entity==='sales').sort((a,b)=>String(a.createdAt).localeCompare(String(b.createdAt))))byId.set(q.payload.id,q.payload);
+  return [...byId.values()].sort((a,b)=>String(b.date).localeCompare(String(a.date))||Number(b.orderNumber)-Number(a.orderNumber));
+}
+async function refreshHistoricalReviewV0934(){
+  const button=$('gkHistoricalReviewBtn');if(!button)return;
+  const rows=await historicalReviewRecordsV0934(),sales=historicalSalesV0934(rows);
+  button.hidden=!sales.length;button.textContent='Pedidos en revisión ('+sales.length+')';
+  button.onclick=async()=>{
+    const snapshots=await historicalReviewRecordsV0934();
+    $('gkHistoricalList').innerHTML=historicalSalesV0934(snapshots).map(s=>`<article><b>Pedido ${escapeHTML(s.orderNumber)} · ${escapeHTML(s.date)}</b><div>${money(s.total)} · ${escapeHTML(s.payment||'')}</div><small>Sin confirmar en nube · ${escapeHTML((s.items||[]).map(i=>i.qty+' × '+i.name).join(', '))}</small></article>`).join('');
+    closeSideMenu();$('gkHistoricalReview').showModal();
+  };
+}
+if(typeof document!=='undefined'){
+  document.addEventListener('DOMContentLoaded',()=>{
+    $('gkHistoricalClose').onclick=()=>$('gkHistoricalReview').close();
+    $('gkHistoricalExport').onclick=async()=>{
+      const rows=await historicalReviewRecordsV0934();
+      const blob=new Blob([JSON.stringify({version:APP_VERSION,exportedAt:nowIso(),records:rows},null,2)],{type:'application/json'});
+      const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='good-king-pedidos-en-revision-'+localDateKey()+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),10000);
+    };
+  });
+  const previousHistoricalRefreshV0934=refreshStatus;
+  refreshStatus=async function(){await previousHistoricalRefreshV0934();await refreshHistoricalReviewV0934();};
 }

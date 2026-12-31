@@ -1,5 +1,5 @@
 'use strict';
-/* Good King V0.9.33 · caja, tickets, sesión, costos y flujo receta→mercado */
+/* Good King V0.9.34 · caja, tickets, sesión, costos y flujo receta→mercado */
 const V094_VERSION=APP_VERSION;
 let cashReceivedV094='';
 function saleTotalV094(){return cart.reduce((sum,item)=>sum+Math.round(Number(item.price||0)*100)*Number(item.qty||0),0)/100}
@@ -94,7 +94,7 @@ confirmSale=async function(){
     await preflightSaleV0933();
     sale=await saveSaleAtomically({items,orderType,payment,note,total,receivedAmount,changeAmount});
   } catch(error) {
-    console.error(error);toast(`No se guardó el pedido: ${error.message||'error local'}`,5200);setSaving(false);return;
+    if(error.historicalReview){toast(error.message,6500);}else{console.error(error);toast(`No se guardó el pedido: ${error.message||'error local'}`,5200);}setSaving(false);return;
   }
   // The transaction already committed. Never report it as failed or keep the old cart.
   cart=[];selectedNotes.clear();cashReceivedV094='';

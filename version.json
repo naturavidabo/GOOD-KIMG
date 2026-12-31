@@ -1,1 +1,1 @@
-{"version":"0.9.33","build":"2026-12-30-v0933-r1","notes":"Verifica caja y numeración en Supabase, recupera pedidos pendientes sin duplicar el cobro y publica el conector 0.3.3 firmado."}
+{"version":"0.9.34","build":"2026-12-30-v0934-r1","notes":"Aísla pedidos históricos con caja ausente para revisión, mantiene la caja actual verificada; suma tocando la foto, barra de pedido dinámica y bloqueo vertical cuando Android lo permite."}

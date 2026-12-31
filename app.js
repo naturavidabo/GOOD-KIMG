@@ -1,7 +1,7 @@
 'use strict';
 
 const APP_ID = 'good-king';
-const APP_VERSION = '0.9.33';
+const APP_VERSION = '0.9.34';
 const PUBLIC_CONFIG = window.GOOD_KING_CONFIG || {};
 const PUBLIC_CONFIG_VERSION = String(PUBLIC_CONFIG.configVersion || 'unknown');
 const PUBLIC_CONFIG_BUILD = String(PUBLIC_CONFIG.build || 'unknown');
@@ -821,6 +821,7 @@ function changeCartQuantity(id, delta) {
 function renderCart() {
   const count = cart.reduce((sum, item) => sum + item.qty, 0);
   const total = cart.reduce((sum, item) => sum + item.qty * item.price, 0);
+  $('floatingCart').hidden=!count;
   $('floatingCount').textContent = `${count} ${count === 1 ? 'producto' : 'productos'}`;
   const micro=$('floatingItems');micro.textContent=cart.map(i=>i.qty+' × '+i.name).join('\n');micro.hidden=!cart.length;
   $('clearOrderBtn').hidden=!cart.length;
@@ -1022,7 +1023,8 @@ function showPrint(sale, title = 'Pedido registrado') {
 
 async function salesForDate(date = localDateKey(), includeCancelled = false) {
   const sales = await requestPromise(db.transaction('sales','readonly').objectStore('sales').index('date').getAll(date));
-  return includeCancelled ? sales : sales.filter(sale => sale.status === 'confirmed');
+  const confirmed=sales.filter(sale=>!sale.syncReviewV0934);
+  return includeCancelled ? confirmed : confirmed.filter(sale => sale.status === 'confirmed');
 }
 
 async function showSummary() {
@@ -1962,16 +1964,17 @@ async function ensureSaleItemRemoteIds(sale, queueId) {
 
 // Guard all remote writes with the queue inside the same write transaction.
 function pendingEntityIdV099(item) {return item.entityId || item.payload?.id || item.payload?.recipe?.id || item.payload?.list?.id;}
-async function pendingQueueV099(tx) {
+async function pendingQueueV099(tx,includeReview=false) {
   const store=tx.objectStore('syncQueue');
-  if(!store.indexNames.contains('status')) return (await requestPromise(store.getAll())).filter(row=>row.status!=='synced');
-  const results=await Promise.all(['pending','error','blocked'].map(status=>requestPromise(store.index('status').getAll(status))));
+  const statuses=includeReview?['pending','error','blocked','review']:['pending','error','blocked'];
+  if(!store.indexNames.contains('status')) return (await requestPromise(store.getAll())).filter(row=>statuses.includes(row.status));
+  const results=await Promise.all(statuses.map(status=>requestPromise(store.index('status').getAll(status))));
   return results.reduce((all,rows)=>all.concat(rows),[]);
 }
 function pendingProtectsV099(item,entity,id){
   const p=item.payload||{};
   if(item.entity===entity&&String(pendingEntityIdV099(item))===String(id))return true;
-  if(entity==='inventoryIngredients'&&['inventoryMovementsLocal','purchasesLocal'].includes(item.entity))return String(p.ingredient?.id||p.ingredientId)===String(id);
+  if(item.status!=='review'&&entity==='inventoryIngredients'&&['inventoryMovementsLocal','purchasesLocal'].includes(item.entity))return String(p.ingredient?.id||p.ingredientId)===String(id);
   return false;
 }
 function sameRemoteFieldsV0911(current,record){
@@ -1994,7 +1997,7 @@ async function applyRemoteRecordV099(storeName,record,merge=false){
   }
   // Matching snapshots do not cause any write or invalidate product image nodes.
   if(sameRemoteFieldsV0911(current,record)){await done;return false;}
-  const pending=await pendingQueueV099(tx);
+  const pending=await pendingQueueV099(tx,true);
   if(pending.some(item=>pendingProtectsV099(item,storeName,record.id))){
     await done;
     if(current&&Date.parse(record.updatedAt||'')>Date.parse(current.updatedAt||'')&&JSON.stringify(current)!==JSON.stringify(record))await recordConflictV09({entity:storeName,entityId:record.id,localRecord:current,remoteRecord:record}).catch(console.error);
@@ -2005,7 +2008,7 @@ async function applyRemoteRecordV099(storeName,record,merge=false){
 }
 async function applyRemoteGroupV099(parentStore,childStore,parent,foreignKey,children){
   const tx=db.transaction([parentStore,childStore,'syncQueue'],'readwrite'),done=transactionPromise(tx);
-  const pending=await pendingQueueV099(tx);
+  const pending=await pendingQueueV099(tx,true);
   const parents=tx.objectStore(parentStore),child=tx.objectStore(childStore);
   if(pending.some(item=>pendingProtectsV099(item,parentStore,parent.id))){await done;return false;}
   const current=await requestPromise(parents.get(parent.id));

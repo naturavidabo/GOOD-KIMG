@@ -9,7 +9,7 @@ const {chromium}=require('playwright'),fs=require('node:fs'),http=require('node:
    if(profile.legacy)await ctx.addInitScript(()=>{Object.fromEntries=undefined;String.prototype.padStart=undefined;Promise.prototype.finally=undefined;crypto.randomUUID=undefined;window.AbortController=undefined;CSS.supports=()=>false;});
    const page=await ctx.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.stack||e.message));
    await page.goto(origin);await page.waitForTimeout(1500);
-   assert(await page.locator('#authGate').isVisible());assert.equal(await page.title(),'Good King V0.9.33');
+   assert(await page.locator('#authGate').isVisible());assert.equal(await page.title(),'Good King V0.9.34');
    await page.evaluate(()=>storageReadyV097);
    // Isolated localhost DB; all external requests blocked; no production credentials.
    const ui=await page.evaluate(()=>{
@@ -19,13 +19,13 @@ const {chromium}=require('playwright'),fs=require('node:fs'),http=require('node:
      closeSideMenu();
      const first=document.querySelector('.product-stepper button[data-delta="1"]');
      if(!first)throw new Error('No se cargó catálogo de prueba');
-     const card=first.closest('.product-card');first.click();first.click();
-     const result={version:document.querySelector('.side-footer span').textContent,menuWidth:box.width,header:header.height,quantity:cart[0].qty,same:document.contains(card),toast:document.getElementById('toast').classList.contains('show')};
-     cart=[];renderProducts();renderCart();
+     const card=first.closest('.product-card'),initiallyHidden=$('floatingCart').hidden;card.querySelector('button.product-visual').click();first.click();const visible=!$('floatingCart').hidden;
+     const result={version:document.querySelector('.side-footer span').textContent,menuWidth:box.width,header:header.height,quantity:cart[0].qty,initiallyHidden,visible,same:document.contains(card),toast:document.getElementById('toast').classList.contains('show')};
+     cart=[];renderProducts();renderCart();result.hiddenAgain=$('floatingCart').hidden;
      return result;
    });
-   assert.equal(ui.version,'V0.9.33');assert(ui.menuWidth<=365 && ui.menuWidth>100);
-   assert.equal(ui.quantity,2);assert(ui.same);assert(!ui.toast);
+   assert.equal(ui.version,'V0.9.34');assert(ui.menuWidth<=365 && ui.menuWidth>100);
+   assert.equal(ui.quantity,2);assert(ui.initiallyHidden&&ui.visible&&ui.hiddenAgain);assert(ui.same);assert(!ui.toast);
    assert.deepEqual(await page.locator('#categoryTabs button').allTextContents(),['Pollos','Comidas','Bebidas','Extras']);
    await page.getByRole('button',{name:'Pollos',exact:true}).click();
    assert.deepEqual(await page.locator('#productGrid h3').allTextContents(),['Económico pecho','Económico ala','Económico contra','Económico pierna','Cuarto pecho','Cuarto pierna']);
@@ -74,7 +74,7 @@ const {chromium}=require('playwright'),fs=require('node:fs'),http=require('node:
      await page.evaluate(()=>{showSideMenu();$('gkSupport').open=true;});
      const buttons=await page.evaluate(()=>['gkCheckUpdateBtn','gkInstallPrinterBtn'].map(id=>{const e=$(id),c=getComputedStyle(e);return {text:e.textContent,background:c.backgroundColor,color:c.color,visible:e.getBoundingClientRect().height>=40,href:e.getAttribute('href')};}));
      assert.match(await page.locator('#gkPrinterRouteStatus').textContent(),/0.3.2/);assert.equal(buttons[0].background,'rgb(184, 13, 24)');assert.equal(buttons[0].color,'rgb(255, 255, 255)');assert(buttons[0].visible);
-     assert.equal(buttons[1].background,'rgb(255, 207, 43)');assert.equal(buttons[1].color,'rgb(33, 31, 38)');assert(buttons[1].visible);assert.equal(buttons[1].href,'https://github.com/naturavidabo/GOOD-KIMG/raw/refs/heads/main/downloads/Good-King-Impresora-0.3.3.apk');assert.equal(await page.locator('#gkInstallPrinterBtn').getAttribute('download'),'Good-King-Impresora-0.3.3.apk');
+     assert.equal(buttons[1].background,'rgb(255, 207, 43)');assert.equal(buttons[1].color,'rgb(33, 31, 38)');assert(buttons[1].visible);assert.equal(buttons[1].href,'./downloads/Good-King-Impresora-0.3.3.apk');assert.equal(await page.locator('#gkInstallPrinterBtn').getAttribute('download'),'Good-King-Impresora-0.3.3.apk');
      await page.evaluate(()=>closeSideMenu());
    }
    const ledger=await page.evaluate(async()=>{
@@ -84,7 +84,9 @@ const {chromium}=require('playwright'),fs=require('node:fs'),http=require('node:
      const sale=await saveSaleAtomically(draft);
      const before=(await getAllRecords('sales')).length;
      window.prompt=()=> 'Prueba de reversión';window.confirm=()=>true;
-     await Promise.all([annulSale(sale.id),annulSale(sale.id)]);
+     // Local atomic-ledger check only: test:online separately verifies the network barriers.
+     const realPre=onlinePreflightV0930,realPost=onlineAfterWriteV0930;
+     try{onlinePreflightV0930=async()=>{};onlineAfterWriteV0930=async()=>{};await Promise.all([annulSale(sale.id),annulSale(sale.id)]);}finally{onlinePreflightV0930=realPre;onlineAfterWriteV0930=realPost;}
      const reversals=(await getAllRecords('movements')).filter(m=>m.saleId===sale.id&&m.type==='sale_reversal');
      const saved=await getRecord('sales',sale.id);
      await putRecord('cashSessions',{...session,status:'closed'});

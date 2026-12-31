@@ -3,7 +3,7 @@ const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/st
  const db=await new Promise((resolve,reject)=>{
   const q=indexedDB.open('good-king-test',1);q.onupgradeneeded=()=>{for(const name of ['cashSessions','sales','movements','syncQueue','auditLogs','settings']){const s=q.result.createObjectStore(name,{keyPath:'id'});if(name==='syncQueue')s.createIndex('status','status');}};q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(q.error);
  });
- const context={db,console,authContext:null,supabaseClient:null,currentCash:null,APP_VERSION:'0.9.33',localDateKey:()=>new Date().toISOString().slice(0,10),nowIso:()=>new Date().toISOString(),uid:()=>require('node:crypto').randomUUID(),updateCashUI:()=>{}};
+ const context={db,console,authContext:null,supabaseClient:null,currentCash:null,APP_VERSION:'0.9.34',localDateKey:()=>new Date().toISOString().slice(0,10),nowIso:()=>new Date().toISOString(),uid:()=>require('node:crypto').randomUUID(),updateCashUI:()=>{}};
  vm.createContext(context);
  const source=fs.readFileSync('app.js','utf8');
  vm.runInContext(source.slice(source.indexOf('const requestPromise ='),source.indexOf('function openDB()'))+source.slice(source.indexOf('async function getRecord('),source.indexOf('async function countRecords('))+source.slice(source.indexOf('async function pendingQueueV099('),source.indexOf('function pendingProtectsV099(')),context);

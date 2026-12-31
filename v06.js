@@ -41,12 +41,12 @@ renderProducts = function() {
     const soldOut = product.status === 'soldout';
     const low = product.status === 'low';
     return `<article data-product-id="${escapeHTML(product.id)}" data-category="${escapeHTML(salesCategory(product))}" class="product-card ${soldOut ? 'soldout' : ''} ${low ? 'low-stock' : ''}">
-      <div class="product-visual"><span class="product-badge">${escapeHTML(soldOut ? 'Agotado' : low ? 'Poco stock' : '')}</span>${productVisualHTML(product)}</div>
+      <button type="button" class="product-visual" data-id="${escapeHTML(product.id)}" data-add-product="1" aria-label="Agregar ${escapeHTML(product.name)}" ${soldOut?'disabled':''}><span class="product-badge">${escapeHTML(soldOut ? 'Agotado' : low ? 'Poco stock' : '')}</span>${productVisualHTML(product)}</button>
       <div class="product-body"><h3>${escapeHTML(product.name)}</h3><p>${escapeHTML(product.desc || '')}</p><div class="product-control-row"><div class="product-price"><strong aria-label="${money(product.price)}"><span class="price-currency">Bs</span> <span class="price-number">${catalogPrice(product.price)}</span></strong></div><div class="product-stepper"><button data-id="${escapeHTML(product.id)}" data-delta="-1" aria-label="Restar ${escapeHTML(product.name)}" ${quantity===0?'disabled':''}>−</button><b>${quantity}</b><button data-id="${escapeHTML(product.id)}" data-delta="1" aria-label="Agregar ${escapeHTML(product.name)}" ${soldOut?'disabled':''}>＋</button></div></div></div>
     </article>`;
   }).join('') || '<div class="empty-state">No se encontraron productos.</div>';
   loadLiteCatalogPhotos(grid);
-  grid.onclick=event=>{const button=event.target.closest('.product-stepper button');if(button&&!button.disabled)changeProductQuantity(button.dataset.id,Number(button.dataset.delta));};
+  grid.onclick=event=>{const button=event.target.closest('.product-stepper button, button.product-visual');if(button&&!button.disabled)changeProductQuantity(button.dataset.id,button.hasAttribute('data-add-product')?1:Number(button.dataset.delta));};
   $('gkCatalogPrev').onclick=()=>{catalogPageV0913--;renderProducts();};
   $('gkCatalogNext').onclick=()=>{catalogPageV0913++;renderProducts();};
 };
