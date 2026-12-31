@@ -202,3 +202,8 @@
 - Acceso Receta/Costos desde Productos preparados.
 - Lista de mercado automática basada en stock mínimo, con actualización tras ventas.
 - No modifica DB_VERSION; goodKingDB permanece en versión 8.
+
+## 0.9.46
+- Modo emisor opcional y receptor SUNMI 0.1.0, conserva impresión directa 0.3.7.
+- Dos tickets por petición idempotente y numeración centralizada por RPC.
+- Receptor en primer plano; pausa ante una salida incierta.

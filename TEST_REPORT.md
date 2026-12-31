@@ -157,3 +157,9 @@ La entrega superó las verificaciones estáticas y de empaquetado disponibles en
 ## Limitación del entorno de pruebas
 
 El navegador Chromium disponible para automatización en este entorno bloquea por política administrativa la navegación a `localhost` y `file://`. Por ello no se afirma una prueba visual automatizada completa de la PWA. La estructura, recursos y sintaxis sí fueron comprobados; la prueba de ejecución móvil se debe realizar después de publicar en HTTPS.
+
+## 0.9.46
+- Compatibilidad ES2017, regresión del conector directo y limpieza de pruebas superadas localmente.
+- El receptor usa las RPC existentes; no hay ventas de prueba nuevas en producción.
+- Validación física desde dos dispositivos y SUNMI pendiente.
+- Prueba aislada de emisor/receptor: doble clic no duplica petición; pérdida de respuesta de confirmación conserva el estado nativo y no repite cliente; cocina después del cliente. Navegador Playwright no disponible localmente; compilación APK pendiente de CI.

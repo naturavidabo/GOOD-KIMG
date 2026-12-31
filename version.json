@@ -1,1 +1,1 @@
-{"version":"0.9.45","build":"2026-12-31-v0945-r1","notes":"Retira del historial local exactamente las 12 ventas de prueba ya borradas en Supabase. Caja y catálogo intactos; sincronización automática sin botón manual. GK Impresión 0.3.7 sin cambios."}
+{"version":"0.9.46","build":"2026-12-31-v0946-r1","notes":"Impresión remota opcional: emisor desde celular, receptor SUNMI, dos copias en orden. Numeración central de pedidos. Impresión directa GK 0.3.7 conservada."}

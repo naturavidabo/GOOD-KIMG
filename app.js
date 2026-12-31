@@ -1,7 +1,7 @@
 'use strict';
 
 const APP_ID = 'good-king';
-const APP_VERSION = '0.9.45';
+const APP_VERSION = '0.9.46';
 const PUBLIC_CONFIG = window.GOOD_KING_CONFIG || {};
 const PUBLIC_CONFIG_VERSION = String(PUBLIC_CONFIG.configVersion || 'unknown');
 const PUBLIC_CONFIG_BUILD = String(PUBLIC_CONFIG.build || 'unknown');
@@ -2074,9 +2074,23 @@ async function pushQueueItem(item, deviceId) {
     payload=await ensureSaleItemRemoteIds(payload,item.id);
     item.payload=payload;
     const row={id:payload.id,business_id:businessId,cash_session_id:payload.cashSessionId||null,customer_id:payload.customerId||null,business_date:payload.date,order_number:Number(payload.orderNumber),order_type:payload.orderType==='Para llevar'?'takeaway':'table',payment_method:payload.payment==='QR'?'qr':payload.payment==='Fiado'?'credit':'cash',subtotal:Number(payload.total||0),total:Number(payload.total||0),estimated_cost:Number(payload.estimatedCost||0),inventory_consumption:Array.isArray(payload.inventoryConsumption)?payload.inventoryConsumption:[],status:payload.status==='cancelled'?'cancelled':'confirmed',notes:payload.note||null,quick_notes:Array.isArray(payload.quickNotes)?payload.quickNotes:[],cancelled_reason:payload.cancellationReason||null,cancelled_at:payload.cancelledAt||null,created_by:userId,cancelled_by:payload.status==='cancelled'?userId:null,device_id:deviceId,created_at:payload.createdAt,updated_at:payload.updatedAt||nowIso()};
-    let {error}=await client.from('sales').upsert(row,{onConflict:'id'}); if(error)throw error;
     const itemRows=(payload.items||[]).map(line=>({id:line.remoteId,business_id:businessId,sale_id:payload.id,product_id:null,product_name:line.name,quantity:Number(line.qty),unit_price:Number(line.price),line_total:Number(line.qty)*Number(line.price),payload:{local_product_id:line.id},updated_at:payload.updatedAt||nowIso()}));
-    if(itemRows.length){({error}=await client.from('sale_items').upsert(itemRows,{onConflict:'id'}));if(error)throw error;}
+    if(row.status==='confirmed'){
+      // Canonical numbering in a server transaction, common to every connected device.
+      const {data,error}=await client.rpc('gk_commit_sale_v0937',{p_sale:row,p_lines:itemRows});if(error)throw error;
+      if(data?.id!==row.id||data.cash_session_id!==row.cash_session_id||Number(data.line_count)!==itemRows.length||!Number.isSafeInteger(Number(data.order_number))||Number(data.order_number)<1)throw Error('Supabase no confirmó todos los datos del pedido.');
+      payload={...payload,orderNumber:Number(data.order_number)};item.payload=payload;
+      const tx=db.transaction(['sales','settings','syncQueue','auditLogs'],'readwrite'),done=transactionPromise(tx),sales=tx.objectStore('sales'),settings=tx.objectStore('settings'),queue=tx.objectStore('syncQueue'),audits=tx.objectStore('auditLogs');
+      const local=await requestPromise(sales.get(payload.id)),q=await requestPromise(queue.get(item.id)),key='order-counter-'+payload.date,prev=await requestPromise(settings.get(key));
+      if(local)sales.put({...local,orderNumber:payload.orderNumber});
+      if(q)queue.put({...q,payload});
+      settings.put({id:key,value:Math.max(Number(prev?.value||0),payload.orderNumber),updatedAt:nowIso()});
+      if(local&&local.orderNumber!==payload.orderNumber)audits.put({id:uid(),action:'sale_number_assigned_cloud',entity:'sales',entityId:payload.id,details:{previous:local.orderNumber,orderNumber:payload.orderNumber},createdAt:nowIso(),appVersion:APP_VERSION});
+      await done;
+    }else{
+      let {error}=await client.from('sales').upsert(row,{onConflict:'id'});if(error)throw error;
+      if(itemRows.length){({error}=await client.from('sale_items').upsert(itemRows,{onConflict:'id'}));if(error)throw error;}
+    }
   } else if (item.entity==='clients') {
     const row={id:payload.id,business_id:businessId,name:payload.name,phone:payload.phone||null,notes:payload.note||null,credit_allowed:Boolean(payload.creditAllowed),balance:Number(payload.balance||0),active:payload.active!==false,created_by:userId,device_id:deviceId,created_at:payload.createdAt||nowIso(),updated_at:payload.updatedAt||nowIso()};
     const {error}=await client.from('customers').upsert(row,{onConflict:'id'});if(error)throw error;

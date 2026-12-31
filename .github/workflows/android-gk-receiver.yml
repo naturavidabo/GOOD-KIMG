@@ -1,0 +1,74 @@
+name: Build GK Receptor 0.1.0
+on:
+  push:
+    branches: [main]
+    paths: ['android-gk-receiver/**', '.github/workflows/android-gk-receiver.yml']
+  workflow_dispatch:
+concurrency:
+  group: good-king-receiver-010
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Build and verify connector APK
+        run: |
+          set -e
+          (cd android-gk-receiver && gradle --no-daemon :app:assembleDebug)
+          mkdir -p "$RUNNER_TEMP/gk-release"
+          apk="$RUNNER_TEMP/gk-release/GK-Receptor-0.1.0.apk"
+          cp android-gk-receiver/app/build/outputs/apk/debug/app-debug.apk "$apk"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --min-sdk-version 23 "$apk"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$apk" | tee "$RUNNER_TEMP/badging.txt"
+          grep -F "name='bo.goodking.receiver'" "$RUNNER_TEMP/badging.txt"
+          grep -F "versionName='0.1.0'" "$RUNNER_TEMP/badging.txt"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GK-Receptor-0.1.0
+          path: ${{ runner.temp }}/gk-release/*.apk
+          if-no-files-found: error
+  publish:
+    needs: android
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/download-artifact@v4
+        with:
+          name: GK-Receptor-0.1.0
+          path: ${{ runner.temp }}/gk-release
+      - name: Publish signed connector
+        run: |
+          set -e
+          git fetch origin main
+          git diff --quiet "$GITHUB_SHA" origin/main -- android-gk-receiver .github/workflows/android-gk-receiver.yml
+          git switch -C main origin/main
+          mkdir -p downloads
+          file=downloads/GK-Receptor-0.1.0.apk
+          if test -f "$file"; then
+            echo "APK version already published; not overwriting"
+            exit 1
+          fi
+          cp "$RUNNER_TEMP/gk-release/GK-Receptor-0.1.0.apk" "$file"
+          git add "$file"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Release verified GK Impresión APK 0.3.7"
+          git push origin HEAD:main
