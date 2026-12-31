@@ -90,3 +90,7 @@ La base local mantiene el nombre `goodKingDB` y migra de esquema 7 a 8 agregando
 ## Seguridad
 
 `config.js` contiene únicamente la clave pública publishable/anon necesaria en el navegador. Nunca colocar `service_role`, secret keys o la contraseña de PostgreSQL en el repositorio.
+
+### Impresión remota (0.9.47 / GK Receptor 0.1.1)
+Instalar GK Receptor 0.1.1 en la SUNMI, iniciar sesión con el correo exacto de Good King y activar. Dejar abierta la pantalla: la recepción es en primer plano. En cada celular, activar Impresión remota en el menú. Tras guardar el pedido, pulsar Imprimir en SUNMI una vez. El receptor registrado puede estar desconectado: la nube conserva las dos copias en orden y las entrega al reconectar. El acuse indica aceptación del envío por el servicio de impresión, no una prueba independiente de papel. Solo los intentos inciertos requieren revisar la copia.
+Para vender directamente desde SUNMI, desactivar el receptor y volver a Good King. No instalar ni modificar GK Impresión 0.3.7. El despliegue del APK requiere compilación GitHub Actions y luego Pages; verificar la disponibilidad en receiver-download.html. El paquete distinto evita el conflicto de firma de versiones de prueba; no activar dos receptores simultáneamente.

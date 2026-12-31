@@ -1,4 +1,6 @@
-# GK Receptor 0.1.0
+# GK Receptor 0.1.1
 Optional SUNMI foreground receiver, separate from the physically tested GK Impresión 0.3.7 direct connector. Android 7+ / internal SUNMI printer library. No exported print intent; no service key. The receiver HTML is packaged in the APK and contains no remote scripts. Log in with the same Good King account, activate receiver, and leave the screen open. When selling locally, deactivate receiver and return to Good King in Chrome.
 The server already has gk_print_*_v0937 and gk_commit_sale_v0937 RPCs; no new production DDL or data is required. Client and kitchen are claimed and printed one at a time. The native printer's final feed acknowledgement is persisted before cloud confirmation. Uncertain jobs pause, rather than automatically reprint. Only the operator may resolve after inspecting the paper. Sender sends both copies at once.
 Physical two-phone / SUNMI validation still required; no mock or APK build proves paper output.
+
+0.1.1: APK independiente (bo.goodking.receiver.v011), no reemplaza GK Impresión. No se requiere instalar GK Impresión de nuevo. Antes de cambiar de receptor desactivar el anterior y verificar que no haya cola pendiente. El receptor debe estar en primer plano; reconecta y recupera acuses sin reenviar. El acceso usa la cuenta exacta y las sesiones se cierran localmente.

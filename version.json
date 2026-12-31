@@ -1,1 +1,1 @@
-{"version":"0.9.46","build":"2026-12-31-v0946-r1","notes":"Impresión remota opcional: emisor desde celular, receptor SUNMI, dos copias en orden. Numeración central de pedidos. Impresión directa GK 0.3.7 conservada."}
+{"version": "0.9.47", "build": "2026-12-31-v0947-r1", "notes": "GK Receptor 0.1.1: acceso reparado, cola remota persistente, reconexión y sesiones independientes. Impresión directa 0.3.7 intacta."}

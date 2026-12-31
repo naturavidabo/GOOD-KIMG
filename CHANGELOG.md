@@ -1,3 +1,13 @@
+## 0.9.47 — GK Receptor 0.1.1
+- Corrige acceso del APK: transporte de Auth que faltaba en el paquete, compatibilidad Android antiguo, mensajes de credenciales/red/permisos y contraseña visible solo bajo petición.
+- Sesiones independientes: cerrar sesión en un móvil o receptor no revoca los demás dispositivos.
+- Cola persistente para receptor registrado aunque esté desconectado; conserva dos copias inmutables, orden cliente → cocina, acuse de nube idempotente y revisión excepcional de envíos inciertos.
+- Receptor recupera modo activo en el mismo dispositivo, reconecta con espera progresiva y muestra último envío. La instalación 0.1.1 usa un identificador distinto para evitar conflicto de firmas de APK de prueba; desactivar la anterior antes de usarla.
+- Impresión directa GK Impresión 0.3.7, catálogo, caja y ventas sin cambios funcionales.
+
+## 0.9.46
+- Emisor opcional y receptor separado para SUNMI; numeración central del pedido. GK Impresión 0.3.7 conservada.
+
 ## 0.9.45
 - Supabase GOOD KING: propietario autorizó y confirmó eliminación de pedidos de prueba 1–12. Se retiran sus UUID de históricos y colas locales; recalcula contador, conserva caja y productos, impide reenvío desde versión actual.
 - Se retiran botones manuales de sincronizar, se conserva sincronización automática y recuperación excepcional.

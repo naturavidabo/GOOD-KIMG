@@ -1,7 +1,7 @@
 {
   "name": "good-king-compat",
   "private": true,
-  "version": "0.9.46",
+  "version": "0.9.47",
   "scripts": {
     "build:compat": "node scripts/build-compat.cjs",
     "test": "node tests/compat.cjs",
@@ -19,7 +19,9 @@
     "test:historical-review": "node tests/historical-review.cjs",
     "test:catalog-tap": "node tests/catalog-tap.cjs",
     "test:reset-trials": "node tests/reset-trials.cjs",
-    "test:cloud-cash": "node tests/cloud-cash-open.cjs"
+    "test:cloud-cash": "node tests/cloud-cash-open.cjs",
+    "test:remote-print": "node tests/remote-print.cjs",
+    "build:receiver": "node scripts/build-receiver.cjs"
   },
   "devDependencies": {
     "esbuild": "0.28.2",

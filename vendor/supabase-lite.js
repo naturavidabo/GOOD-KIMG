@@ -161,7 +161,7 @@
       const session = this._readStored();
       try {
         if (session?.access_token) {
-          await this._authFetch('/logout',{method:'POST',headers:{Authorization:`Bearer ${session.access_token}`}}).catch(()=>null);
+          await this._authFetch('/logout?scope=local',{method:'POST',headers:{Authorization:`Bearer ${session.access_token}`}}).catch(()=>null);
         }
       } finally {
         this._writeStored(null);

@@ -163,3 +163,10 @@ El navegador Chromium disponible para automatización en este entorno bloquea po
 - El receptor usa las RPC existentes; no hay ventas de prueba nuevas en producción.
 - Validación física desde dos dispositivos y SUNMI pendiente.
 - Prueba aislada de emisor/receptor: doble clic no duplica petición; pérdida de respuesta de confirmación conserva el estado nativo y no repite cliente; cocina después del cliente. Navegador Playwright no disponible localmente; compilación APK pendiente de CI.
+
+## 0.9.47 — comprobaciones del receptor
+- Paquete HTML/JS completo analizado como ECMAScript 2017 (Chrome 55); se ejecutó el mismo paquete que se incorpora al APK en VM con respuestas Auth/REST simuladas: credenciales incorrectas, ingreso correcto, registro de dispositivo, cierre local.
+- Dos pedidos de ejemplo, cuatro copias ordenadas; respuesta de confirmación perdida, acuse recuperado sin repetir envío; contenido/distinto número, botón emisor antirrepetición y receptor registrado desconectado.
+- Supabase real: prueba en transacción ROLLBACK, identidad autenticada de propietario, caja abierta existente, dos emisores, receptor desactivado, enqueue idempotente, reactivación, orden 4 copias y claim perdido, payload no modificable. Consulta posterior: 0 ventas, 0 tickets, 0 receptores y 0 dispositivos TEMP. No se alteró la caja/catálogo.
+- Se conserva intacto el código del conector directo GK Impresión 0.3.7. La impresión física del APK receptor 0.1.1 y el inicio de sesión real con credenciales del usuario quedan por probar en SUNMI. Estado de software térmico: aceptación de envío, no detección independiente de papel.
+- Revisión de seguridad Supabase: avisos preexistentes de Auth y funciones de inventario/roles; ninguna función nueva SECURITY DEFINER. No se modificaron funciones ajenas a impresión.

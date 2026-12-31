@@ -19,11 +19,14 @@ public final class ReceiverActivity extends Activity {
     private volatile boolean foreground=false,destroyed=false;
     private boolean bound;
     private String activeJob="";
+    private long attemptToken=0;
+    private boolean ioFinished=false;
+    private Boolean ioOutcome=null;
     private WebView web;
     private static final String ORIGIN="https://naturavidabo.github.io/GOOD-KIMG/gk-receiver-local/";
     private final InnerPrinterCallback connection=new InnerPrinterCallback(){
         @Override protected void onConnected(SunmiPrinterService p){service=p;}
-        @Override protected void onDisconnected(){service=null;String job; synchronized(ReceiverActivity.this){job=activeJob;} if(!job.isEmpty())complete(job,false);}
+        @Override protected void onDisconnected(){service=null;String job;long token; synchronized(ReceiverActivity.this){job=activeJob;token=attemptToken;} if(!job.isEmpty())complete(job,token,false);}
     };
     @Override public void onCreate(Bundle saved){
         super.onCreate(saved);
@@ -50,7 +53,7 @@ public final class ReceiverActivity extends Activity {
     private void connect(){if(bound||destroyed)return;try{bound=InnerPrinterManager.getInstance().bindService(this,connection);}catch(Exception e){bound=false;}}
     @Override protected void onResume(){super.onResume();foreground=true;if(service==null)connect();}
     @Override protected void onPause(){foreground=false;super.onPause();}
-    @Override protected void onDestroy(){destroyed=true;foreground=false;String job;synchronized(this){job=activeJob;}if(!job.isEmpty())complete(job,false);ui.removeCallbacksAndMessages(null);if(bound)try{InnerPrinterManager.getInstance().unBindService(this,connection);}catch(Exception ignored){} if(web!=null){web.removeJavascriptInterface("GKReceiverNative");web.destroy();}super.onDestroy();}
+    @Override protected void onDestroy(){destroyed=true;foreground=false;String job;long token;synchronized(this){job=activeJob;token=attemptToken;}if(!job.isEmpty())complete(job,token,false);ui.removeCallbacksAndMessages(null);if(bound)try{InnerPrinterManager.getInstance().unBindService(this,connection);}catch(Exception ignored){} if(web!=null){web.removeJavascriptInterface("GKReceiverNative");web.destroy();}super.onDestroy();}
     private boolean validId(String id){return id!=null&&id.matches("[a-fA-F0-9-]{36}");}
     private String state(String id){return validId(id)?getPreferences(MODE_PRIVATE).getString(id,"none"):"invalid";}
     public final class Bridge {
@@ -75,21 +78,21 @@ public final class ReceiverActivity extends Activity {
         SunmiPrinterService p=service;if(!foreground||destroyed||p==null||!activeJob.isEmpty())return "not-ready";
         // The durable marker precedes printer I/O; process death cannot cause a replay.
         if(!getPreferences(MODE_PRIVATE).edit().putString(id,"attempted").commit())return "invalid";
-        activeJob=id;
-        ui.postDelayed(()->complete(id,false),15000);
+        activeJob=id;ioFinished=false;ioOutcome=null;final long token=++attemptToken;
+        ui.postDelayed(()->complete(id,token,false),20000);
         new Thread(()->{
             try{
                 InnerResultCallback intermediate=new InnerResultCallback(){
-                    @Override public void onRunResult(boolean ok)throws RemoteException{if(!ok)complete(id,false);}
+                    @Override public void onRunResult(boolean ok)throws RemoteException{if(!ok)complete(id,token,false);}
                     @Override public void onReturnString(String s)throws RemoteException{}
-                    @Override public void onRaiseException(int code,String msg)throws RemoteException{complete(id,false);}
-                    @Override public void onPrintResult(int code,String msg)throws RemoteException{if(code!=0)complete(id,false);}
+                    @Override public void onRaiseException(int code,String msg)throws RemoteException{complete(id,token,false);}
+                    @Override public void onPrintResult(int code,String msg)throws RemoteException{if(code!=0)complete(id,token,false);}
                 };
                 InnerResultCallback callback=new InnerResultCallback(){
-                    @Override public void onRunResult(boolean ok)throws RemoteException{complete(id,ok);}
+                    @Override public void onRunResult(boolean ok)throws RemoteException{complete(id,token,ok);}
                     @Override public void onReturnString(String s)throws RemoteException{}
-                    @Override public void onRaiseException(int code,String msg)throws RemoteException{complete(id,false);}
-                    @Override public void onPrintResult(int code,String msg)throws RemoteException{complete(id,code==0);}
+                    @Override public void onRaiseException(int code,String msg)throws RemoteException{complete(id,token,false);}
+                    @Override public void onPrintResult(int code,String msg)throws RemoteException{complete(id,token,code==0);}
                 };
                 // Retain exactly the physically tested 0.3.7 trailing text + paper feed.
                 int lastBreak=ticket.lastIndexOf('\n');
@@ -99,15 +102,26 @@ public final class ReceiverActivity extends Activity {
                 if(bitmap==null)p.printText(ticket+"\n",intermediate);
                 else {p.printBitmap(bitmap,intermediate);p.printText("\n"+finalLine+"\n",intermediate);}
                 p.lineWrap(3,callback);
-            }catch(Exception|OutOfMemoryError e){complete(id,false);}
+            }catch(Exception|OutOfMemoryError e){complete(id,token,false);}
+            finally{writerFinished(id,token);}
         },"gk-remote-copy").start();
         return "attempted";
     }
-    private synchronized void complete(String id,boolean ok){
-        if(!id.equals(activeJob))return;
-        // 'accepted' means printer service completed the feed, not proof of paper delivery.
-        getPreferences(MODE_PRIVATE).edit().putString(id,ok?"accepted":"uncertain").commit();
-        activeJob="";
+    private synchronized void complete(String id,long token,boolean ok){
+        if(!id.equals(activeJob)||token!=attemptToken)return;
+        // A late callback from a previous attempt cannot release a newer job.
+        if(ioOutcome==null||!ok)ioOutcome=ok;
+        finalizeAttempt(id,token);
+    }
+    private synchronized void writerFinished(String id,long token){
+        if(!id.equals(activeJob)||token!=attemptToken)return;
+        ioFinished=true;finalizeAttempt(id,token);
+    }
+    private void finalizeAttempt(String id,long token){
+        if(!ioFinished||ioOutcome==null||!id.equals(activeJob)||token!=attemptToken)return;
+        // 'accepted' = service accepted trailing feed, not independent observation of paper.
+        if(getPreferences(MODE_PRIVATE).edit().putString(id,ioOutcome?"accepted":"uncertain").commit())activeJob="";
+        else {getPreferences(MODE_PRIVATE).edit().putString(id,"uncertain").commit();activeJob="";}
     }
     private static Bitmap render(String ticket){
         String[] lines=ticket.split("\n");int h=24;
