@@ -1,3 +1,12 @@
+# Good King 0.9.39 · Corrección de salida diferida
+
+- Reporte físico del cliente: primer envío de cliente 5 sacó el ticket de prueba 9000; al enviar cocina 5 salió cliente 5; al reintentar apareció cocina 5. Esto prueba desfase de una solicitud.
+- Causa técnica sustentada: el ejemplo oficial SUNMI exige terminar la salida tras imprimir una imagen, de lo contrario queda en caché. Ver https://github.com/shangmisunmi/SunmiPrinterDemo/blob/master/app/src/main/java/com/sunmi/printerhelper/utils/SunmiPrintHelper.java y BitmapActivity. El 0.3.5 enviaba solo la imagen.
+- Ahora la imagen se envía con callback intermedio, luego salto de línea, luego avance de tres líneas con callback final. No se considera éxito físico por el acuse. Sin modo transaccional, sin prueba automática 9000. Si papel equivocado, detener sin reenviar.
+- Prueba local del protocolo/identidades; falta compilación Android CI y prueba física con 9001 y 9002.
+
+---
+
 # Good King 0.9.38 · Prueba de impresión
 
 - Prueba local de JavaScript: pedido 4 cliente/cocina seguido de pedido 5 cliente/cocina, snapshot inmune a cambios, click doble ignorado, callback tardío rechazado, reintento explícito de la misma copia, identidad número/tipo verificada en código Android.

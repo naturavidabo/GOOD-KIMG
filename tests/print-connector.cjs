@@ -13,11 +13,11 @@ const a={id:'sale-a',orderNumber:4,items:[{name:'Hamburguesa',qty:1,price:18}],t
 const b={...a,id:'sale-b',orderNumber:5,items:[{name:'Coca Cola',qty:2,price:3}],total:6};
 function receipt(intent,key='ticket'){return decodeURIComponent(intent.split(';S.'+key+'=')[1].split(';')[0]);}
 function back(){document.visibilityState='hidden';listeners.visibilitychange();document.visibilityState='visible';listeners.visibilitychange();}
-assert.equal(g.printerRoute(),'tickets35');
+assert.equal(g.printerRoute(),'tickets36');
 g.setSale(a);
 a.items[0].name='MUTADO';
 g.nativeCompat();g.nativeCompat();assert.equal(nav.length,1);
-assert.match(nav[0],/scheme=gkprintdirect;package=bo.goodking.tickets.direct;/);
+assert.match(nav[0],/scheme=gkprintflush;package=bo.goodking.tickets.flush;/);
 assert.match(receipt(nav[0]),/PEDIDO 4[\s\S]*CLIENTE[\s\S]*Hamburguesa/);
 assert.equal(receipt(nav[0],'order'),'4');assert.equal(receipt(nav[0],'copy'),'CLIENTE');
 assert.doesNotMatch(receipt(nav[0]),/COCINA|MUTADO/);assert(!nav[0].includes('S.kitchenTicket'));
@@ -29,14 +29,17 @@ g.setSale(b);g.nativeCompat();const job3=receipt(nav[2],'jobId');assert.match(re
 assert.equal(g.nativeResult(job2,true),false);assert.equal(g.nativeResult(job3,true),true);assert(!g.printComplete());g.nativeCompat();const job4=receipt(nav[3],'jobId');assert.match(receipt(nav[3]),/PEDIDO 5[\s\S]*COCINA[\s\S]*COCA COLA/);assert.equal(g.nativeResult(job4,true),true);assert(!g.printComplete());g.finishKitchen();assert(g.printComplete());assert.equal(new Set([job1,job2,job3,job4]).size,4);
 g.setSale(b);g.nativeCompat();for(const [id,fn] of [...timers]){timers.delete(id);fn();}
 assert(byId.gkPrintConfirmBtn.hidden);assert(!g.printComplete());assert.equal(nav.length,5);
-byId.gkRetryClientBtn.click({preventDefault(){}});assert.equal(nav.length,6);assert.match(receipt(nav[5]),/PEDIDO 5[\s\S]*CLIENTE/);
+byId.gkRetryClientBtn.click({preventDefault(){}});assert.equal(nav.length,5,'incorrect paper must not trigger another job');assert(g.printComplete());
 assert.equal(returned,0);
 const native=fs.readFileSync('android-gk-tickets/app/src/main/java/bo/goodking/print/PrintActivity.java','utf8');
 assert.doesNotMatch(native,/p\.(enterPrinterBuffer|exitPrinterBuffer|commitPrinterBuffer)/);
 assert.match(native,/putBoolean\(requestId,true\)\.commit\(\)/);assert.match(native,/finishResult\(true\)/);
 assert.match(native,/!kindName.equals\(expectedCopy\)/);
+assert.match(native,/p\.printBitmap\(bitmap,intermediate\);p\.printText\("\\nFIN [^;]+,intermediate\);\}\s*p\.lineWrap\(3,callback\);/);
+assert.doesNotMatch(native,/PEDIDO 9000/);
+assert.match(native,/Sacar papel pendiente/);
 const manifest=fs.readFileSync('android-gk-tickets/app/src/main/AndroidManifest.xml','utf8');
-assert.match(manifest,/launchMode="standard"/);assert.match(manifest,/gkprintdirect/);
+assert.match(manifest,/launchMode="standard"/);assert.match(manifest,/gkprintflush/);
 assert(!fs.readFileSync('index.html','utf8').includes('id="gkTicketName"'));
 assert.match(fs.readFileSync('android-pos/app/src/main/java/bo/goodking/pos/MainActivity.java','utf8'),/nativeResult\(/);
-console.log('OK: frozen payload, correct 4→5 client/kitchen identities, no extra confirmation, duplicate clicks/stale callbacks rejected, explicit retry, no shared buffer transaction.');
+console.log('OK: frozen payload, correct 4→5 client/kitchen identities, no extra confirmation, duplicate clicks/stale callbacks rejected, incorrect-paper stop, no shared buffer transaction.');

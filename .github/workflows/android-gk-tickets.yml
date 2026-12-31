@@ -1,4 +1,4 @@
-name: Build GK Impresión 0.3.5
+name: Build GK Impresión 0.3.6
 on:
   push:
     branches: [main]
@@ -29,15 +29,15 @@ jobs:
           set -e
           (cd android-gk-tickets && gradle --no-daemon :app:assembleDebug)
           mkdir -p "$RUNNER_TEMP/gk-release"
-          apk="$RUNNER_TEMP/gk-release/GK-Impresion-0.3.5.apk"
+          apk="$RUNNER_TEMP/gk-release/GK-Impresion-0.3.6.apk"
           cp android-gk-tickets/app/build/outputs/apk/debug/app-debug.apk "$apk"
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --min-sdk-version 23 "$apk"
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$apk" | tee "$RUNNER_TEMP/badging.txt"
-          grep -F "name='bo.goodking.tickets.direct'" "$RUNNER_TEMP/badging.txt"
-          grep -F "versionName='0.3.5'" "$RUNNER_TEMP/badging.txt"
+          grep -F "name='bo.goodking.tickets.flush'" "$RUNNER_TEMP/badging.txt"
+          grep -F "versionName='0.3.6'" "$RUNNER_TEMP/badging.txt"
       - uses: actions/upload-artifact@v4
         with:
-          name: GK-Impresion-0.3.5
+          name: GK-Impresion-0.3.6
           path: ${{ runner.temp }}/gk-release/*.apk
           if-no-files-found: error
   publish:
@@ -52,7 +52,7 @@ jobs:
           fetch-depth: 0
       - uses: actions/download-artifact@v4
         with:
-          name: GK-Impresion-0.3.5
+          name: GK-Impresion-0.3.6
           path: ${{ runner.temp }}/gk-release
       - name: Publish signed connector
         run: |
@@ -61,14 +61,14 @@ jobs:
           git diff --quiet "$GITHUB_SHA" origin/main -- android-gk-tickets .github/workflows/android-gk-tickets.yml
           git switch -C main origin/main
           mkdir -p downloads
-          file=downloads/GK-Impresion-0.3.5.apk
+          file=downloads/GK-Impresion-0.3.6.apk
           if test -f "$file"; then
             echo "APK version already published; not overwriting"
             exit 1
           fi
-          cp "$RUNNER_TEMP/gk-release/GK-Impresion-0.3.5.apk" "$file"
+          cp "$RUNNER_TEMP/gk-release/GK-Impresion-0.3.6.apk" "$file"
           git add "$file"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "Release verified Good King printer APK 0.3.5"
+          git commit -m "Release verified GK Impresión APK 0.3.6"
           git push origin HEAD:main

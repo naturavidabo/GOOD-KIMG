@@ -1,13 +1,13 @@
-/* Good King 0.9.38: one complete version per active worker. */
-const VERSION='0.9.38';
-const BUILD='2026-12-31-v0938-r1';
+/* Good King 0.9.39: one complete version per active worker. */
+const VERSION='0.9.39';
+const BUILD='2026-12-31-v0939-r1';
 const CACHE_PREFIX='good-king-';
-const CACHE_NAME=CACHE_PREFIX+'v0938-r1-shell';
+const CACHE_NAME=CACHE_PREFIX+'v0939-r1-shell';
 const IMAGE_CACHE_NAME='good-king-v0913-product-images';
 const LEGACY_IMAGE_CACHE='good-king-v097-product-images';
 const IMAGE_LIMIT=8;
 const PRODUCT_IMAGE_HOSTS=new Set(['www.coca-cola.com','images.pexels.com','www.jugosbolivianos.com.bo']);
-const LOCAL_SHELL=['./index.html','./printer-help.html','./printer-setup.html','./printer-flow.html','./styles.css?v=0.9.38','./v094.css?v=0.9.38','./v095.css?v=0.9.38','./compat.css?v=0.9.38','./config.js?v=0.9.38','./good-king.compat.js?v=0.9.38','./manifest.webmanifest?v=0.9.38','./version.json','./assets/logo.jpg','./assets/products/coca-mini.jpg','./assets/products/coca-peque.jpg','./assets/products/salchicha.jpg','./assets/products/huevo.jpg','./assets/products/pollo-pierna.jpg','./assets/products/cuarto-pierna-contra.jpg','./assets/products/pollo-contra.jpg','./assets/products/pollo-pecho.jpg','./assets/products/pollo-ala.jpg','./assets/products/lomo-ref.jpg','./assets/products/salchipapa.jpg','./assets/products/hamb-simple.jpg','./assets/products/salchicarne.jpg','./assets/products/hamb-double.jpg','./assets/products/cuarto-pecho.jpg','./assets/icon-192.png','./assets/icon-512.png','./assets/icon-maskable-512.png','./assets/apple-touch-icon.png','./assets/favicon-64.png'];
+const LOCAL_SHELL=['./index.html','./printer-help.html','./printer-setup.html','./printer-flow.html','./styles.css?v=0.9.39','./v094.css?v=0.9.39','./v095.css?v=0.9.39','./compat.css?v=0.9.39','./config.js?v=0.9.39','./good-king.compat.js?v=0.9.39','./manifest.webmanifest?v=0.9.39','./version.json','./assets/logo.jpg','./assets/products/coca-mini.jpg','./assets/products/coca-peque.jpg','./assets/products/salchicha.jpg','./assets/products/huevo.jpg','./assets/products/pollo-pierna.jpg','./assets/products/cuarto-pierna-contra.jpg','./assets/products/pollo-contra.jpg','./assets/products/pollo-pecho.jpg','./assets/products/pollo-ala.jpg','./assets/products/lomo-ref.jpg','./assets/products/salchipapa.jpg','./assets/products/hamb-simple.jpg','./assets/products/salchicarne.jpg','./assets/products/hamb-double.jpg','./assets/products/cuarto-pecho.jpg','./assets/icon-192.png','./assets/icon-512.png','./assets/icon-maskable-512.png','./assets/apple-touch-icon.png','./assets/favicon-64.png'];
 const absolute=p=>new URL(p,self.registration.scope).href;
 const SHELL_URLS=new Set(LOCAL_SHELL.map(absolute));
 const COMPLETE=absolute('./__shell_complete__');

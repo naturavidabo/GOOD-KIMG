@@ -1,3 +1,7 @@
+## 0.9.39 — GK Impresión 0.3.6
+- Cada imagen termina con salto de línea y avance de papel antes de devolver el control; corrige la omisión descrita por SUNMI. El conector no carga un pedido 9000 al abrirse; solo permite avanzar la salida pendiente.
+- Ante ticket equivocado o ausente se detiene la impresión sin reenviar, ni perder la venta.
+
 ## 0.9.38 — impresión directa, conector 0.3.5
 - En Chrome/SUNMI, una sola ruta versionada. Cliente primero; después de comprobarlo, Imprimir cocina; al comprobar cocina, Seguir vendiendo. Sin campo de nombre ni confirmación duplicada.
 - Copias congeladas por pedido, identificador único y validación número/tipo. El conector usa envío directo sin abrir/cerrar/confirmar el búfer transaccional.

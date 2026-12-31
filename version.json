@@ -1,1 +1,1 @@
-{"version":"0.9.38","build":"2026-12-31-v0938-r1","notes":"Impresión directa: cliente primero, cocina después, pedido congelado por copia; conector 0.3.5; sin campo nombre. Caja y datos sin cambios."}
+{"version":"0.9.39","build":"2026-12-31-v0939-r1","notes":"GK Impresión 0.3.6 finaliza cada imagen con salto de línea y avance de papel; ante ticket equivocado se detiene. Sin cambios a caja ni datos."}

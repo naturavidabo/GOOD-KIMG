@@ -25,9 +25,9 @@
     if(embeddedPrinter)return 'compat';
     // Chrome/Android uses only the current standalone protocol. The old embedded APK
     // keeps its private route, since it cannot open the external connector.
-    return android?'tickets35':'compat';
+    return android?'tickets36':'compat';
   }
-  function routeLabel(){return printerRoute()==='tickets35'?'GK Impresión · 0.3.5':printerRoute()==='tickets34'?'Good King Impresora integrada · 0.3.4':'Conector compatible 0.1.2';}
+  function routeLabel(){return printerRoute()==='tickets36'?'GK Impresión · 0.3.6':printerRoute()==='tickets34'?'Good King Impresora integrada · 0.3.4':'Conector compatible 0.1.2';}
 
 
   document.documentElement.classList.toggle('gk-native-pos',android);
@@ -85,11 +85,11 @@
   function updatePrintFlow(){
     var main=document.getElementById('printSunmiCompatBtn'),retry=document.getElementById('gkRetryClientBtn'),step=document.getElementById('gkPrintStep'),confirm=document.getElementById('gkPrintConfirmBtn');
     if(main){main.hidden=!!(android&&(nativeBusy||printStage==='done'||(verifyCopy&&pendingCopy==='kitchen')));main.textContent=copyMode==='both'?(printStage==='cut'||(verifyCopy&&pendingCopy==='client')?'Imprimir cocina':'Imprimir'):(copyMode==='client'?'Imprimir cliente':'Imprimir cocina');}
-    if(retry){retry.hidden=!(android&&verifyCopy);retry.textContent='No salió · reintentar';}
+    if(retry){retry.hidden=!(android&&verifyCopy);retry.textContent='No salió / ticket equivocado';}
     if(confirm){confirm.hidden=true;}
     var done=document.getElementById('printDoneBtn');if(done){done.hidden=android&&(nativeBusy||(verifyCopy&&pendingCopy==='client')||printStage==='cut');done.textContent=(printStage==='done'||(verifyCopy&&pendingCopy==='kitchen'))?'Seguir vendiendo':'Listo sin imprimir';}
     var nameRow=document.querySelector?document.querySelector('.gk-ticket-name'):null;if(nameRow)nameRow.hidden=true;
-    if(step){step.hidden=!android||!currentSale||(!verifyCopy&&printStage==='client');step.textContent=verifyCopy?'Comprueba el papel: pedido '+currentSale.orderNumber+' · '+(pendingCopy==='kitchen'?'COCINA. Si es correcto, sigue vendiendo.':'CLIENTE. Si es correcto, separa el papel e imprime cocina.'):printStage==='cut'?'Separa el papel del cliente.':printStage==='done'?'Tickets revisados.':'';}
+    if(step){step.hidden=!android||!currentSale||(!verifyCopy&&printStage==='client');step.textContent=verifyCopy?'Pedido '+currentSale.orderNumber+' · '+(pendingCopy==='kitchen'?'COCINA':'CLIENTE')+' — revisa el papel.':printStage==='cut'?'Separa el papel del cliente.':printStage==='done'?'Tickets revisados.':'';}
     var selected=android?actualCopy():copyMode;
     document.documentElement.classList.toggle('gk-copy-kitchen',selected==='kitchen');
     document.documentElement.classList.toggle('gk-copy-client',selected==='client');
@@ -111,8 +111,9 @@
   }
   function retryPrinted(event){
     if(!verifyCopy||nativeBusy)return;
-    if(typeof window.confirm==='function'&&!window.confirm('¿Comprobaste que no salió la copia del pedido '+currentSale.orderNumber+'?'))return;
-    var copy=pendingCopy;verifyCopy=false;updatePrintFlow();dispatchSale(event,copy);
+    // Wrong or missing paper must halt the sequence, never send another copy automatically.
+    if(event)event.preventDefault();
+    verifyCopy=false;pendingCopy='';nativeJob='';printStage='done';resetNative('Impresión detenida. El pedido sigue guardado. Revisa la salida pendiente en GK Impresión antes de reimprimir.');updatePrintFlow();
   }
   var testTicket='GOOD KING\nPEDIDO 9000\nCLIENTE\nPRUEBA DE IMPRESORA 58 MM\n--------------------------------\n01234567890123456789012345678901\nImpresion correcta si se lee todo.\n';
   // Explicit Android intent. Chrome can fall back to a local help page, never a blank URL.
@@ -123,7 +124,7 @@
     if(typeof ticket!=='string'||!ticket.trim()||ticket.length>7000)throw new Error('Ticket vacío o demasiado largo.');
     var fallback=new URL('printer-help.html',document.baseURI).href;
     jobId=jobId||'pedido-'+Date.now()+'-'+(++jobSequence);
-    var direct=mode==='tickets35',sync=mode==='tickets34',scheme=direct?'gkprintdirect':sync?'gkprintone':'goodkingprint',pkg=direct?'bo.goodking.tickets.direct':sync?'bo.goodking.tickets.one':'bo.goodking.print.compat';
+    var direct=mode==='tickets36',sync=mode==='tickets34',scheme=direct?'gkprintflush':sync?'gkprintone':'goodkingprint',pkg=direct?'bo.goodking.tickets.flush':sync?'bo.goodking.tickets.one':'bo.goodking.print.compat';
     var identity='';if(direct){var lines=ticket.split('\n'),order=(lines[1]||'').trim().match(/^PEDIDO (\d+)$/),copy=(lines[2]||'').trim();if(!order||!(/^(CLIENTE|COCINA)$/).test(copy))throw new Error('No se pudo identificar el pedido y la copia.');identity=';S.order='+encodeURIComponent(order[1])+';S.copy='+copy;}
     return 'intent://print/'+encodeURIComponent(jobId)+'#Intent;scheme='+scheme+';package='+pkg+';action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;S.ticket='+encodeURIComponent(ticket)+';S.jobId='+encodeURIComponent(jobId)+identity+';S.browser_fallback_url='+encodeURIComponent(fallback)+';end';
 

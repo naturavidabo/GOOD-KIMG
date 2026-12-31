@@ -15,7 +15,7 @@ import com.sunmi.peripheral.printer.*;
 
 /** An intent carries one copy only. Paper confirmation is explicit, not inferred from a callback. */
 public final class PrintActivity extends Activity {
-    private static final String TEST="GOOD KING\nPEDIDO 9000\nCLIENTE\nPARA LA MESA\nPRUEBA DE IMPRESORA\n--------------------------------\n1 x Hamburguesa\nTOTAL: Bs 18.00\nGracias por su compra";
+
     private final Handler ui=new Handler(Looper.getMainLooper());
     private volatile SunmiPrinterService service;
     private boolean destroyed,bound,busy,attempted,invalid,autoStart,connectionPending;
@@ -40,12 +40,12 @@ public final class PrintActivity extends Activity {
     private void readRequest(Intent intent){
         token++;busy=false;attempted=false;ticket=extra(intent,"ticket");requestId=extra(intent,"jobId");
         boolean launcher=Intent.ACTION_MAIN.equals(intent.getAction());
-        if(launcher){ticket=TEST;requestId="test-"+System.currentTimeMillis();}
+        if(launcher){ticket="";requestId="";}
         String[] lines=ticket.split("\n");kindName=lines.length>2?lines[2].trim():"";
         int orders=0,copies=0;
         for(String line:lines){String t=line.trim();if(t.startsWith("PEDIDO "))orders++;if(t.equals("CLIENTE")||t.equals("COCINA"))copies++;}
         invalid=orders!=1||copies!=1||!kindName.matches("CLIENTE|COCINA")||!requestId.matches("[A-Za-z0-9_-]{1,180}")||!extra(intent,"kitchenTicket").isEmpty();
-        if("bo.goodking.tickets.direct".equals(getPackageName())&&!launcher) {
+        if("bo.goodking.tickets.flush".equals(getPackageName())&&!launcher) {
             String expectedOrder=extra(intent,"order"),expectedCopy=extra(intent,"copy");
             invalid=invalid||!expectedOrder.matches("[0-9]+")||!find("PEDIDO ","").equals("PEDIDO "+expectedOrder)||!kindName.equals(expectedCopy);
         }
@@ -59,6 +59,13 @@ public final class PrintActivity extends Activity {
     }
     private void refresh(){
         if(destroyed)return;
+        if(Intent.ACTION_MAIN.equals(getIntent().getAction())){
+            heading.setText("GK Impresión 0.3.6");kind.setText("Diagnóstico sin ventas");
+            primary.setText(busy?"Avanzando papel…":connectionPending?"Conectando…":service==null?"Conectar impresora":"Sacar papel pendiente");
+            primary.setEnabled(!busy&&!connectionPending);confirm.setVisibility(View.GONE);exit.setVisibility(busy?View.GONE:View.VISIBLE);
+            exit.setText("Volver");status.setText(busy?"Esperando avance de papel.":service==null?"Conecta la impresora para revisar la salida.":"Este botón solo avanza papel pendiente; no registra ni envía ningún pedido.");
+            return;
+        }
         heading.setText(find("PEDIDO ","Impresión"));
         kind.setText(kindName+" · "+find("PARA ",""));
         primary.setText(busy?"Enviando…":connectionPending?"Conectando…":attempted?"No salió · reintentar":service==null?"Conectar impresora":"Imprimir "+kindName.toLowerCase());
@@ -87,9 +94,9 @@ public final class PrintActivity extends Activity {
         status=new TextView(this);status.setTextSize(17);status.setTextColor(Color.DKGRAY);status.setGravity(Gravity.CENTER);status.setPadding(0,18,0,18);box.addView(status);
         confirm=new Button(this);confirm.setText("Sí, salió el ticket");confirm.setTextColor(Color.WHITE);confirm.setBackgroundColor(0xff08783d);confirm.setTextSize(19);confirm.setAllCaps(false);confirm.setMinHeight(56);confirm.setOnClickListener(v->finishResult(true));box.addView(confirm,new LinearLayout.LayoutParams(-1,-2));
         primary=new Button(this);primary.setTextColor(Color.WHITE);primary.setBackgroundColor(0xffc5101b);primary.setTextSize(17);primary.setAllCaps(false);primary.setMinHeight(52);
-        primary.setOnClickListener(v->{if(attempted){new android.app.AlertDialog.Builder(this).setMessage("¿Comprobaste que no salió esta copia?").setNegativeButton("Cancelar",null).setPositiveButton("Reintentar",(d,w)->{attempted=false;if(service==null){autoStart=true;connect();}else print();}).show();}else if(service==null){autoStart=true;connect();}else print();});box.addView(primary,new LinearLayout.LayoutParams(-1,-2));
+        primary.setOnClickListener(v->{if(Intent.ACTION_MAIN.equals(getIntent().getAction())){if(service==null)connect();else feedOnly();return;}if(attempted){new android.app.AlertDialog.Builder(this).setMessage("¿Comprobaste que no salió esta copia?").setNegativeButton("Cancelar",null).setPositiveButton("Reintentar",(d,w)->{attempted=false;if(service==null){autoStart=true;connect();}else print();}).show();}else if(service==null){autoStart=true;connect();}else print();});box.addView(primary,new LinearLayout.LayoutParams(-1,-2));
         exit=new Button(this);exit.setText("Volver sin confirmar");exit.setAllCaps(false);exit.setOnClickListener(v->finishResult(false));box.addView(exit,new LinearLayout.LayoutParams(-1,-2));
-        setContentView(box);refresh();if(!invalid&&!attempted)box.post(this::connect);else if(attempted)box.post(this::connect);
+        setContentView(box);refresh();if(Intent.ACTION_MAIN.equals(getIntent().getAction())||(!invalid&&!attempted)||attempted)box.post(this::connect);
     }
     private void connect(){
         if(destroyed||busy||connectionPending)return;connectionPending=true;
@@ -97,9 +104,24 @@ public final class PrintActivity extends Activity {
         catch(Exception ignored){bound=false;}
         if(!bound){service=null;connectionPending=false;refresh();}else{refresh();ui.postDelayed(()->{if(!destroyed&&service==null){connectionPending=false;refresh();}},6000);}
     }
+    private void feedOnly(){
+        final SunmiPrinterService p=service;if(p==null||busy)return;
+        busy=true;final int attempt=++token;refresh();
+        ui.postDelayed(()->submitted(attempt,false),15000);
+        new Thread(()->{try{
+            // Explicit diagnostic: no new ticket is submitted, only end any pending line and feed paper.
+            p.printText("\n",null);p.lineWrap(3,new InnerResultCallback(){
+                @Override public void onRunResult(boolean ok)throws RemoteException{ui.post(()->submitted(attempt,ok));}
+                @Override public void onReturnString(String s)throws RemoteException{}
+                @Override public void onRaiseException(int code,String msg)throws RemoteException{ui.post(()->submitted(attempt,false));}
+                @Override public void onPrintResult(int code,String msg)throws RemoteException{ui.post(()->submitted(attempt,code==0));}
+            });
+        }catch(Exception e){ui.post(()->submitted(attempt,false));}},"gk-paper-feed").start();
+    }
     private void submitted(int attempt,boolean accepted){
         if(destroyed||attempt!=token||!busy)return;busy=false;attempted=true;refresh();
-        if(accepted && !Intent.ACTION_MAIN.equals(getIntent().getAction())) { finishResult(true); return; }
+        if(Intent.ACTION_MAIN.equals(getIntent().getAction())){status.setText(accepted?"Avance solicitado. Retira cualquier ticket viejo que salga y vuelve a Good King.":"No se confirmó el avance; mira el papel antes de repetir.");return;}
+        if(accepted) { finishResult(true); return; }
         if(!accepted)status.setText("El envío no fue confirmado. Comprueba el papel antes de reintentar.");
     }
     private void print(){
@@ -110,6 +132,13 @@ public final class PrintActivity extends Activity {
         refresh();ui.postDelayed(()->submitted(attempt,false),12000);
         new Thread(()->{
             try{
+                // Acceptance of the image is NOT the end of a physical job. Only the final paper feed returns.
+                InnerResultCallback intermediate=new InnerResultCallback(){
+                    @Override public void onRunResult(boolean ok)throws RemoteException{if(!ok)ui.post(()->submitted(attempt,false));}
+                    @Override public void onReturnString(String s)throws RemoteException{}
+                    @Override public void onRaiseException(int code,String msg)throws RemoteException{ui.post(()->submitted(attempt,false));}
+                    @Override public void onPrintResult(int code,String msg)throws RemoteException{if(code!=0)ui.post(()->submitted(attempt,false));}
+                };
                 InnerResultCallback callback=new InnerResultCallback(){
                     @Override public void onRunResult(boolean ok)throws RemoteException{ui.post(()->submitted(attempt,ok));}
                     @Override public void onReturnString(String s)throws RemoteException{}
@@ -117,8 +146,11 @@ public final class PrintActivity extends Activity {
                     @Override public void onPrintResult(int code,String msg)throws RemoteException{ui.post(()->submitted(attempt,code==0));}
                 };
                 Bitmap bitmap=render(output);
-                // One direct submission. Do not enter, exit or commit the shared transaction buffer.
-                if(bitmap==null)p.printText(output+"\n\n\n",callback);else p.printBitmap(bitmap,callback);
+                // SUNMI official BitmapActivity/print helper: a bitmap without a subsequent line feed
+                // is kept in cache. End this SAME ticket, then feed the paper, before returning.
+                if(bitmap==null)p.printText(output+"\n",intermediate);
+                else {p.printBitmap(bitmap,intermediate);p.printText("\nFIN "+find("PEDIDO ","PEDIDO")+" "+kindName+"\n",intermediate);}
+                p.lineWrap(3,callback);
             }catch(Exception|OutOfMemoryError e){ui.post(()->submitted(attempt,false));}
         },"gk-one-copy").start();
     }
