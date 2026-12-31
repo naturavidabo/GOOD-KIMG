@@ -1,3 +1,7 @@
+## 0.9.41 — GK Impresión 0.3.7
+- Validación física del 0.3.6: pedido 9 limonada Bs 3, cliente y cocina correctos; Seguir vendiendo visible.
+- Mantiene el cierre de imagen con texto y avance; imprime la última línea real (no FIN PEDIDO), una sola vez. Elimina el botón de confirmación/reintento del conector y el parpadeo antes de volver.
+
 ## 0.9.40
 - Arregla botón Seguir vendiendo oculto en paso cocina; oculta ayuda y reintentos del flujo de venta. Conserva Listo sin imprimir, Imprimir cocina y X para detener si el papel no corresponde. Mismo conector 0.3.6; sin cambios caja o Supabase.
 

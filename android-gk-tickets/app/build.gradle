@@ -3,11 +3,11 @@ android {
     namespace 'bo.goodking.print'
     compileSdk 35
     defaultConfig {
-        applicationId 'bo.goodking.tickets.flush'
+        applicationId 'bo.goodking.tickets.clean'
         minSdk 23
         targetSdk 35
         versionCode 1
-        versionName '0.3.6'
+        versionName '0.3.7'
     }
 }
 dependencies { implementation 'com.sunmi:printerlibrary:1.0.18' }

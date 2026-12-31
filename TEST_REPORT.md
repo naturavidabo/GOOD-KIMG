@@ -1,3 +1,11 @@
+# Good King 0.9.41 · Pulido tras éxito físico
+
+- Usuario confirmó impresión física de pedido 9 cliente y cocina sin desfase, y botón Seguir vendiendo visible. Observó FIN PEDIDO y parpadeo de pantalla de confirmación.
+- Ajuste limitado: separar última línea existente y enviarla como texto de cierre antes del avance; no se añade rótulo. Retorno directo antes de refrescar; sin botones de verificación/reintento en el conector.
+- Pruebas estáticas/protocolo, compilación CI y prueba física de formato aún por verificar. Sin cambios a caja ni Supabase.
+
+---
+
 # Good King 0.9.40 · Botón Seguir vendiendo
 
 - Prueba del usuario 0.9.38: tras enviar cocina faltaba Seguir vendiendo. Causa verificada en condición UI: printStage=cut seguía ocultando botón incluso al regresar con pendingCopy=kitchen.
