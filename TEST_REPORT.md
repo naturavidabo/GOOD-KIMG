@@ -1,3 +1,10 @@
+# Good King 0.9.40 · Botón Seguir vendiendo
+
+- Prueba del usuario 0.9.38: tras enviar cocina faltaba Seguir vendiendo. Causa verificada en condición UI: printStage=cut seguía ocultando botón incluso al regresar con pendingCopy=kitchen.
+- Se añade aserción de visibilidad del botón, ayuda/reintentos ocultos y salida sin nuevo ticket ante fallo de apertura. Conector 0.3.6 intacto. No se registran ventas de prueba.
+
+---
+
 # Good King 0.9.39 · Corrección de salida diferida
 
 - Reporte físico del cliente: primer envío de cliente 5 sacó el ticket de prueba 9000; al enviar cocina 5 salió cliente 5; al reintentar apareció cocina 5. Esto prueba desfase de una solicitud.

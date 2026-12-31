@@ -2,7 +2,7 @@ const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/st
 let nav=[],job=0,timers=new Map(),returned=0;
 const byId={},listeners={},windows={};
 function node(){return {hidden:false,disabled:false,textContent:'',value:'',addEventListener(type,fn){this[type]=fn;},classList:{toggle(){},add(){}}};}
-['printSunmiCompatBtn','testSunmiCompatBtn','gkPrintStatus','gkTestPrintStatus','ticketFormat','ticketCopy','gkPrinterHelp','gkPrintStep','gkRetryClientBtn','gkPrintConfirmBtn','printDoneBtn'].forEach(id=>byId[id]=node());
+['printSunmiCompatBtn','testSunmiCompatBtn','gkPrintStatus','gkTestPrintStatus','ticketFormat','ticketCopy','gkPrinterHelp','gkPrintStep','gkRetryClientBtn','gkPrintConfirmBtn','printDoneBtn','dismissPrint'].forEach(id=>byId[id]=node());
 byId.printDoneBtn.click=()=>returned++;
 const location={set href(v){nav.push(v)},get href(){return 'https://example.invalid/GOOD-KIMG/'}};
 const document={baseURI:location.href,visibilityState:'visible',documentElement:node(),head:{appendChild(){}},createElement:node,getElementById:id=>byId[id]||null,addEventListener:(type,fn)=>listeners[type]=fn};
@@ -24,12 +24,12 @@ assert.doesNotMatch(receipt(nav[0]),/COCINA|MUTADO/);assert(!nav[0].includes('S.
 const job1=receipt(nav[0],'jobId');back();assert.equal(returned,0);assert(byId.gkPrintConfirmBtn.hidden);assert(!byId.printSunmiCompatBtn.hidden);assert.equal(byId.printSunmiCompatBtn.textContent,'Imprimir cocina');assert(!g.printComplete());
 // The kitchen button is itself the operator's check that the client paper is correct.
 g.nativeCompat();g.nativeCompat();assert.equal(nav.length,2);assert.match(receipt(nav[1]),/PEDIDO 4[\s\S]*COCINA[\s\S]*HAMBURGUESA/);assert.doesNotMatch(receipt(nav[1]),/CLIENTE|MUTADO/);
-const job2=receipt(nav[1],'jobId');assert.notEqual(job1,job2);assert.equal(g.nativeResult(job1,true),false);back();assert(!g.printComplete());assert.equal(byId.printDoneBtn.textContent,'Seguir vendiendo');assert(g.finishKitchen());assert(g.printComplete());
+const job2=receipt(nav[1],'jobId');assert.notEqual(job1,job2);assert.equal(g.nativeResult(job1,true),false);back();assert(!g.printComplete());assert.equal(byId.printDoneBtn.textContent,'Seguir vendiendo');assert.equal(byId.printDoneBtn.hidden,false,'Seguir vendiendo MUST be visible after kitchen');assert(byId.gkRetryClientBtn.hidden);assert(byId.gkPrinterHelp.hidden);assert(g.finishKitchen());assert(g.printComplete());
 g.setSale(b);g.nativeCompat();const job3=receipt(nav[2],'jobId');assert.match(receipt(nav[2]),/PEDIDO 5[\s\S]*CLIENTE[\s\S]*Coca Cola/);assert.doesNotMatch(receipt(nav[2]),/PEDIDO 4|Hamburguesa|COCINA/);
 assert.equal(g.nativeResult(job2,true),false);assert.equal(g.nativeResult(job3,true),true);assert(!g.printComplete());g.nativeCompat();const job4=receipt(nav[3],'jobId');assert.match(receipt(nav[3]),/PEDIDO 5[\s\S]*COCINA[\s\S]*COCA COLA/);assert.equal(g.nativeResult(job4,true),true);assert(!g.printComplete());g.finishKitchen();assert(g.printComplete());assert.equal(new Set([job1,job2,job3,job4]).size,4);
 g.setSale(b);g.nativeCompat();for(const [id,fn] of [...timers]){timers.delete(id);fn();}
 assert(byId.gkPrintConfirmBtn.hidden);assert(!g.printComplete());assert.equal(nav.length,5);
-byId.gkRetryClientBtn.click({preventDefault(){}});assert.equal(nav.length,5,'incorrect paper must not trigger another job');assert(g.printComplete());
+assert(byId.printSunmiCompatBtn.hidden,'known opening failure cannot offer kitchen');assert(!byId.printDoneBtn.hidden,'can leave failing print');g.finishKitchen();assert.equal(nav.length,5,'failed opening must not trigger another job');assert(g.printComplete());
 assert.equal(returned,0);
 const native=fs.readFileSync('android-gk-tickets/app/src/main/java/bo/goodking/print/PrintActivity.java','utf8');
 assert.doesNotMatch(native,/p\.(enterPrinterBuffer|exitPrinterBuffer|commitPrinterBuffer)/);

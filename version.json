@@ -1,1 +1,1 @@
-{"version":"0.9.39","build":"2026-12-31-v0939-r1","notes":"GK Impresión 0.3.6 finaliza cada imagen con salto de línea y avance de papel; ante ticket equivocado se detiene. Sin cambios a caja ni datos."}
+{"version":"0.9.40","build":"2026-12-31-v0940-r1","notes":"Solo flujo de impresión: Imprimir/Listo sin imprimir, Imprimir cocina y Seguir vendiendo visible. Conector GK Impresión 0.3.6 sin cambios."}

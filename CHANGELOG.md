@@ -1,3 +1,6 @@
+## 0.9.40
+- Arregla botón Seguir vendiendo oculto en paso cocina; oculta ayuda y reintentos del flujo de venta. Conserva Listo sin imprimir, Imprimir cocina y X para detener si el papel no corresponde. Mismo conector 0.3.6; sin cambios caja o Supabase.
+
 ## 0.9.39 — GK Impresión 0.3.6
 - Cada imagen termina con salto de línea y avance de papel antes de devolver el control; corrige la omisión descrita por SUNMI. El conector no carga un pedido 9000 al abrirse; solo permite avanzar la salida pendiente.
 - Ante ticket equivocado o ausente se detiene la impresión sin reenviar, ni perder la venta.

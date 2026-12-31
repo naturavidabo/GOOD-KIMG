@@ -122,7 +122,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 /* Compact operating screen; the physical ticket is not an on-screen full-size preview. */
 .gk-native-pos #printDialog{width:calc(100% - 28px)!important;max-width:430px!important;max-height:calc(100vh - 32px)!important;box-sizing:border-box;overflow:auto}
 .gk-native-pos #printDialog .print-preview{padding:16px!important;min-height:0!important}
-.gk-native-pos #printContent,.gk-native-pos #printDialog .gk-print-select,.gk-native-pos #printDialog #dismissPrint{display:none!important}
+.gk-native-pos #printContent,.gk-native-pos #printDialog .gk-print-select{display:none!important}
 .gk-native-pos #printDialog .dialog-title-row{margin-bottom:4px}
 .gk-native-pos #printDialogTitle{font-size:25px!important;margin:0}
 .gk-native-pos .gk-print-info{font-size:15px;color:#4c4343;margin:4px 0 12px}
@@ -254,3 +254,5 @@ html.gk-portrait-fallback #salesView{min-height:0!important}
 #gkPrintStep{font-size:16px!important;font-weight:800!important;color:#242424!important}
 
 .gk-native-pos #printDialog #printDoneBtn[hidden],.gk-native-pos #printDialog #gkPrintConfirmBtn[hidden]{display:none!important}
+
+.gk-native-pos #printDialog #dismissPrint[hidden],.gk-native-pos #printDialog #gkPrinterHelp[hidden]{display:none!important}
