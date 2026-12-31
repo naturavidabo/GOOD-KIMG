@@ -1,3 +1,7 @@
+## 0.9.45
+- Supabase GOOD KING: propietario autorizó y confirmó eliminación de pedidos de prueba 1–12. Se retiran sus UUID de históricos y colas locales; recalcula contador, conserva caja y productos, impide reenvío desde versión actual.
+- Se retiran botones manuales de sincronizar, se conserva sincronización automática y recuperación excepcional.
+
 ## 0.9.44
 - Usuario confirmó físicamente pedido 10 huevo: cliente, cocina, texto limpio, botón Seguir vendiendo. Chrome podía no emitir evento de visibilidad y mostraba una falsa alarma. Ahora espera y deja siguiente paso/volver sin avisar error por ausencia de evento, sin reenviar; error explícito sigue visible.
 

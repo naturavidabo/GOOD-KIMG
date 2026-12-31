@@ -1,7 +1,7 @@
 'use strict';
 
 const APP_ID = 'good-king';
-const APP_VERSION = '0.9.44';
+const APP_VERSION = '0.9.45';
 const PUBLIC_CONFIG = window.GOOD_KING_CONFIG || {};
 const PUBLIC_CONFIG_VERSION = String(PUBLIC_CONFIG.configVersion || 'unknown');
 const PUBLIC_CONFIG_BUILD = String(PUBLIC_CONFIG.build || 'unknown');
@@ -1839,7 +1839,7 @@ async function completeAuthentication(session, options={}) {
   const verified=await loadRemoteUserContext(session,options.allowCache !== false,prior);
   authSession=verified.offline?null:session;
   authContext=verified;
-  if(!verified.offline&&await resetTrialDataV0935(verified)){await loadCash();await repairOrderCounters();await refreshOrderNumber();await refreshStatus();}
+  if(!verified.offline){const namedReset=await purgeNamedTrialSalesV0945(verified),oldReset=await resetTrialDataV0935(verified);if(namedReset||oldReset){await loadCash();await repairOrderCounters();await refreshOrderNumber();await refreshStatus();}}
   updateAuthenticatedUI();
   if(!verified.offline)await loadCash();
   hideAuthGate();
@@ -2023,6 +2023,7 @@ function sameRemoteFieldsV0911(current,record){
   return !!current&&Object.keys(record).every(key=>JSON.stringify(current[key])===JSON.stringify(record[key]));
 }
 async function applyRemoteRecordV099(storeName,record,merge=false){
+  if(storeName==='sales'&&retiredNamedSaleV0945(record.id,authContext))return false;
   if((storeName==='sales'||storeName==='cashSessions')&&(prelaunchTrialV0925(record)||(authContext?.businessId===GK_SALES_RESET_BUSINESS_V0935&&retiredTransactionV0935(record))))return false;
   const tx=db.transaction([storeName,'syncQueue'],'readwrite'),done=transactionPromise(tx);
   const store=tx.objectStore(storeName);
@@ -2065,6 +2066,7 @@ async function applyRemoteGroupV099(parentStore,childStore,parent,foreignKey,chi
 async function pushQueueItem(item, deviceId) {
   const client=supabaseClient, businessId=authContext.businessId, userId=authContext.userId;
   let payload=item.payload;
+  if(item.entity==='sales'&&retiredNamedSaleV0945(payload?.id,authContext))return;
   if (item.entity==='cashSessions') {
     const row={id:payload.id,business_id:businessId,business_date:payload.date,opening_amount:Number(payload.openingAmount||0),expected_cash:payload.expectedAmount==null?null:Number(payload.expectedAmount),counted_cash:payload.closingAmount==null?null:Number(payload.closingAmount),difference:payload.difference==null?null:Number(payload.difference),next_fund:payload.nextFund==null?null:Number(payload.nextFund),status:payload.status||'open',opened_by:userId,closed_by:payload.status==='closed'?userId:null,device_id:deviceId,opened_at:payload.openedAt,closed_at:payload.closedAt||null,payload:{app_version:payload.appVersion||APP_VERSION},updated_at:payload.updatedAt||nowIso()};
     const {error}=await client.from('cash_sessions').upsert(row,{onConflict:'id'}); if(error)throw error;
@@ -2417,7 +2419,7 @@ async function renderSettingsModule() {
   return `<div class="maintenance-grid">
     <section class="maintenance-card featured"><h3>Respaldo de seguridad</h3><p>Descarga caja, pedidos, clientes, catálogo y auditoría. La restauración valida integridad antes de reemplazar datos.</p><div class="button-row"><button id="exportBackupBtn" class="primary-action">Descargar respaldo</button><button id="restoreBackupBtn" class="button-light">Restaurar respaldo</button></div><small>Último respaldo interno: ${escapeHTML(lastBackup)} · Se conservan los 5 más recientes.</small></section>
     <section class="maintenance-card"><h3>Instalación y actualización</h3><p>${pwa.standalone ? 'Good King está instalada como aplicación.' : 'Instala la PWA o repara caché y Service Worker sin borrar IndexedDB.'}</p><div class="button-row"><button id="settingsInstallBtn" class="secondary-action">${pwa.standalone ? 'Ver instalación':'Instalar app'}</button><button id="settingsCheckUpdateBtn" class="secondary-action">Buscar actualización</button><button id="settingsRepairPwaBtn" class="button-light">Reparar instalación</button><button id="settingsForceUpdateBtn" class="button-light">Forzar actualización</button></div><small>Versión actual: V${APP_VERSION} · HTTPS: ${pwa.secureContext?'sí':'no'} · SW: ${pwa.controlled?'activo':'preparando'} · cachés: ${pwa.caches.length}</small></section>
-    <section class="maintenance-card"><h3>Supabase y acceso remoto</h3><p>${authContext ? `${escapeHTML(authContext.displayName)} · ${escapeHTML(roleLabel(authContext.role))} · ${authContext.offline ? 'modo local':'sesión autenticada'}` : 'Sin sesión autenticada.'}</p><div class="button-row"><button id="configureSupabaseBtn" class="secondary-action">Ver conexión</button><button id="syncNowBtn" class="button-light" ${!supabase.enabled || !authContext || authContext.offline ? 'disabled':''}>Sincronizar ahora</button></div><small>${pending} evento(s) por enviar · ${lastSync?.checkedAt ? `última sincronización ${new Date(lastSync.checkedAt).toLocaleString('es-BO')}` : 'todavía no se sincronizó en esta versión'}</small></section>
+    <section class="maintenance-card"><h3>Supabase y acceso remoto</h3><p>${authContext ? `${escapeHTML(authContext.displayName)} · ${escapeHTML(roleLabel(authContext.role))} · ${authContext.offline ? 'modo local':'sesión autenticada'}` : 'Sin sesión autenticada.'}</p><div class="button-row"><button id="configureSupabaseBtn" class="secondary-action">Ver conexión</button></div><small>${pending} evento(s) por enviar · ${lastSync?.checkedAt ? `última sincronización ${new Date(lastSync.checkedAt).toLocaleString('es-BO')}` : 'todavía no se sincronizó en esta versión'}</small></section>
     <section class="maintenance-card"><h3>Verificación integral</h3><p>Revisa duplicados, totales, cajas, clientes, catálogo y cola de sincronización.</p><div class="button-row"><button id="verifyDataBtn" class="secondary-action">Verificar ahora</button><button id="exportDiagnosticsBtn" class="button-light">Descargar diagnóstico</button></div><small>${health ? `Última revisión: ${new Date(health.checkedAt).toLocaleString('es-BO')} · ${health.errors.length} error(es)` : 'Todavía no se realizó una revisión.'}</small></section>
     <section class="maintenance-card"><h3>Protección del navegador</h3><p>${storage.persisted ? 'El almacenamiento está marcado como persistente.' : 'Solicita protección y conserva copias descargadas.'}</p><button id="persistStorageBtn" class="secondary-action">Solicitar protección</button><small>Uso: ${usageMb} MB de ${quotaMb} MB estimados.</small></section>
     <section class="maintenance-card"><h3>Estado de registros</h3><div class="record-counts"><span>Ventas <b>${counts.sales}</b></span><span>Cajas <b>${counts.cashSessions}</b></span><span>Clientes <b>${counts.clients}</b></span><span>Catálogo <b>${counts.productCatalog}</b></span><span>Inventario <b>${counts.inventoryIngredients}</b></span><span>Compras <b>${counts.purchasesLocal}</b></span><span>Gastos <b>${counts.expensesLocal}</b></span><span>Recetas <b>${counts.recipesLocal}</b></span><span>Listas mercado <b>${counts.marketListsLocal}</b></span><span>Pendientes sync <b>${pending}</b></span><span>Errores registrados <b>${counts.appErrors}</b></span></div></section>
@@ -2527,7 +2529,9 @@ async function init() {
   await ensureMetadata();
   await seedSupabaseConfig();
   await resetTrialsV0925();
-  await resetTrialDataV0935(await getCachedAuthContext());
+  const cachedIdentityV0945=await getCachedAuthContext();
+  await purgeNamedTrialSalesV0945(cachedIdentityV0945);
+  await resetTrialDataV0935(cachedIdentityV0945);
   await ensureDefaultCatalog();
   await prepareV05MigrationQueue();
   await getDeviceId();

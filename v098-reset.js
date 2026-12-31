@@ -56,3 +56,37 @@ async function resetTrialDataV0935(context,force=false){
   return true;
 }
 function retiredTransactionV0935Safe(record){return retiredTransactionV0935(record);}
+
+
+// Explicit, sales-only removal authorized by the owner on 2026-12-31.
+// Retire these twelve UUIDs, never an order number or a date range.
+const GK_RETIRED_SALES_V0945=new Set(['7dd5b45d-079c-487d-9f52-7c26472a7ad9','47a090ab-4b4a-4593-ab32-5ed5023802ba','844ac53f-a27d-4913-8d7d-eb3a5c0fc531','b88ff6b4-53c5-4729-8417-e16f8e0a60b3','494006e3-e2bf-4c17-9e25-4af5395c5ac9','12807c37-6d6a-4795-8f7b-bf4b1d130f5c','9c4b0c38-738e-463d-affc-2404c209b382','6fbcea5b-5f81-4215-85ed-91c45d15e042','fed72e5b-8de0-40f9-8d40-393460e5b14d','2f06dd9e-15b4-4f5e-9273-d44f22f37fe1','9fd45cdf-0b41-4e52-a6af-901da412aa9f','4a58cc2a-277e-47d0-8d46-0ac6d7195c09']);
+function retiredNamedSaleV0945(id,context){return context?.businessId===GK_SALES_RESET_BUSINESS_V0935&&GK_RETIRED_SALES_V0945.has(String(id||''));}
+async function purgeNamedTrialSalesV0945(context){
+ if(context?.businessId!==GK_SALES_RESET_BUSINESS_V0935)return false;
+ const names=['appMeta','settings','sales','movements','syncQueue','syncConflicts','auditLogs','inventoryMovementsLocal','inventoryIngredients','clientPayments','clients'];
+ const tx=db.transaction(names,'readwrite'),done=transactionPromise(tx),store=n=>tx.objectStore(n);
+ const marker='retired-sales-v0945';
+ if(await requestPromise(store('appMeta').get(marker))){await done;return false;}
+ const rows={};for(const n of names)rows[n]=await requestPromise(store(n).getAll());
+ const retired=id=>retiredNamedSaleV0945(id,context);
+ const old=rows.sales.filter(s=>retired(s.id)), oldIds=new Set(old.map(s=>s.id));
+ for(const id of GK_RETIRED_SALES_V0945)store('sales').delete(id);
+ for(const m of rows.movements)if(retired(m.saleId))store('movements').delete(m.id);
+ const inventoryIds=new Set(),deltas=new Map(),creditIds=new Set(),balances=new Map();
+ for(const m of rows.inventoryMovementsLocal)if(m.referenceType==='sale'&&retired(m.referenceId)){inventoryIds.add(m.id);store('inventoryMovementsLocal').delete(m.id);deltas.set(m.ingredientId,(deltas.get(m.ingredientId)||0)-Number(m.quantity||0));}
+ for(const i of rows.inventoryIngredients)if(deltas.has(i.id))store('inventoryIngredients').put({...i,theoreticalQuantity:Number(i.theoreticalQuantity||0)+deltas.get(i.id)});
+ for(const x of rows.clientPayments)if(retired(x.saleId)){creditIds.add(x.id);store('clientPayments').delete(x.id);balances.set(x.clientId,(balances.get(x.clientId)||0)-Number(x.amount||0)*(x.type==='charge'?1:-1));}
+ for(const c of rows.clients)if(balances.has(c.id))store('clients').put({...c,balance:Number(c.balance||0)+balances.get(c.id)});
+ for(const q of rows.syncQueue){const p=q.payload||{},id=q.entityId||p.id;if((q.entity==='sales'&&retired(id))||(q.entity==='inventoryMovementsLocal'&&(inventoryIds.has(id)||p.referenceType==='sale'&&retired(p.referenceId)))||(q.entity==='clientPayments'&&(creditIds.has(id)||retired(p.saleId))))store('syncQueue').delete(q.id);}
+ for(const c of rows.syncConflicts)if((c.entity==='sales'&&retired(c.entityId))||inventoryIds.has(c.entityId)||creditIds.has(c.entityId))store('syncConflicts').delete(c.id);
+ for(const a of rows.auditLogs)if(a.entity==='sales'&&retired(a.entityId))store('auditLogs').delete(a.id);
+ // Recalculate the historical sequence only for the affected date, never delete a valid future order.
+ const dates=new Set(['2026-12-31',...old.map(x=>x.date).filter(Boolean)]);
+ const remaining=rows.sales.filter(x=>!retired(x.id));
+ for(const date of dates){const key='order-counter-'+date,max=Math.max(0,...remaining.filter(x=>x.date===date).map(x=>Number(x.orderNumber||0)));if(max)store('settings').put({id:key,value:max,updatedAt:nowIso()});else store('settings').delete(key);}
+ store('appMeta').put({id:marker,completedAt:nowIso(),removed:oldIds.size});
+ await done;
+ try{sessionStorage.removeItem('gk-print-attempt');}catch(e){}
+ return true;
+}

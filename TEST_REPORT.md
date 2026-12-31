@@ -1,3 +1,10 @@
+# Good King 0.9.45 · Retiro exclusivamente de ensayos
+
+- Producción GOOD KING: después de delete de 12 UUID confirmados, 0 ventas, 0 líneas, 25 productos, 1 caja abierta con fondo Bs 50. No se modificó caja, catálogo, usuarios o permisos.
+- Prueba de IndexedDB local: retira únicamente UUID de prueba y registros dependientes; conserva caja, otros pedidos y catálogo. Sin botón manual de sincronización, sin cambios en el controlador.
+
+---
+
 # Good King 0.9.44 · Sin falsa alarma de impresión
 
 - Prueba física usuario 0.9.42 + GK Impresión 0.3.7: pedido 10 cliente huevo tradicional, QR, Gracias por su compra; cocina pedido 10; botón Seguir vendiendo. Sin FIN PEDIDO. Reportó aviso de apertura no confirmada aunque salió papel.

@@ -1,1 +1,1 @@
-{"version":"0.9.44","build":"2026-12-31-v0944-r1","notes":"Elimina falso aviso del navegador cuando el conector regresa rápido; mantiene error real y cierre manual. Incluye ingreso limpio; GK Impresión 0.3.7 no cambia."}
+{"version":"0.9.45","build":"2026-12-31-v0945-r1","notes":"Retira del historial local exactamente las 12 ventas de prueba ya borradas en Supabase. Caja y catálogo intactos; sincronización automática sin botón manual. GK Impresión 0.3.7 sin cambios."}
