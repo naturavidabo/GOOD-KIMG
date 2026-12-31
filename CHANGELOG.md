@@ -1,3 +1,7 @@
+## 0.9.33
+
+- Tras recuperar un pedido anterior, detiene la confirmación del carrito y exige revisar Pedidos antes de un nuevo intento; nunca crea otro cobro automáticamente. Incluye la reparación de caja 0.9.32 y el APK publicado.
+
 ## 0.9.32
 
 - Verifica la caja y numeración de pedidos en Supabase antes de guardar.

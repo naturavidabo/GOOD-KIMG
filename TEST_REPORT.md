@@ -1,7 +1,7 @@
-# Good King 0.9.32 · Pruebas de recuperación de caja y conector
+# Good King 0.9.33 · Pruebas de recuperación de caja y conector
 
 - Supabase de producción: consulta de registros y logs en modo lectura; identificado HTTP 409 / SQLSTATE 23503 en `sales_cash_session_id_fkey`. No se crearon ventas de prueba ni se modificaron datos remotos.
-- Prueba de recuperación aislada con IndexedDB simulado y respuestas Supabase controladas: identificadores de venta y línea persistentes, enlace de sesión válido, movimiento de caja, rechazo de números duplicados y sesiones ambiguas o cerradas; numeración actualizada desde nube.
+- Prueba de recuperación aislada con IndexedDB simulado y respuestas Supabase controladas: identificadores de venta y línea persistentes, enlace de sesión válido, movimiento de caja, rechazo de números duplicados y sesiones ambiguas o cerradas; numeración actualizada desde nube; al recuperar pedidos anteriores, detiene el carrito antes de permitir un nuevo cobro.
 - Pruebas de compatibilidad ES2017, modo exclusivamente en línea, confirmación de pedido, protocolo de impresión y orientación vertical: superadas.
 - APK 0.3.3: recuperado del artifact 18285261598 de la ejecución 52827383483; se verificó por SHA-256 del ZIP y la descarga pública coincidió byte por byte. El job Android pasó la verificación de firma e identidad.
 - Pruebas de interfaz Chromium, instalación y actualización física en SUNMI: pendientes; el entorno no tenía un ejecutable Chromium funcional. No confundir pruebas simuladas con una venta real confirmada.

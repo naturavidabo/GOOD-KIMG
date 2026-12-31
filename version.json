@@ -1,1 +1,1 @@
-{"version":"0.9.32","build":"2026-12-30-v0932-r1","notes":"Corrige pedidos rechazados por caja inexistente, reconcilia únicamente referencias verificadas y publica el conector 0.3.3 firmado."}
+{"version":"0.9.33","build":"2026-12-30-v0933-r1","notes":"Verifica caja y numeración en Supabase, recupera pedidos pendientes sin duplicar el cobro y publica el conector 0.3.3 firmado."}

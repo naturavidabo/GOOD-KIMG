@@ -53,7 +53,7 @@ async function reconcileCashJournalV0932(){
       }
       if(!safe)continue;
       // One local transaction keeps the original sale ID, journal and ledger aligned.
-      const tx=db.transaction(['cashSessions','sales','movements','syncQueue','auditLogs'],'readwrite'),done=transactionPromise(tx);
+      const tx=db.transaction(['cashSessions','sales','movements','syncQueue','auditLogs','settings'],'readwrite'),done=transactionPromise(tx);
       const store=n=>tx.objectStore(n),getAll=n=>requestPromise(store(n).getAll());
       const [queue,sales,movements,local]=await Promise.all([getAll('syncQueue'),getAll('sales'),getAll('movements'),requestPromise(store('cashSessions').get(oldId))]);
       const pending=queue.filter(pendingStatusV0932);
@@ -74,6 +74,7 @@ async function reconcileCashJournalV0932(){
       for(const q of freshCash)store('syncQueue').put({...q,status:'synced',syncedAt:ts,updatedAt:ts,lastError:null,nextAttemptAt:null,cashRecoveryV0932:{disposition:'equivalent_remote_opening',canonicalId:target.id,at:ts}});
       if(local&&!otherReferences)store('cashSessions').put({...local,status:'superseded',supersededBy:target.id,reconciledAt:ts});
       if(!pending.some(q=>q.entity==='cashSessions'&&q.payload?.id===target.id))store('cashSessions').put(cloudCashLocalV0932(target));
+      if(saleIds.size)store('settings').put({id:'cash-recovery-review-v0932',value:true,updatedAt:ts});
       store('auditLogs').put({id:uid(),action:'cash_reference_reconciled',entity:'cashSessions',entityId:target.id,details:{previousId:oldId,saleIds:[...saleIds],equivalentOpening:freshCash.length>0},createdAt:ts,appVersion:APP_VERSION});
       await done;repaired+=freshSales.length+freshCash.length;
     }
@@ -104,4 +105,16 @@ async function requireServerCashV0932(){
   if(!prev||Number(prev.value||0)<n)settings.put({id:key,value:n,updatedAt:nowIso()});
   await finished;
   return selected;
+}
+
+// A successful retry of an older order must never automatically submit the current cart.
+async function preflightSaleV0933(){
+  const hadPendingSales=(await pendingOnlineV0930()).some(q=>q.entity==='sales');
+  await onlinePreflightV0930();
+  const tx=db.transaction('settings','readwrite'),done=transactionPromise(tx),settings=tx.objectStore('settings');
+  const review=await requestPromise(settings.get('cash-recovery-review-v0932'));
+  if(review?.value)settings.delete('cash-recovery-review-v0932');
+  await done;
+  if(hadPendingSales||review?.value)throw new Error('Se recuperaron pedidos anteriores. Revisa Pedidos antes de confirmar este carrito para no duplicar el cobro.');
+  return requireServerCashV0932();
 }
