@@ -1,3 +1,11 @@
+## 0.9.35
+
+- Reinicio explícitamente autorizado de ventas, caja, colas y auditoría de prueba; catálogo sin modificaciones. El servidor rechaza reenvíos anteriores al reinicio.
+- Número central blanco con texto negro y marca verde en el producto seleccionado, retirada al llegar a cero.
+- Envío de una sola copia por solicitud, sin inferir éxito al volver de Android ni enviar cocina anticipadamente. Nuevo conector 0.3.4 imprime fuera del modo de transacción y pide comprobar el papel.
+- Good King Vertical 0.9.35 integra impresora de una copia y bloqueo nativo retrato.
+- La venta confirmada no espera descarga completa de catálogo/historial ni auditoría de fondo.
+
 ## 0.9.34
 
 - Separa del envío automático pedidos de una jornada anterior cuya caja no existe en Supabase, tras verificar que la venta no llegó a la nube. Conserva los datos para revisión y respaldo; no mueve ni repite cobros.

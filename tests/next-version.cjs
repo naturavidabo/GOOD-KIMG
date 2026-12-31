@@ -36,7 +36,8 @@ const {chromium}=require('playwright'),fs=require('node:fs'),http=require('node:
    const deducted=(await getRecord('inventoryIngredients',stock.id)).theoreticalQuantity;
    const report=await reportDataV08(date,date);
    window.prompt=()=> 'Prueba';window.confirm=()=>true;
-   await annulSale(sale.id);
+   const realPre=onlinePreflightV0930,realPost=onlineAfterWriteV0930;
+   try{onlinePreflightV0930=async()=>{};onlineAfterWriteV0930=async()=>{};await annulSale(sale.id);}finally{onlinePreflightV0930=realPre;onlineAfterWriteV0930=realPost;}
    const queued=(await getAllRecords('syncQueue')).filter(q=>q.entity==='sales'&&q.entityId===sale.id);
    const status=(await getRecord('sales',sale.id)).status;
    const restored=(await getRecord('inventoryIngredients',stock.id)).theoreticalQuantity;
@@ -86,3 +87,4 @@ const {chromium}=require('playwright'),fs=require('node:fs'),http=require('node:
   await ctx.close();
  }finally{await browser.close();server.close();}
 })().catch(e=>{console.error(e);process.exit(1)});
+

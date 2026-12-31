@@ -1,8 +1,5 @@
 name: Build Good King Android APK
 on:
-  push:
-    branches: [main]
-    paths: ['android-pos/**', '.github/workflows/android-pos.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -29,6 +26,7 @@ jobs:
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging app/build/outputs/apk/debug/app-debug.apk | head -20
       - uses: actions/upload-artifact@v4
         with:
-          name: Good-King-Android-0.9.16-apk1-test
+          name: Good-King-Android-0.9.35-test
           path: android-pos/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+

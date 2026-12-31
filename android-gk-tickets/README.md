@@ -1,2 +1,3 @@
-# Good King Impresora 0.3.3
-Paquete separado bo.goodking.tickets.sync (gkprintsync); conserva 0.3.2 como respaldo para evitar conflictos de firma Android. Conserva el diseño de 58 mm. Cada copia inicia una transacción limpia, se envía con avance de papel y termina mediante exitPrinterBufferWithCallback; solo onPrintResult confirma éxito. Un intent nuevo reemplaza el pedido anterior únicamente cuando no se está imprimiendo y las dos copias deben tener el mismo número. Pendiente de validar físicamente en SUNMI V2.
+# Good King Impresora 0.3.4
+
+Paquete nuevo: bo.goodking.tickets.one. Protocolo gkprintone, un ID de trabajo y una copia inmutable cada vez. No reenvía automáticamente. Requiere confirmar el papel antes de la siguiente copia. Good King Vertical usa la misma implementación.

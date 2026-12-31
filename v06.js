@@ -18,6 +18,9 @@ function productVisualHTML(product, admin=false) {
 
 // A page of cards bounds the DOM even if the business has hundreds of products.
 let catalogPageV0913=0,catalogViewKeyV0913='',catalogRenderKeyV0913='';
+function updateSelectedProductV0935(card,quantity){
+  if(!card)return;card.classList.toggle('gk-selected',quantity>0);const mark=card.querySelector('.gk-selection-mark');if(mark)mark.hidden=!(quantity>0);
+}
 renderProducts = function() {
   const list=products.filter(product=>product.active!==false&&salesCategory(product)===currentCategory);
   const viewKey=JSON.stringify([currentCategory,gkPosLiteV0913]);
@@ -32,7 +35,7 @@ renderProducts = function() {
   $('gkCatalogPage').textContent=(catalogPageV0913+1)+' / '+pages;
   $('gkCatalogPrev').disabled=catalogPageV0913===0;$('gkCatalogNext').disabled=catalogPageV0913>=pages-1;
   if(key===catalogRenderKeyV0913&&grid.childElementCount){
-    grid.querySelectorAll('.product-stepper').forEach(stepper=>{const minus=stepper.querySelector('button[data-delta="-1"]'),count=stepper.querySelector('b');if(!minus||!count)return;const n=getCartQuantity(minus.dataset.id);if(count.textContent!==String(n))count.textContent=n;minus.disabled=n===0;});
+    grid.querySelectorAll('.product-stepper').forEach(stepper=>{const minus=stepper.querySelector('button[data-delta="-1"]'),count=stepper.querySelector('b');if(!minus||!count)return;const n=getCartQuantity(minus.dataset.id);if(count.textContent!==String(n))count.textContent=n;minus.disabled=n===0;updateSelectedProductV0935(stepper.closest('.product-card'),n);});
     return;
   }
   catalogRenderKeyV0913=key;
@@ -40,8 +43,8 @@ renderProducts = function() {
     const quantity = getCartQuantity(product.id);
     const soldOut = product.status === 'soldout';
     const low = product.status === 'low';
-    return `<article data-product-id="${escapeHTML(product.id)}" data-category="${escapeHTML(salesCategory(product))}" class="product-card ${soldOut ? 'soldout' : ''} ${low ? 'low-stock' : ''}">
-      <button type="button" class="product-visual" data-id="${escapeHTML(product.id)}" data-add-product="1" aria-label="Agregar ${escapeHTML(product.name)}" ${soldOut?'disabled':''}><span class="product-badge">${escapeHTML(soldOut ? 'Agotado' : low ? 'Poco stock' : '')}</span>${productVisualHTML(product)}</button>
+    return `<article data-product-id="${escapeHTML(product.id)}" data-category="${escapeHTML(salesCategory(product))}" class="product-card ${quantity>0?'gk-selected':''} ${soldOut ? 'soldout' : ''} ${low ? 'low-stock' : ''}">
+      <button type="button" class="product-visual" data-id="${escapeHTML(product.id)}" data-add-product="1" aria-label="Agregar ${escapeHTML(product.name)}" ${soldOut?'disabled':''}><span class="product-badge">${escapeHTML(soldOut ? 'Agotado' : low ? 'Poco stock' : '')}</span>${productVisualHTML(product)}<span class="gk-selection-mark" ${quantity?'':'hidden'} aria-hidden="true">✓</span></button>
       <div class="product-body"><h3>${escapeHTML(product.name)}</h3><p>${escapeHTML(product.desc || '')}</p><div class="product-control-row"><div class="product-price"><strong aria-label="${money(product.price)}"><span class="price-currency">Bs</span> <span class="price-number">${catalogPrice(product.price)}</span></strong></div><div class="product-stepper"><button data-id="${escapeHTML(product.id)}" data-delta="-1" aria-label="Restar ${escapeHTML(product.name)}" ${quantity===0?'disabled':''}>−</button><b>${quantity}</b><button data-id="${escapeHTML(product.id)}" data-delta="1" aria-label="Agregar ${escapeHTML(product.name)}" ${soldOut?'disabled':''}>＋</button></div></div></div>
     </article>`;
   }).join('') || '<div class="empty-state">No se encontraron productos.</div>';

@@ -3,6 +3,8 @@ package bo.goodking.pos;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Intent;
+import android.content.pm.ActivityInfo;
+import org.json.JSONObject;
 import android.net.Uri;
 import android.os.Bundle;
 import android.view.View;
@@ -23,7 +25,8 @@ import bo.goodking.print.PrintActivity;
 
 public final class MainActivity extends Activity {
     private static final String HOME = "https://naturavidabo.github.io/GOOD-KIMG/";
-    private static final int PICK_FILE = 42;
+    private static final int PICK_FILE = 42, PRINT_COPY = 43;
+    private String activeJob="";
     private WebView web;
     private LinearLayout error;
     private ProgressBar progress;
@@ -37,7 +40,8 @@ public final class MainActivity extends Activity {
         return path!=null && path.startsWith("/GOOD-KIMG/") && !path.contains("..") && !path.contains("\\");
     }
     @Override protected void onCreate(Bundle state) {
-        super.onCreate(state);
+        super.onCreate(state);setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
+        if(state!=null){activeJob=state.getString("activeJob","");printOpening=!activeJob.isEmpty();}
         FrameLayout layout=new FrameLayout(this);web=new WebView(this);
         web.setBackgroundColor(0xfffff8ed);
         layout.addView(web,new FrameLayout.LayoutParams(-1,-1));
@@ -56,7 +60,7 @@ public final class MainActivity extends Activity {
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
         s.setUseWideViewPort(true);s.setLoadWithOverviewMode(false);
-        s.setUserAgentString(s.getUserAgentString()+" GoodKingAndroid/0.9.16");
+        s.setUserAgentString(s.getUserAgentString()+" GoodKingAndroid/0.9.35");
         CookieManager.getInstance().setAcceptCookie(true);
         CookieManager.getInstance().setAcceptThirdPartyCookies(web,false);
         web.setWebViewClient(new WebViewClient(){
@@ -95,7 +99,7 @@ public final class MainActivity extends Activity {
         Uri uri;
         try{uri=Uri.parse(url);}catch(Exception e){return true;}
         if(trusted(uri)){
-            if("/GOOD-KIMG/printer-setup.html".equals(uri.getPath())){openPrint(null);return true;}
+            if("/GOOD-KIMG/printer-setup.html".equals(uri.getPath())){openPrint(null,"");return true;}
             return false;
         }
         // Chrome intent links are handled locally rather than dispatched to other apps or Play Store.
@@ -103,8 +107,8 @@ public final class MainActivity extends Activity {
             try{
                 if(!trusted(Uri.parse(web.getUrl()==null?"":web.getUrl())))return true;
                 Intent request=Intent.parseUri(url,Intent.URI_INTENT_SCHEME);
-                String pkg=request.getPackage(), text=request.getStringExtra("ticket");
-                if(("bo.goodking.print".equals(pkg)||"bo.goodking.print.compat".equals(pkg)) && text!=null && !text.trim().isEmpty() && text.length()<=7000)openPrint(text);
+                String pkg=request.getPackage(), text=request.getStringExtra("ticket"), job=request.getStringExtra("jobId");
+                if("bo.goodking.tickets.one".equals(pkg) && text!=null && !text.trim().isEmpty() && text.length()<=7000 && job!=null && job.matches("[A-Za-z0-9_-]{1,180}") && request.getStringExtra("kitchenTicket")==null)openPrint(text,job);
             }catch(Exception ignored){}
             return true;
         }
@@ -115,23 +119,31 @@ public final class MainActivity extends Activity {
         }
         return true;
     }
-    private void openPrint(String ticket){
+    private void openPrint(String ticket,String job){
         if(printOpening)return;
-        printOpening=true;
+        printOpening=true;activeJob=job;
         Intent local=new Intent(this,PrintActivity.class);
-        if(ticket==null)local.setAction(Intent.ACTION_MAIN);else local.putExtra("ticket",ticket);
-        startActivity(local);
+        if(ticket==null)local.setAction(Intent.ACTION_MAIN);else{local.putExtra("ticket",ticket);local.putExtra("jobId",job);}
+        startActivityForResult(local,PRINT_COPY);
     }
-    @Override protected void onResume(){super.onResume();printOpening=false;if(web!=null)web.onResume();}
+    @Override protected void onResume(){super.onResume();if(web!=null)web.onResume();}
     @Override protected void onPause(){if(web!=null)web.onPause();CookieManager.getInstance().flush();super.onPause();}
     @Override protected void onActivityResult(int request,int result,Intent data){
         super.onActivityResult(request,result,data);
+        if(request==PRINT_COPY){
+            String job=activeJob;activeJob="";printOpening=false;
+            boolean printed=result==RESULT_OK&&data!=null&&job.equals(data.getStringExtra("jobId"));
+            if(!job.isEmpty()&&web!=null&&trusted(Uri.parse(web.getUrl()==null?"":web.getUrl()))) {
+                web.evaluateJavascript("if(window.GKPrinting)window.GKPrinting.nativeResult("+JSONObject.quote(job)+","+printed+");",null);
+            }
+        }
         if(request==PICK_FILE&&fileCallback!=null){
             fileCallback.onReceiveValue(result==RESULT_OK&&data!=null&&data.getData()!=null?new Uri[]{data.getData()}:null);
             fileCallback=null;
         }
     }
-    @Override protected void onSaveInstanceState(Bundle state){if(web!=null)web.saveState(state);super.onSaveInstanceState(state);}
+    @Override protected void onSaveInstanceState(Bundle state){state.putString("activeJob",activeJob);if(web!=null)web.saveState(state);super.onSaveInstanceState(state);}
     @Override public void onBackPressed(){if(web!=null&&web.canGoBack())web.goBack();else new AlertDialog.Builder(this).setMessage("¿Salir de Good King?").setNegativeButton("Continuar",null).setPositiveButton("Salir",(d,w)->finish()).show();}
     @Override protected void onDestroy(){if(fileCallback!=null)fileCallback.onReceiveValue(null);if(web!=null){web.stopLoading();web.destroy();}super.onDestroy();}
 }
+

@@ -2,7 +2,7 @@
 (function(){
   var ua=navigator.userAgent||'';
   var mobile=/Android|iPhone|iPod|iPad|SUNMI|GoodKingAndroid/i.test(ua)||(/Macintosh/i.test(ua)&&navigator.maxTouchPoints>1);
-  if(!mobile)return;
+  if(!mobile||/GoodKingAndroid\/0\.9\.35/i.test(ua))return; // The native Activity enforces portrait.
   var root=document.documentElement,locking=null,attempted=false;
   function landscape(){
     var s=window.screen;

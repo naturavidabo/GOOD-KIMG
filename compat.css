@@ -238,3 +238,17 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 html.gk-portrait-fallback #app{max-width:420px!important;margin:0 auto!important}
 html.gk-portrait-fallback #productGrid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
 html.gk-portrait-fallback #salesView{min-height:0!important}
+
+/* High-contrast quantity and selection feedback for a small POS. */
+#productGrid .product-stepper{background:#fff!important;border:2px solid #aa8c71!important;min-height:42px!important}
+#productGrid .product-stepper b{color:#171717!important;background:#fff!important;font-size:21px!important;font-weight:900!important;min-width:28px!important;text-align:center!important}
+#productGrid .product-stepper button{min-height:40px!important;min-width:30px!important;font-size:25px!important;font-weight:900!important}
+#productGrid .product-stepper button[data-delta="-1"]{background:#e9e9e9!important;color:#171717!important}
+#productGrid .gk-selection-mark{position:absolute;top:5px;right:5px;z-index:5;width:30px;height:30px;line-height:26px;border:2px solid #fff;border-radius:50%;background:#08783d;color:white;font-size:21px;font-weight:900;text-align:center;box-shadow:0 1px 4px #0004}
+#productGrid .gk-selection-mark[hidden]{display:none!important}
+#productGrid .product-card.gk-selected{box-shadow:inset 0 0 0 2px #08783d!important;outline:2px solid #08783d;outline-offset:-2px}
+#productGrid .product-card.gk-selected .product-stepper{border-color:#08783d!important}
+@media(max-width:360px){#productGrid .product-stepper button{min-width:29px!important}#productGrid .product-stepper b{min-width:24px!important}}
+#gkPrintConfirmBtn[hidden],#printSunmiCompatBtn[hidden]{display:none!important}
+#gkPrintConfirmBtn{background:#08783d!important;color:white!important;min-height:52px!important;font-size:17px!important}
+#gkPrintStep{font-size:16px!important;font-weight:800!important;color:#242424!important}

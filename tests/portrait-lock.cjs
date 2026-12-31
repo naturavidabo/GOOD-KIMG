@@ -20,6 +20,7 @@ function setup(ua,type,windowOrientation){
  const f=setup('Android SUNMI',null,90);assert(f.fallback);f.window.orientation=0;f.callbacks.orientationchange();assert(!f.fallback);
  const desktop=setup('Windows Chrome','landscape-primary');assert(!desktop.fallback);assert.equal(desktop.lastLock,'');assert(desktop.button.hidden);
  assert.equal(JSON.parse(fs.readFileSync('manifest.webmanifest')).orientation,'portrait-primary');
+ assert.equal((fs.readFileSync('android-pos/app/src/main/AndroidManifest.xml','utf8').match(/android:screenOrientation="portrait"/g)||[]).length,2);assert.match(fs.readFileSync('android-gk-tickets/app/src/main/AndroidManifest.xml','utf8'),/screenOrientation="portrait"/);
  for(const name of ['index.html','acceso.html']){const html=fs.readFileSync(name,'utf8');assert(html.includes('maximum-scale=1, user-scalable=no'));assert(!html.includes('id="gkPortraitGate"'));assert(html.includes('id="gkPortraitLockBtn"'));}
  console.log('OK: portrait manifest, fullscreen gesture, unsupported OS fallback without blocking, desktop unaffected.');
 })().catch(e=>{console.error(e);process.exitCode=1});

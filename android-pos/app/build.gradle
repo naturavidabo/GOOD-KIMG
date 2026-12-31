@@ -3,12 +3,13 @@ android {
     namespace 'bo.goodking.pos'
     compileSdk 35
     defaultConfig {
-        applicationId 'bo.goodking.pos'
+        applicationId 'bo.goodking.pos.portrait'
         minSdk 23
         targetSdk 34
         versionCode 1
-        versionName '0.9.16-apk.1'
+        versionName '0.9.35'
     }
-    sourceSets.main.java.srcDir '../../android-printer/app/src/main/java'
+    sourceSets.main.java.srcDir '../../android-gk-tickets/app/src/main/java'
 }
 dependencies { implementation 'com.sunmi:printerlibrary:1.0.18' }
+

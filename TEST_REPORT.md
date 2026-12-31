@@ -1,3 +1,15 @@
+# Good King 0.9.35 · Auditoría y reinicio autorizado
+
+- Supabase producción: cinco ventas, seis líneas y una caja de prueba eliminadas junto con sus eventos y auditorías transaccionales. Verificación posterior: cero ventas, líneas, cajas y eventos de prueba; 25 productos y 4 categorías conservados. Huella del catálogo intacta: 68f624e769bf4996096279ac20cd3ace. Se conserva configuración, usuarios, recetas, inventario y listas. Barrera de fecha impide reinserción de ventas/cajas antiguas; reinicio local aislado e idempotente.
+- Foto de incidencia: cocina 4 aparece antes del cliente 5. Código anterior: envío combinado y cierre automático al recuperar visibilidad. Protocolo nuevo: un ticket, un identificador, una confirmación de papel, sin reenvíos automáticos. Prueba simulada Nº 4 y Nº 5, dos copias por separado, callbacks tardíos y reintentos explícitos superada. Antiguo buffer no confirmado se descarta sin imprimir.
+- Rendimiento: sincronización rápida tras guardar venta fresca evita reconciliación histórica y descarga completa redundante; conserva confirmación remota de cabecera y todas sus líneas. Aún son escrituras REST separadas, no una única transacción del servidor.
+- Interfaz: toque real emulado en Chromium, suma por imagen y botón +, cantidad blanca con texto oscuro y tamaño mayor, marca verde, desaparición al llegar a cero, carrito dinámico. Pasaron cuatro perfiles de navegador, PWA y modo ligero.
+- Orientación: manifiesto de PWA y bloqueo nativo en ambas actividades de Good King Vertical; Chrome por sí solo no garantiza bloqueo.
+- Pasaron sintaxis ES2017, impresión, reinicio, orientación, operación en línea, recuperación de caja e histórico. Dos antiguos tests de aviso y recuperación presuponen flujo offline/aviso oculto desde 0.9.30 y no pasan; no se rehabilitó modo offline. Se requiere actualizar dichas pruebas.
+- Pendiente: compilación/verificación firma APK en CI e instalación y prueba física de impresión en SUNMI. Ninguna venta real creada por la auditoría. Asesores de Supabase reportan advertencias preexistentes sobre funciones SECURITY DEFINER, protección de contraseñas filtradas e índices FK. Numeración y escritura concurrente en múltiples terminales requieren validación adicional.
+
+---
+
 # Good King 0.9.34 · Caja histórica y ajustes táctiles
 
 - Producción (solo lectura): Supabase devolvió repetidamente HTTP 409 por `sales_cash_session_id_fkey` en pedidos del 29/12; la jornada del 30/12 sí tiene caja válida. No se escribieron ni eliminaron datos de producción.

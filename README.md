@@ -1,8 +1,8 @@
-# Good King V0.9.34
+# Good King V0.9.35
 
-Pantalla de venta y diálogo SUNMI compactos; dos pasos de impresión con el conector confirmado.
+Reinicio autorizado de ventas de prueba sin alterar el catálogo; cantidad blanca, marca de selección y confirmación real de cada copia de impresión.
 
-Impresión en dos pasos con Impresora Lite Good King 0.3.2 como ruta preferida en SUNMI; 0.1.2 solo como respaldo explícito.
+Usar Good King Vertical 0.9.35 para orientación bloqueada y conector incorporado. Si se usa Chrome, instalar Good King Impresora 0.3.4 (paquete nuevo). El diálogo exige confirmar cada ticket por separado.
 
 Apertura directa del conector SUNMI instalado desde diagnóstico.
 

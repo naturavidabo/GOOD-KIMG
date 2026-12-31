@@ -52,10 +52,10 @@ async function verifyOnlineV0930(){
  if(!data)throw new Error('No se pudo verificar el permiso del negocio.');
  return true;
 }
-async function waitSyncV0930(){
+async function waitSyncV0930(fastSale=false){
  // A forced pass is a real server write; never acknowledge a queued record as saved.
  for(let i=0;i<20;i++){
-   const result=await syncPendingRecords({force:true});
+   const result=await syncPendingRecords({force:true,fastSale});
    if(!result.busy){
      if(!result.checked||result.authRequired||result.failed||result.blocked){
        const outstanding=await pendingOnlineV0930();
@@ -83,13 +83,13 @@ async function onlinePreflightV0930(){
  }
  hideOnlineBlockV0930();
 }
-async function onlineAfterWriteV0930(){
- await waitSyncV0930();
+async function onlineAfterWriteV0930(fastSale=false){
+ await waitSyncV0930(fastSale);
  if((await pendingOnlineV0930()).length)throw new Error('Supabase aún no confirmó todos los cambios. No se registrarán nuevas operaciones hasta comprobarlos.');
 }
 async function confirmRemoteSaleV0930(sale){
- await onlineAfterWriteV0930();
- if(typeof getRecord==='function'){const saved=await getRecord('sales',sale.id);if(saved?.cashSessionId)sale={...sale,cashSessionId:saved.cashSessionId,items:saved.items||sale.items};}
+ await onlineAfterWriteV0930(true);
+ if(typeof getRecord==='function'){const saved=await getRecord('sales',sale.id);if(saved?.cashSessionId)sale={...sale,cashSessionId:saved.cashSessionId,orderNumber:saved.orderNumber,items:saved.items||sale.items};}
  const {data,error}=await supabaseClient.from('sales').select('id,order_number,status,cash_session_id,sale_items(id)').eq('id',sale.id).eq('business_id',authContext.businessId).maybeSingle();
  if(error)throw error;
  if(!data||Number(data.order_number)!==Number(sale.orderNumber)||(sale.cashSessionId&&data.cash_session_id!==sale.cashSessionId)||data.status!==(sale.status==='cancelled'?'cancelled':'confirmed')||!Array.isArray(data.sale_items)||data.sale_items.length!==sale.items.length||sale.items.some(line=>line.remoteId&&!data.sale_items.some(remote=>remote.id===line.remoteId)))throw new Error('Supabase no confirmó el pedido completo.');

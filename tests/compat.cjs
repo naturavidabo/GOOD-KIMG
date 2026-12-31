@@ -4,15 +4,15 @@ const html=fs.readFileSync('index.html','utf8'), bundle=fs.readFileSync('good-ki
 const version=JSON.parse(fs.readFileSync('version.json')).version;
 // Chrome 55 predates optional chaining, nullish coalescing, object spread and async generators.
 acorn.parse(bundle,{ecmaVersion:2017});acorn.parse(sw,{ecmaVersion:2017});
-assert.equal(version,'0.9.34');
+assert.equal(version,'0.9.35');
 assert(html.includes('good-king.compat.js?v='+version));
 assert(sw.includes('good-king.compat.js?v='+version));
 assert(!html.includes('app.js?v='));
 assert(html.includes('compat.css?v='+version));
 assert(html.includes('ticketFormat'));
-assert(fs.readFileSync('printer-setup.html','utf8').includes('href="goodkingprint://print?ticket='));
-assert(fs.readFileSync('printer-help.html','utf8').includes("link.href=scheme+'://print?ticket='+encodeURIComponent(value.text)"));
-const apk='downloads/Good-King-Impresora-Compat-0.1.2.apk';assert(html.includes('downloads/Good-King-Impresora-0.3.3.apk'));assert(fs.readFileSync('printer-help.html','utf8').includes('downloads/Good-King-Impresora-0.3.3.apk'));assert.equal(require('node:crypto').createHash('sha256').update(fs.readFileSync(apk)).digest('hex'),'10a07885fc5b2be1f32dea32600490235e94a7b813f439eabfab3af50795a079');assert(!sw.includes(apk));
+assert(fs.readFileSync('printer-setup.html','utf8').includes('printer-flow.html'));
+assert(fs.readFileSync('printer-help.html','utf8').includes('No se reenviará automáticamente'));
+const apk='downloads/Good-King-Impresora-Compat-0.1.2.apk';assert(html.includes('printer-flow.html'));assert(fs.readFileSync('printer-flow.html','utf8').includes('downloads/Good-King-Impresora-0.3.4.apk'));assert(fs.readFileSync('printer-flow.html','utf8').includes('downloads/Good-King-Vertical-0.9.35.apk'));assert.equal(require('node:crypto').createHash('sha256').update(fs.readFileSync(apk)).digest('hex'),'10a07885fc5b2be1f32dea32600490235e94a7b813f439eabfab3af50795a079');assert(!sw.includes(apk));
 assert(fs.readFileSync('app.js','utf8').includes("const APP_VERSION = '"+version+"'"));
 assert(fs.readFileSync('app.js','utf8').includes("register('./sw.js'"));
 const sandbox={URL,window:{},navigator:{userAgent:'SUNMI'},document:{baseURI:'https://example.invalid/GOOD-KIMG/',documentElement:{classList:{add(){},toggle(n,v){sandbox.thermal=v;}}},addEventListener(){},getElementById(){return null;}},localStorage:{setItem(k,v){sandbox.saved=v;},getItem(){return null;}},alert(){sandbox.warned=true;}};
@@ -33,11 +33,11 @@ assert(!sandbox.window.GKPrinting.makeTicket(sale,'kitchen').includes('CLIENTE')
 assert(!sandbox.window.GKPrinting.makeTicket(sale,'client').includes('COCINA'));
 const incomplete=sandbox.window.GKPrinting.makeTicket({...sale,receivedAmount:null,changeAmount:null},'client');
 assert(!incomplete.includes('Recibido:'));assert(!incomplete.includes('Cambio:'));
-const intent=sandbox.window.GKPrinting.nativeUrl(ticket);
-assert(intent.startsWith('intent://print/#Intent;scheme=goodkingprint;package=bo.goodking.print.compat;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;S.ticket='));
-assert.equal(decodeURIComponent(intent.split('S.ticket=')[1].split(';S.browser_fallback_url=')[0]),ticket);
+const client=sandbox.window.GKPrinting.makeTicket(sale,'client');const intent=sandbox.window.GKPrinting.nativeUrl(client,'tickets34');
+assert.match(intent,/^intent:\/\/print\/[^#]+#Intent;scheme=gkprintone;package=bo.goodking.tickets.one;/);
+assert.equal(decodeURIComponent(intent.split('S.ticket=')[1].split(';S.jobId=')[0]),client);
 assert.equal(decodeURIComponent(intent.split('S.browser_fallback_url=')[1].split(';end')[0]),'https://example.invalid/GOOD-KIMG/printer-help.html');
-assert.match(sandbox.window.GKPrinting.nativeUrl(ticket,'compat'),/scheme=goodkingprint;package=bo.goodking.print.compat;/);
+assert.match(sandbox.window.GKPrinting.nativeUrl(client,'compat'),/scheme=goodkingprint;package=bo.goodking.print.compat;/);
 assert.throws(()=>sandbox.window.GKPrinting.nativeUrl(''));
 assert.throws(()=>sandbox.window.GKPrinting.nativeUrl('x'.repeat(7001)));
 assert(!html.includes('id="printSunmiBtn"'));assert(!html.includes('id="testSunmiBtn"'));assert(!bundle.includes('Hotfix de acceso, PWA y sincronización'));

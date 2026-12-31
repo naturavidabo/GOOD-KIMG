@@ -1,7 +1,7 @@
 'use strict';
 
 const APP_ID = 'good-king';
-const APP_VERSION = '0.9.34';
+const APP_VERSION = '0.9.35';
 const PUBLIC_CONFIG = window.GOOD_KING_CONFIG || {};
 const PUBLIC_CONFIG_VERSION = String(PUBLIC_CONFIG.configVersion || 'unknown');
 const PUBLIC_CONFIG_BUILD = String(PUBLIC_CONFIG.build || 'unknown');
@@ -803,6 +803,7 @@ function changeProductQuantity(id, delta) {
     if (button.dataset.id !== id) return;
     const stepper = button.parentElement;
     stepper.querySelector('b').textContent = quantity;
+    updateSelectedProductV0935(stepper.closest('.product-card'),quantity);
     button.disabled = Number(button.dataset.delta) < 0 ? quantity === 0 : product.status === 'soldout';
   });
   renderCart();
@@ -811,7 +812,7 @@ function changeProductQuantity(id, delta) {
 function resetCatalogQuantitiesV0911(){
   $('productGrid').querySelectorAll('.product-stepper').forEach(stepper=>{
     const count=stepper.querySelector('b'),minus=stepper.querySelector('button[data-delta="-1"]');
-    if(count)count.textContent='0';if(minus)minus.disabled=true;
+    if(count)count.textContent='0';if(minus)minus.disabled=true;updateSelectedProductV0935(stepper.closest('.product-card'),0);
   });
 }
 function changeCartQuantity(id, delta) {
@@ -1236,6 +1237,7 @@ async function restoreBackupFile(file) {
       for (const record of (backup.data[storeName] || [])) store.put(record);
     }
     await transactionPromise(transaction);
+    if(authContext?.businessId===GK_SALES_RESET_BUSINESS_V0935)await resetTrialDataV0935(authContext,true);
     toast('Respaldo restaurado. La aplicación se reiniciará.', 3500);
     setTimeout(() => location.reload(), 1300);
   } catch (error) {
@@ -1800,6 +1802,7 @@ async function completeAuthentication(session, options={}) {
   const verified=await loadRemoteUserContext(session,options.allowCache !== false,prior);
   authSession=verified.offline?null:session;
   authContext=verified;
+  if(!verified.offline&&await resetTrialDataV0935(verified)){await loadCash();await repairOrderCounters();await refreshOrderNumber();await refreshStatus();}
   updateAuthenticatedUI();
   hideAuthGate();
   if (navigator.onLine && !authContext.offline && !authRecoveryV0912) {
@@ -1981,7 +1984,7 @@ function sameRemoteFieldsV0911(current,record){
   return !!current&&Object.keys(record).every(key=>JSON.stringify(current[key])===JSON.stringify(record[key]));
 }
 async function applyRemoteRecordV099(storeName,record,merge=false){
-  if((storeName==='sales'||storeName==='cashSessions')&&prelaunchTrialV0925(record))return false;
+  if((storeName==='sales'||storeName==='cashSessions')&&(prelaunchTrialV0925(record)||(authContext?.businessId===GK_SALES_RESET_BUSINESS_V0935&&retiredTransactionV0935(record))))return false;
   const tx=db.transaction([storeName,'syncQueue'],'readwrite'),done=transactionPromise(tx);
   const store=tx.objectStore(storeName);
   const current=await requestPromise(store.get(record.id));
@@ -2485,6 +2488,7 @@ async function init() {
   await ensureMetadata();
   await seedSupabaseConfig();
   await resetTrialsV0925();
+  await resetTrialDataV0935(await getCachedAuthContext());
   await ensureDefaultCatalog();
   await prepareV05MigrationQueue();
   await getDeviceId();
@@ -2520,8 +2524,9 @@ async function init() {
   $('cancelCloseCash').onclick = () => $('closeCashDialog').close();
   $('countedCash').oninput = updateCashDifference;
   $('printBtn').onclick = () => window.GKPrinting.print();
-  $('dismissPrint').onclick = () => $('printDialog').close();
-  $('printDoneBtn').onclick = () => {$('printDialog').close();closeCart();navigate('sales');};
+  $('dismissPrint').onclick = () => {if(window.GKPrinting.canLeavePrint())$('printDialog').close();};
+  $('printDialog').addEventListener('cancel',event=>{if(!window.GKPrinting.canLeavePrint())event.preventDefault();});
+  $('printDoneBtn').onclick = () => {if(!window.GKPrinting.canLeavePrint())return;$('printDialog').close();closeCart();navigate('sales');};
   $('dismissSummary').onclick = () => $('summaryDialog').close();
   $('summaryCloseButton').onclick = () => $('summaryDialog').close();
   $('dismissHealth').onclick = () => $('healthDialog').close();

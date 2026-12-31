@@ -1,1 +1,1 @@
-{"version":"0.9.34","build":"2026-12-30-v0934-r1","notes":"Aísla pedidos históricos con caja ausente para revisión, mantiene la caja actual verificada; suma tocando la foto, barra de pedido dinámica y bloqueo vertical cuando Android lo permite."}
+{"version":"0.9.35","build":"2026-12-30-v0935-r1","notes":"Reinicio autorizado de ventas de prueba y caja; indicador de selección y cantidad legible; impresión de una sola copia con confirmación del papel y ruta 0.3.4; APK vertical 0.9.35; sincronización de venta rápida."}

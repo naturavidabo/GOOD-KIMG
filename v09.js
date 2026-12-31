@@ -92,7 +92,7 @@ function syncQueuePlanV099(queue,force,now){
 function isSessionFailureV0912(error){const code=String(error?.code||error?.error_code||'');return (error?.status===401||error?.status===403)&&code!=='42501'||['PGRST301','PGRST303','session_not_found','session_expired','refresh_token_not_found','refresh_token_already_used'].includes(code);}
 const SYNC_ADMIN_ENTITIES_V0910=new Set(['clients','clientPayments','productCatalog','recipesLocal','marketListsLocal','purchasesLocal','expensesLocal']);
 let lastAutoPullV0913=0,lastDeviceHeartbeatV0913=0,lastAuditV0913=0;
-async function syncWorkerV09({ force = false } = {}) {
+async function syncWorkerV09({ force = false, fastSale = false } = {}) {
   if(!force && (isSaving || cart.length || $('printDialog')?.open))return {synced:0,failed:0,pulled:0,blocked:0,deferred:true};
   const config = await getSupabaseConfig();
   if (!config.enabled || !navigator.onLine || !authContext || authRecoveryV0912) return { synced:0, failed:0, pulled:0, blocked:0 };
@@ -108,11 +108,11 @@ async function syncWorkerV09({ force = false } = {}) {
   let synced = 0, failed = 0, pulled = 0, blocked = 0;
   try {
     const deviceId = await getDeviceId();
-    try{if(force||!gkPosLiteV0913||Date.now()-lastDeviceHeartbeatV0913>=120000){await registerRemoteDevice();lastDeviceHeartbeatV0913=Date.now();}}catch(error){if(isSessionFailureV0912(error)){authSession=null;authContext={...authContext,offline:true};return {synced,failed:1,pulled,blocked,authRequired:true};}throw error;}
+    try{if((force&&!fastSale)||(!gkPosLiteV0913&&!fastSale)||Date.now()-lastDeviceHeartbeatV0913>=120000){await registerRemoteDevice();lastDeviceHeartbeatV0913=Date.now();}}catch(error){if(isSessionFailureV0912(error)){authSession=null;authContext={...authContext,offline:true};return {synced,failed:1,pulled,blocked,authRequired:true};}throw error;}
     const now = Date.now();
-    await reconcileCashJournalV0932();
-    const historical=await isolateHistoricalCashV0934();
-    if(historical)await refreshHistoricalReviewV0934();
+    const before=await pendingQueueV099(db.transaction('syncQueue','readonly'));
+    const freshOnly=fastSale&&before.length>0&&before.every(q=>q.status==='pending'&&!q.attempts&&q.payload?.date===localDateKey()&&q.entity==='sales');
+    if(!freshOnly){await reconcileCashJournalV0932();const historical=await isolateHistoricalCashV0934();if(historical)await refreshHistoricalReviewV0934();}
     const allQueue=await pendingQueueV099(db.transaction('syncQueue','readonly'));
     const queue=syncQueuePlanV099(allQueue,force,now);
 
@@ -160,10 +160,10 @@ async function syncWorkerV09({ force = false } = {}) {
     }
 
     if(authContext.offline)return {synced,failed,pulled,blocked,authRequired:true};
-    try { if(force||synced||!gkPosLiteV0913||Date.now()-lastAuditV0913>=120000){await pushUnsyncedAudits(deviceId);lastAuditV0913=Date.now();} } catch (error) { await logAppError('audit-sync-v09', error); }
+    try { if(!fastSale&&(force||synced||!gkPosLiteV0913||Date.now()-lastAuditV0913>=120000)){await pushUnsyncedAudits(deviceId);lastAuditV0913=Date.now();} } catch (error) { await logAppError('audit-sync-v09', error); }
     try {
       // Push pending sales on every eligible pass. Avoid downloading a full remote history after every ticket.
-      if(force||!gkPosLiteV0913||Date.now()-lastAutoPullV0913>=120000){
+      if(!fastSale&&(force||!gkPosLiteV0913||Date.now()-lastAutoPullV0913>=120000)){
         const result=await pullRemoteCoreData();pulled=result?.pulled||0;lastAutoPullV0913=Date.now();
       }
     } catch (error) {

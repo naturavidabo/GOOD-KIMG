@@ -100,7 +100,7 @@ confirmSale=async function(){
   cart=[];selectedNotes.clear();cashReceivedV094='';
   try {
     $('customNote').value='';renderQuickNotes();resetCatalogQuantitiesV0911();renderCart();closeCart();
-    try{await confirmRemoteSaleV0930(sale);}catch(error){showOnlineBlockV0930("Pedido "+sale.orderNumber+" conservado. Supabase todavía no confirmó la venta; no repitas el cobro ni el pedido. "+(error.message||""));return;}
+    try{sale=await confirmRemoteSaleV0930(sale);}catch(error){showOnlineBlockV0930("Pedido "+sale.orderNumber+" conservado. Supabase todavía no confirmó la venta; no repitas el cobro ni el pedido. "+(error.message||""));return;}
     showPrint(sale);
     await refreshOrderNumber();await refreshStatus();
     if(canManageBusiness())reconcileMarketListV094().catch(console.error);
