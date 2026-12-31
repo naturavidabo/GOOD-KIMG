@@ -15,26 +15,20 @@ const {chromium}=require('playwright'),fs=require('node:fs'),http=require('node:
     await putRecord('syncQueue',{id:'notice-test',entity:'sales',entityId:'notice-sale',status:'pending',createdAt:nowIso(),attempts:0});
     cloudHealthV092={state:'healthy',failures:0};await refreshStatus();
   });
-  const menu=page.locator('#menuBtn'),notice=page.locator('#gkSyncNotice');
-  assert(!(await menu.evaluate(e=>e.classList.contains('gk-sync-alert'))),'normal pending must not warn');
-  await menu.click();assert(!(await notice.isVisible()));
+  const menu=page.locator('#menuBtn'),notice=page.locator('#gkSyncNotice'),gate=page.locator('#gkOnlineGate');
+  assert(!(await menu.evaluate(e=>e.classList.contains('gk-sync-alert'))));
+  await menu.click();assert(!(await notice.isVisible()));await page.evaluate(()=>closeSideMenu());
   await page.evaluate(async()=>{const row=await getRecord('syncQueue','notice-test');row.status='error';row.attempts=1;await putRecord('syncQueue',row);await refreshStatus();});
-  await page.locator('#gkSyncNotice').waitFor({state:'visible'});
-  assert.match(await page.locator('#gkSyncTitle').textContent(),/en reintento/);
-  assert(await menu.evaluate(e=>e.classList.contains('gk-sync-alert')));
-  const box=await notice.boundingBox(),head=await page.locator('.side-header').boundingBox();assert(box.y>=head.y+head.height-1&&box.y+box.height<profile.height);
-  assert(await page.locator('#gkSyncRetry').isVisible());
-  // Mock only remote retry; actual UI and DB remain real and local.
-  await page.evaluate(()=>{probeCloudHealthV092=async()=>{};syncPendingRecords=async()=>{const r=await getRecord('syncQueue','notice-test');r.status='synced';await putRecord('syncQueue',r);return {checked:true,synced:1,failed:0,blocked:0};};});
-  await page.locator('#gkSyncRetry').click();await notice.waitFor({state:'hidden'});assert(!(await menu.evaluate(e=>e.classList.contains('gk-sync-alert'))));
-  await page.evaluate(async()=>{const r=await getRecord('syncQueue','notice-test');r.status='blocked';await putRecord('syncQueue',r);await refreshStatus();});
-  assert.match(await page.locator('#gkSyncTitle').textContent(),/bloqueado/);
-  await page.evaluate(async()=>{const r=await getRecord('syncQueue','notice-test');r.status='pending';r.createdAt=new Date(Date.now()-11*60*1000).toISOString();await putRecord('syncQueue',r);await refreshStatus();});
-  assert.match(await page.locator('#gkSyncTitle').textContent(),/demorada/);
-  assert.equal(await page.evaluate(()=>syncNoticeStateV0910({queue:[{entity:'productCatalog',status:'pending',createdAt:new Date(Date.now()-11*60*1000).toISOString()}],online:true,signedIn:true,role:'helper',enabled:true,now:Date.now()}).retry),false);
-  await page.evaluate(async()=>{const r=await getRecord('syncQueue','notice-test');r.createdAt=nowIso();await putRecord('syncQueue',r);cloudHealthV092={state:'unreachable',failures:1};await refreshStatus();});assert(!(await notice.isVisible()));
-  await page.evaluate(async()=>{cloudHealthV092.failures=2;await refreshStatus();});assert.match(await page.locator('#gkSyncTitle').textContent(),/No se pudo sincronizar/);
-  await ctx.setOffline(true);await page.evaluate(()=>refreshStatus());assert.match(await page.locator('#gkSyncTitle').textContent(),/Sin internet/);assert(!(await page.locator('#gkSyncRetry').isVisible()));
-  assert.deepEqual(errors,[]);await ctx.close();console.log('OK sync notice '+profile.width+'px: normal, retry/error, blocked, stale, cloud, offline, cleared.');
+  assert(!(await notice.isVisible()),'online-only hides old offline notice');
+  await page.evaluate(()=>{authSession={user:{id:'test'}};verifyOnlineV0930=async()=>true;syncPendingRecords=async()=>({checked:true,failed:1,blocked:0});showOnlineBlockV0930('Conexión pendiente');});
+  await page.locator('#gkOnlineReconnect').click();await page.waitForFunction(()=>document.getElementById('gkOnlineMessage').textContent.includes('no confirmó'));
+  assert(await gate.isVisible());
+  assert.equal(await page.evaluate(async()=>(await getRecord('syncQueue','notice-test')).status),'error');
+  await page.evaluate(()=>{syncPendingRecords=async()=>{const r=await getRecord('syncQueue','notice-test');r.status='synced';await putRecord('syncQueue',r);return {checked:true,synced:1,failed:0,blocked:0};};});
+  await page.locator('#gkOnlineReconnect').click();await gate.waitFor({state:'hidden'});
+  await ctx.setOffline(true);await page.evaluate(()=>refreshStatus());await gate.waitFor({state:'visible'});assert.match(await page.locator('#gkOnlineMessage').textContent(),/Sin internet/);
+  assert(!(await notice.isVisible()));
+  assert.deepEqual(errors,[]);await ctx.close();console.log('OK sync notice '+profile.width+'px: online gate, retry/error, pending retained, successful reconnection, offline block.');
  }}finally{await browser.close();server.close();}
 })().catch(e=>{console.error(e);process.exit(1);});
+

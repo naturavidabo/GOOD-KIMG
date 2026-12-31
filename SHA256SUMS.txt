@@ -7,7 +7,7 @@ c73ce69075384761cc2125a3317ccc88e888f311dec920d412de79c5a9285769  ./.github/work
 98cf11a0d50ad1a6b3cdd6032160846234366fc8cedc3f204c5ab661efaf0e7c  ./CHANGELOG.md
 b6c0bdd3032d0eee42cd489bb30e7f1e9d02cb8dafb1166787bafdf7452a638b  ./README.md
 2a54d33ae37b4ace29687d83a15610158ad2a3e1c0ba7c838ea4076679d51df5  ./README.txt
-69bcaaeb001b2dc4bc3ec7739091f3380f33ff799a41ec1f6653bbefca41e17e  ./TEST_REPORT.md
+852d6fe811298f7204528fd8ffc4fd2f967a375ce6e199b5d733d7f9ffd56486  ./TEST_REPORT.md
 7daf5849e174a9e75f121c53765251907f96f06926968546505cf78a050ace62  ./acceso.html
 35fc0e51d634a09726d72f38334cf973a533f015b8e37bc4c01401e65fac3b05  ./android-download.html
 b009ed8238017f195fb75cab2ea7ca13f0245b07e8173c9a5a52bfc0d2421090  ./android-flow-lite/README.md
@@ -90,10 +90,12 @@ a17098d8a473c0a171ef08e1691fc059f016a1b3567c47564e477dff2f2fbf21  ./docs/IMAGENE
 841fce57d55c7fdcc51a84f95e43ef240759ddc3f3d10275a09722718ca7c659  ./docs/IMAGENES_CATALOGO_V0927.md
 c428ef4788e0d8c4c31b5a90d2f4fb0152de70008e077d21c671b3d77081a1fd  ./downloads/Good-King-Android-0.9.16.apk
 3812ee9d25914f2b8e1cb7bd8e4d7a24c98eb23eaf4f3da20662978a88e17007  ./downloads/Good-King-Impresora-0.3.3.apk
+85db3ad3141399b2b6945597f1a3b8400fb552ff3a61f95c785441fad580340d  ./downloads/Good-King-Impresora-0.3.4.apk
 10a07885fc5b2be1f32dea32600490235e94a7b813f439eabfab3af50795a079  ./downloads/Good-King-Impresora-Compat-0.1.2.apk
 cb53441c0531b8c1d98647978b113ccddd68f921731532f3b45e370cd4cfd991  ./downloads/Good-King-Impresora-Flujo-0.3.0.apk
 c6b0ce4f70a2f56ffaacc1e8afefbed49d7f38b2be3f60740b686e67efe36f89  ./downloads/Good-King-Impresora-Flujo-Lite-0.3.1.apk
 524e0ab355bff0043fcdb59766ff8500970d75864d84145cc05d2254be00777b  ./downloads/Good-King-Impresora-Formato-0.2.0.apk
+5013eb82b402445fb8710bb1aa4efa3b33568284a7c48e04adb8eb02b4fdd6ab  ./downloads/Good-King-Vertical-0.9.35.apk
 c3fe7c3c5d31b361c514eb7a88c03dd8a70e4dd886fe021ed06bfbf47f7f136f  ./downloads/Impresora-Lite-Good-King-0.3.2.apk
 a40ebde9afa683d1cb09da9a6aef17cab0167cdcf8ad0f9195c71a8885838871  ./good-king.compat.js
 7daf5849e174a9e75f121c53765251907f96f06926968546505cf78a050ace62  ./index.html
@@ -119,7 +121,7 @@ e7671925672113a0b249bebbd13a10c7e94021fc28c328981c751ac5d58e28fa  ./supabase/08_
 c22f683980bddff28a70259ac90a4598fbec9b1f579be202d171b21a0047caa2  ./supabase/11_cash_unique_open_per_business_day.sql
 68e968d8870f86f1b2098e6b2d51bd3117663e5f45f2e6ea08e800579067760f  ./supabase/schema-v0.4.sql
 38e4afee47d3595c70e8d2c9392a6abb28bd781db26715dd5b64471fc8df9328  ./sw.js
-c827f613f0ee58c60424ae0fa83a97213ad1ab7cc2afe9eb43b378c8acd4a0cb  ./tests/auth-recovery.cjs
+698daa8ebed9e84d7cc14a04fcb59a82dcbfb6514e49ec304466855a91526121  ./tests/auth-recovery.cjs
 4331cccec7c2c6388fc2c01b7e3749ce8f9e268be957ce1692a44ba69d31f7cf  ./tests/browser-smoke.cjs
 57663143ca32b875ea47825770dc25d5d6a353d595ad1c5a683243d4bee4a9ee  ./tests/cash-recovery.cjs
 cad71566682c8381a7526daec8402fd73ba9281c040bdb788a047dda2ea53c51  ./tests/catalog-tap.cjs
@@ -131,7 +133,7 @@ d0e95e22596ddca23db0a5b46a57291b44413eac622312017cbf9f865a329b0d  ./tests/portra
 94ac599f8a40bd83ba8527303ac6d8b9dd9f2bcac75ddffd6f6b16f6e0221d7c  ./tests/print-connector.cjs
 09ee8c8b8be273384f420e25bc289bb68a952c23da9f60be867de9ffacaef694  ./tests/pwa.cjs
 8ca2daf5f092c10da45f102f70322ff4112613c1f370fb62c415a37ee9243bc2  ./tests/reset-trials.cjs
-3aeb9957cb80bef1befb9880c5822ee9b4c880ac0a4f8d0ea9613600168c64bb  ./tests/sync-notice.cjs
+8d017cfb69860be82b814029994b58a7870f6bc4098bc0a2e47024060ad53c9f  ./tests/sync-notice.cjs
 213f741aab5ce721b3f43a57bb7b3cd6468a5388fb45feef8405486a0f06d377  ./tests/upgrade.cjs
 9245f6a5df067808cddd22fcbcba886f52920e6d84eb52fcdffa3d45c21268d8  ./v06.js
 b5a17abbadfdc69ed78e6010d81b01bd3f5f46f09e6ad2555e250257d1e6bcf8  ./v07.js

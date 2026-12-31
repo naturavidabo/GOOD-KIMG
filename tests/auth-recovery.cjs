@@ -18,11 +18,10 @@ const {chromium}=require('playwright'),fs=require('node:fs'),http=require('node:
   ensureAuthSession=async()=>null;
   await refreshStatus();
  });
- await page.locator('#menuBtn').click();assert.match(await page.locator('#gkSyncTitle').textContent(),/Recuperar sesión/);assert.match(await page.locator('#gkSyncDetail').textContent(),/13 registro/);
- await page.locator('#gkSyncRetry').click();await page.locator('#loginForm').waitFor({state:'visible'});
+ await page.evaluate(()=>showOnlineBlockV0930('Sesión vencida'));
+ await page.locator('#gkOnlineReconnect').click();await page.locator('#loginForm').waitFor({state:'visible'});
  assert.equal(await page.locator('#loginEmail').inputValue(),'owner@example.test');assert(await page.locator('#loginEmail').evaluate(e=>e.readOnly));
- await page.locator('#offlineAccessBtn').click();assert.equal(await page.evaluate(async()=> (await getAllRecords('syncQueue')).filter(i=>i.id.startsWith('recovery-')).length),13);
- await page.locator('#menuBtn').click();await page.locator('#gkSyncRetry').click();
+ assert(!(await page.locator('#offlineAccessBtn').isVisible()));assert.equal(await page.evaluate(async()=> (await getAllRecords('syncQueue')).filter(i=>i.id.startsWith('recovery-')).length),13);
  await page.evaluate(()=>{
   createSupabaseClient=()=>({auth:{signInWithPassword:async()=>({data:{session:{access_token:'mock',user:{id:'different-id',email:'owner@example.test'}}}})}});
  });
@@ -30,7 +29,7 @@ const {chromium}=require('playwright'),fs=require('node:fs'),http=require('node:
  await page.evaluate(()=>{
   createSupabaseClient=()=>({auth:{signInWithPassword:async()=>({data:{session:{access_token:'mock',user:{id:'owner-id',email:'owner@example.test'}}}})},from:(table)=>{const q={select:()=>q,eq:()=>q,maybeSingle:async()=>({data:{business_id:'business-id',role:'owner'}}),single:async()=>({data:table==='businesses'?{id:'business-id',active:true,name:'Good King'}:{id:'owner-id',active:true,display_name:'Owner'}})};return q;}});
   ensureAuthSession=async()=>authSession;
-  registerRemoteDevice=async()=>{};pushUnsyncedAudits=async()=>0;pullRemoteCoreData=async()=>({pulled:0});
+  registerRemoteDevice=async()=>{};pushUnsyncedAudits=async()=>0;pullRemoteCoreData=async()=>({pulled:0});reconcileCashJournalV0932=async()=>0;isolateHistoricalCashV0934=async()=>0;
   window.sentRecovery=[];pushQueueItem=async(item)=>{window.sentRecovery.push(item.id);};
  });
  await page.locator('#loginPassword').fill('mock-password');await page.locator('#loginBtn').click();await page.waitForFunction(()=>window.sentRecovery?.length===13&&!syncInProgress,{},{timeout:12000});
@@ -46,7 +45,7 @@ const {chromium}=require('playwright'),fs=require('node:fs'),http=require('node:
    try{const first=await c.auth.getSession();const retained=JSON.parse(localStorage.getItem('test-refresh')).refresh_token;fail=false;const before=calls;const both=await Promise.all([c.auth.getSession(),c.auth.getSession(),c.auth.getSession()]);return {retained,failed:!!first.error,refreshCalls:calls-before,tokens:both.map(x=>x.data.session.access_token)};}finally{window.fetch=realFetch;localStorage.removeItem('test-refresh');}
  });
  assert.deepEqual(result,{retained:'refresh-old',failed:true,refreshCalls:1,tokens:['new','new','new']});
- console.log('OK recovery: 13 preserved on cancel, wrong identity rejected, correct identity resumes, transient refresh retains token, one refresh for concurrent requests.');
+ console.log('OK recovery: 13 preserved while awaiting authentication, wrong identity rejected, correct identity resumes, transient refresh retains token, one refresh for concurrent requests.');
  await ctx.close();
  }finally{await browser.close();server.close();}
 })().catch(e=>{console.error(e);process.exit(1)});
