@@ -1,3 +1,9 @@
+# Good King 0.9.42 · Actualizaciones limpias
+
+- Se comprueba por prueba estática que no aparezca APK Vertical, 9001, 9002 ni acceso duplicado en la pantalla pública. Sigue descarga GK Impresión 0.3.7 y volver. No cambia controlador ni flujo de ventas.
+
+---
+
 # Good King 0.9.41 · Pulido tras éxito físico
 
 - Usuario confirmó impresión física de pedido 9 cliente y cocina sin desfase, y botón Seguir vendiendo visible. Observó FIN PEDIDO y parpadeo de pantalla de confirmación.

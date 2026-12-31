@@ -1,1 +1,1 @@
-{"version":"0.9.41","build":"2026-12-31-v0941-r1","notes":"GK Impresión 0.3.7: cierra con última línea real, sin FIN PEDIDO ni pantalla de confirmación. Conserva avance de papel y secuencia comprobada."}
+{"version":"0.9.42","build":"2026-12-31-v0942-r1","notes":"Actualizaciones simplificadas: solo descarga GK Impresión 0.3.7 y volver; sin Good King Vertical ni pedidos de prueba."}

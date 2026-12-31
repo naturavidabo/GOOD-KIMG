@@ -1,3 +1,6 @@
+## 0.9.42
+- Actualizaciones: solo descarga de GK Impresión 0.3.7 y volver. Se retiran enlace Good King Vertical, controles 9001/9002 y acceso duplicado. Impresión y datos sin cambios.
+
 ## 0.9.41 — GK Impresión 0.3.7
 - Validación física del 0.3.6: pedido 9 limonada Bs 3, cliente y cocina correctos; Seguir vendiendo visible.
 - Mantiene el cierre de imagen con texto y avance; imprime la última línea real (no FIN PEDIDO), una sola vez. Elimina el botón de confirmación/reintento del conector y el parpadeo antes de volver.
