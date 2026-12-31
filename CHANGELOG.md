@@ -1,3 +1,6 @@
+## 0.9.43
+- Sin internet se oculta el formulario y se muestra Conéctese a internet; al recuperar conexión vuelve la sesión o el ingreso. Retira diagnóstico/actualización/reparación/datos de conexión y texto de Supabase del login. Conector y ventas sin cambios.
+
 ## 0.9.42
 - Actualizaciones: solo descarga de GK Impresión 0.3.7 y volver. Se retiran enlace Good King Vertical, controles 9001/9002 y acceso duplicado. Impresión y datos sin cambios.
 

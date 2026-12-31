@@ -1,3 +1,9 @@
+# Good King 0.9.43 · Entrada sin internet
+
+- Pruebas de estado de UI sin red y restaurada, login sin controles técnicos, bloqueo preventivo de operación online-only. No se accedió a Supabase ni se realizaron ventas.
+
+---
+
 # Good King 0.9.42 · Actualizaciones limpias
 
 - Se comprueba por prueba estática que no aparezca APK Vertical, 9001, 9002 ni acceso duplicado en la pantalla pública. Sigue descarga GK Impresión 0.3.7 y volver. No cambia controlador ni flujo de ventas.

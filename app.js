@@ -1,7 +1,7 @@
 'use strict';
 
 const APP_ID = 'good-king';
-const APP_VERSION = '0.9.42';
+const APP_VERSION = '0.9.43';
 const PUBLIC_CONFIG = window.GOOD_KING_CONFIG || {};
 const PUBLIC_CONFIG_VERSION = String(PUBLIC_CONFIG.configVersion || 'unknown');
 const PUBLIC_CONFIG_BUILD = String(PUBLIC_CONFIG.build || 'unknown');
@@ -1581,16 +1581,22 @@ function canManageBusiness() {
 }
 
 function setAuthPanel(panel) {
+  if(!navigator.onLine)panel=null;
   ['connectionSetupForm','loginForm','authLoadingPanel'].forEach(id => { if ($(id)) $(id).hidden = id !== panel; });
 }
 
 function showAuthGate(message = 'Inicia sesión para continuar.') {
-  $('authMessage').textContent = message;
+  const offline=!navigator.onLine;
+  $('authMessage').textContent = offline?'Conéctese a internet.':message;
+  $('authGate').classList.toggle('gk-no-internet',offline);
+  if(offline)setAuthPanel(null);
   $('authGate').classList.remove('hidden');
   $('app').setAttribute('aria-hidden','true');
 }
 
 function hideAuthGate() {
+  if(!navigator.onLine){showAuthGate('Conéctese a internet.');return;}
+  $('authGate').classList.remove('gk-no-internet');
   $('authGate').classList.add('hidden');
   $('app').removeAttribute('aria-hidden');
 }
@@ -1886,6 +1892,7 @@ async function bootstrapAuthentication() {
 
 async function handleLogin(event) {
   event.preventDefault();
+  if(!navigator.onLine){showAuthGate('Conéctese a internet.');return;}
   const email=$('loginEmail').value.trim().toLowerCase();
   const password=$('loginPassword').value;
   const button=$('loginBtn');
@@ -2581,10 +2588,10 @@ async function init() {
   $('loginForm').onsubmit = handleLogin;
   $('offlineAccessBtn').onclick = continueOffline;
   $('logoutBtn').onclick = logoutUser;
-  $('changeConnectionBtn').onclick = openSupabaseDialog;
-  $('authDiagnosticBtn').onclick = () => runConnectionDiagnostic({showToast:true}).catch(()=>{});
-  $('authCheckUpdateBtn').onclick = () => checkForAppUpdate({interactive:true});
-  $('authForceUpdateBtn').onclick = forceAppRefresh;
+
+
+
+
   document.querySelectorAll('[data-login-email]').forEach(button => button.onclick = () => { $('loginEmail').value = button.dataset.loginEmail; $('loginPassword').focus(); });
   $('dismissSupabase').onclick = () => $('supabaseDialog').close();
   $('resetSupabaseBtn').onclick = resetOfficialSupabaseConfig;
@@ -2594,8 +2601,8 @@ async function init() {
   setupSegment('paymentGroup', value => {payment = value;ensureCashReceivedPanelV094();if(!isSaving)setSaving(false);});
   document.querySelectorAll('.bottom-nav button').forEach(button => button.onclick = () => navigate(button.dataset.module));
 
-  window.addEventListener('online', async () => { await refreshStatus(); if(authSession||authContext){try{const session=await ensureAuthSession();if(session&&authContext?.offline)await completeAuthentication(session,{expectedIdentity:authContext});}catch(error){await logAppError('online-auth-refresh',error);}syncPendingRecords().catch(console.error);} });
-  window.addEventListener('offline', refreshStatus);
+  window.addEventListener('online', async () => { await refreshStatus(); if(authSession||authContext){try{const session=await ensureAuthSession();if(session&&authContext?.offline)await completeAuthentication(session,{expectedIdentity:authContext});}catch(error){await logAppError('online-auth-refresh',error);}syncPendingRecords().catch(console.error);}else{await bootstrapAuthentication().catch(console.error);} });
+  window.addEventListener('offline',()=>{if(!authContext){showAuthGate('Conéctese a internet.');setAuthPanel(null);}refreshStatus().catch(()=>{});});
   window.addEventListener('beforeunload', event => {
     if (!isSaving) return;
     event.preventDefault();
@@ -2631,7 +2638,7 @@ function getGoodKingServiceWorkersV091(){
 friendlyConnectionError = function(error){
   const text=String(error?.message||error||'').toLowerCase(), status=Number(error?.status||0);
   if(error?.name==='AbortError') return `Supabase no respondió dentro de 15 segundos. Proyecto: ${runtimeSupabaseConfig.projectRef||OFFICIAL_SUPABASE_PROJECT_REF}. Puede estar pausado o reactivándose.`;
-  if(isFetchFailure(error)) return `No se pudo contactar al proyecto ${runtimeSupabaseConfig.projectRef||OFFICIAL_SUPABASE_PROJECT_REF}. Puede estar pausado, sin red o bloqueado temporalmente. Ejecuta “Diagnosticar conexión”.`;
+  if(isFetchFailure(error)) return `No se pudo conectar. Comprueba tu conexión a internet e inténtalo de nuevo.`;
   if(status===401||status===403||text.includes('invalid api key')||text.includes('apikey')) return 'Supabase rechazó la clave pública o el acceso. Usa “Restablecer conexión oficial” y vuelve a diagnosticar.';
   if(text.includes('invalid login credentials')||text.includes('invalid credentials')) return 'Correo o contraseña incorrectos. La conexión con Supabase sí respondió.';
   if(text.includes('email not confirmed')) return 'El correo existe, pero todavía no está confirmado en Supabase Auth.';
@@ -2639,7 +2646,7 @@ friendlyConnectionError = function(error){
 };
 seedSupabaseConfig = async function(){
   const current=await getRecord('settings','supabase-config');
-  if(!OFFICIAL_SUPABASE_URL||!OFFICIAL_SUPABASE_PUBLISHABLE_KEY) throw new Error(`La configuración pública de Good King no cargó correctamente (config ${PUBLIC_CONFIG_VERSION}, build ${PUBLIC_CONFIG_BUILD}). Usa “Reparar actualización”.`);
+  if(!OFFICIAL_SUPABASE_URL||!OFFICIAL_SUPABASE_PUBLISHABLE_KEY) throw new Error(`No se pudo cargar Good King. Actualiza la aplicación.`);
   const raw=current?.value||{}, url=normalizeSupabaseUrl(raw.url||''), key=normalizeSupabaseKey(raw.anonKey||raw.publishableKey||'');
   let ref=''; try{ref=new URL(url).hostname.split('.')[0]||'';}catch(_){}
   const repair=!current||!url||!key||LEGACY_WRONG_SUPABASE_URLS.has(url)||ref===OFFICIAL_SUPABASE_PROJECT_REF||raw.managed!==false;

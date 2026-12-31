@@ -10,6 +10,28 @@ ctx.syncPendingRecords=async()=>ctx.syncResult;
 ctx.supabaseClient={from(table){return {select(){return this},eq(){return this},maybeSingle:async()=>({data:table==='sales'?ctx.remote:ctx.membership,error:null})}}};
 vm.createContext(ctx);
 vm.runInContext(fs.readFileSync('v095-online.js','utf8'),ctx);
+
+// Verify the actual auth-gate functions with simple DOM state; network is never called while offline.
+const html=fs.readFileSync('index.html','utf8');
+for(const id of ['authDiagnosticBtn','authCheckUpdateBtn','authForceUpdateBtn','changeConnectionBtn'])assert(!html.includes('id="'+id+'"'),id+' must be absent');
+assert(!html.includes('Usa uno de los usuarios creados en Supabase.'));
+const app=fs.readFileSync('app.js','utf8');
+const authFns=app.slice(app.indexOf('function setAuthPanel('),app.indexOf('function fetchWithTimeout('));
+const elements={};
+for(const id of ['connectionSetupForm','loginForm','authLoadingPanel','authMessage','authGate','app','gkOnlineGate','gkOnlineTitle','gkOnlineMessage','gkOnlineReconnect']){
+ const classes=new Set();elements[id]={hidden:false,textContent:'',classList:{add:x=>classes.add(x),remove:x=>classes.delete(x),toggle:(x,v)=>v?classes.add(x):classes.delete(x),contains:x=>classes.has(x)},setAttribute(){},removeAttribute(){}};
+}
+const offlineCtx={navigator:{onLine:false},$:id=>elements[id]};vm.createContext(offlineCtx);
+vm.runInContext(authFns,offlineCtx);vm.runInContext("showAuthGate('Inicia sesión');setAuthPanel('loginForm');",offlineCtx);
+assert.equal(elements.authMessage.textContent,'Conéctese a internet.');assert(elements.loginForm.hidden&&elements.authLoadingPanel.hidden&&elements.connectionSetupForm.hidden);
+offlineCtx.navigator.onLine=true;vm.runInContext("showAuthGate('Inicia sesión.');setAuthPanel('loginForm');",offlineCtx);
+assert.equal(elements.authMessage.textContent,'Inicia sesión.');assert.equal(elements.loginForm.hidden,false);
+ctx.$=id=>elements[id]||null;ctx.navigator.onLine=false;
+vm.runInContext("showOnlineBlockV0930('Error detallado');",ctx);
+assert.equal(elements.gkOnlineTitle.textContent,'Conéctese a internet.');assert(elements.gkOnlineMessage.hidden&&elements.gkOnlineReconnect.hidden);
+ctx.navigator.onLine=true;vm.runInContext("showOnlineBlockV0930('Servidor inaccesible');",ctx);assert.equal(elements.gkOnlineMessage.hidden,false);assert.equal(elements.gkOnlineReconnect.hidden,false);
+ctx.$=()=>null;
+
 (async()=>{
  const run=code=>vm.runInContext(code,ctx);
  await run('onlinePreflightV0930()');

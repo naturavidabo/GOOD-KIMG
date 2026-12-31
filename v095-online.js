@@ -11,6 +11,7 @@ completeAuthentication=async function(session,opts={}){
 };
 continueOffline=function(){showAuthGate('Good King requiere conexión a internet y una sesión verificada.');setAuthPanel('loginForm');};
 bootstrapAuthentication=async function(){
+  if(!navigator.onLine){showAuthGate('Conéctese a internet.');setAuthPanel(null);return;}
   showAuthGate('Verificando conexión y sesión…');setAuthPanel('authLoadingPanel');
   await seedSupabaseConfig();
   const cached=await getCachedAuthContext(),disabled=(await getRecord('settings','offline-auth-disabled'))?.value===true;
@@ -30,14 +31,18 @@ bootstrapAuthentication=async function(){
   authSession=null;authContext=null;updateAuthenticatedUI();
   $('offlineAccessBtn').hidden=true;
   $('loginEmail').value=(await getRecord('settings','last-login-email'))?.value||ADMIN_EMAIL;
-  showAuthGate(navigator.onLine?'Inicia sesión para trabajar en línea.':'Sin internet. Conéctate para ingresar.');setAuthPanel('loginForm');
+  showAuthGate(navigator.onLine?'Inicia sesión.':'Conéctese a internet.');setAuthPanel(navigator.onLine?'loginForm':null);
 };
 const priorOpenRecoveryV0930=openAuthRecoveryV0912;
 openAuthRecoveryV0912=function(){priorOpenRecoveryV0930();$('offlineAccessBtn').hidden=true;};
 let onlineBusyV0930=false;
 function showOnlineBlockV0930(message){
  const panel=$('gkOnlineGate');if(!panel)return;
- $('gkOnlineMessage').textContent=message;
+ const offline=!navigator.onLine;
+ const title=$('gkOnlineTitle'),detail=$('gkOnlineMessage'),retry=$('gkOnlineReconnect');
+ if(title)title.textContent=offline?'Conéctese a internet.':'Conexión requerida';
+ if(detail){detail.textContent=offline?'':message;detail.hidden=offline;}
+ if(retry)retry.hidden=offline;
  panel.hidden=false;
 }
 function hideOnlineBlockV0930(){const panel=$('gkOnlineGate');if(panel)panel.hidden=true;}
@@ -139,6 +144,7 @@ seedInitialIngredients=onlineMutationV0930(seedInitialIngredients);
 saveExpenseV08=onlineMutationV0930(saveExpenseV08);
 cancelExpenseV08=onlineMutationV0930(cancelExpenseV08);
 window.addEventListener('DOMContentLoaded',()=>{
+ if(!navigator.onLine&&!authContext){showAuthGate('Conéctese a internet.');setAuthPanel(null);}
  const retry=$('gkOnlineReconnect');if(retry)retry.onclick=reconnectOnlineV0930;
  window.addEventListener('offline',()=>{if(authContext)showOnlineBlockV0930('Sin internet. No se pueden registrar operaciones.');});
  window.addEventListener('online',()=>{if(authContext)reconnectOnlineV0930();});

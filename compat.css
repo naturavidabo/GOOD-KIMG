@@ -256,3 +256,5 @@ html.gk-portrait-fallback #salesView{min-height:0!important}
 .gk-native-pos #printDialog #printDoneBtn[hidden],.gk-native-pos #printDialog #gkPrintConfirmBtn[hidden]{display:none!important}
 
 .gk-native-pos #printDialog #dismissPrint[hidden],.gk-native-pos #printDialog #gkPrinterHelp[hidden]{display:none!important}
+
+#authDiagnosticResult,#loginResult:empty,#gkOnlineMessage[hidden],#gkOnlineReconnect[hidden],#authGate.gk-no-internet .auth-panel{display:none!important}
