@@ -1,1 +1,1 @@
-{"version":"0.9.31","build":"2026-12-30-v0931-r1","notes":"Pantalla vertical fija, zoom controlado y modo exclusivamente en línea. Conserva las correcciones de impresión de la versión anterior."}
+{"version":"0.9.32","build":"2026-12-30-v0932-r1","notes":"Corrige pedidos rechazados por caja inexistente, reconcilia únicamente referencias verificadas y publica el conector 0.3.3 firmado."}

@@ -361,7 +361,7 @@ saveSaleAtomically = async function(saleDraft) {
     const stores = ['settings', 'sales', 'movements', 'syncQueue', 'auditLogs', 'inventoryIngredients', 'inventoryMovementsLocal', 'cashSessions'];
     const transaction = db.transaction(stores, 'readwrite');
     const cash = currentCash && await requestPromise(transaction.objectStore('cashSessions').get(currentCash.id));
-    if (!cash || cash.status!=='open') { transaction.abort(); throw new Error('La caja ya no está abierta. Actualiza la caja.'); }
+    if (!cash || cash.status!=='open' || cash.date!==date) { transaction.abort(); throw new Error('La caja ya no está abierta. Actualiza la caja.'); }
     const settingsStore = transaction.objectStore('settings');
     const existingCounter = await requestPromise(settingsStore.get(counterId));
     let currentNumber = Number(existingCounter?.value || 0);

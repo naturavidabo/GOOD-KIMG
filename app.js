@@ -1,7 +1,7 @@
 'use strict';
 
 const APP_ID = 'good-king';
-const APP_VERSION = '0.9.31';
+const APP_VERSION = '0.9.32';
 const PUBLIC_CONFIG = window.GOOD_KING_CONFIG || {};
 const PUBLIC_CONFIG_VERSION = String(PUBLIC_CONFIG.configVersion || 'unknown');
 const PUBLIC_CONFIG_BUILD = String(PUBLIC_CONFIG.build || 'unknown');
@@ -872,7 +872,7 @@ async function loadCash() {
   const date = localDateKey();
   const sessions = await getAllRecords('cashSessions');
   currentCash = sessions
-    .filter(session => session.date === date && !session.closedAt)
+    .filter(session => session.date === date && !session.closedAt && session.status !== 'superseded')
     .sort((a, b) => String(b.openedAt).localeCompare(String(a.openedAt)))[0] || null;
   const lastClosed = sessions.filter(session => session.closedAt && Number.isFinite(Number(session.nextFund))).sort((a,b) => String(b.closedAt).localeCompare(String(a.closedAt)))[0];
   if (lastClosed && !currentCash) $('openingAmount').value = Number(lastClosed.nextFund || 0);
@@ -910,7 +910,7 @@ async function confirmOpenCash(event) {
   try {
     await withAppLock('cash', async () => {
       const sessions = await getAllRecords('cashSessions');
-      if (sessions.some(session => session.date === localDateKey() && !session.closedAt)) throw new Error('La caja ya fue abierta en otra pestaña.');
+      if (sessions.some(session => session.date === localDateKey() && !session.closedAt && session.status !== 'superseded')) throw new Error('La caja ya fue abierta en otra pestaña.');
       const session = {
         id: uid(), date: localDateKey(), openedAt: nowIso(), openingAmount: amount,
         closedAt: null, closingAmount: null, nextFund: null, status: 'open', appVersion: APP_VERSION

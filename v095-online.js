@@ -56,7 +56,17 @@ async function waitSyncV0930(){
  // A forced pass is a real server write; never acknowledge a queued record as saved.
  for(let i=0;i<20;i++){
    const result=await syncPendingRecords({force:true});
-   if(!result.busy){if(!result.checked||result.authRequired||result.failed||result.blocked)throw new Error('Supabase no confirmó la sincronización.');return result;}
+   if(!result.busy){
+     if(!result.checked||result.authRequired||result.failed||result.blocked){
+       const outstanding=await pendingOnlineV0930();
+       const cashError=outstanding.find(q=>q.entity==='sales'&&/sales_cash_session_id_fkey/.test(q.lastError||''));
+       if(cashError)throw new Error('Pedido pendiente: la caja asociada no coincide con la nube. Los datos se conservan; verifica la caja antes de repetir el cobro.');
+       throw new Error('Supabase no confirmó la sincronización.');
+     }
+     // A dependent stock movement or cancellation may require another pass.
+     if(result.synced>0&&(await pendingOnlineV0930()).length)continue;
+     return result;
+   }
    await new Promise(resolve=>setTimeout(resolve,350));
  }
  throw new Error('Servidor ocupado. Espera y vuelve a conectar.');
@@ -79,9 +89,10 @@ async function onlineAfterWriteV0930(){
 }
 async function confirmRemoteSaleV0930(sale){
  await onlineAfterWriteV0930();
- const {data,error}=await supabaseClient.from('sales').select('id,order_number,status,sale_items(id)').eq('id',sale.id).eq('business_id',authContext.businessId).maybeSingle();
+ if(typeof getRecord==='function'){const saved=await getRecord('sales',sale.id);if(saved?.cashSessionId)sale={...sale,cashSessionId:saved.cashSessionId,items:saved.items||sale.items};}
+ const {data,error}=await supabaseClient.from('sales').select('id,order_number,status,cash_session_id,sale_items(id)').eq('id',sale.id).eq('business_id',authContext.businessId).maybeSingle();
  if(error)throw error;
- if(!data||Number(data.order_number)!==Number(sale.orderNumber)||data.status!==(sale.status==='cancelled'?'cancelled':'confirmed')||!Array.isArray(data.sale_items)||data.sale_items.length!==sale.items.length)throw new Error('Supabase no confirmó el pedido completo.');
+ if(!data||Number(data.order_number)!==Number(sale.orderNumber)||(sale.cashSessionId&&data.cash_session_id!==sale.cashSessionId)||data.status!==(sale.status==='cancelled'?'cancelled':'confirmed')||!Array.isArray(data.sale_items)||data.sale_items.length!==sale.items.length||sale.items.some(line=>line.remoteId&&!data.sale_items.some(remote=>remote.id===line.remoteId)))throw new Error('Supabase no confirmó el pedido completo.');
  return sale;
 }
 const previousRefreshV0930=refreshStatus;
@@ -132,3 +143,4 @@ window.addEventListener('DOMContentLoaded',()=>{
  window.addEventListener('offline',()=>{if(authContext)showOnlineBlockV0930('Sin internet. No se pueden registrar operaciones.');});
  window.addEventListener('online',()=>{if(authContext)reconnectOnlineV0930();});
 });
+

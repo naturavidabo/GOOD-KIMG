@@ -1,5 +1,5 @@
 'use strict';
-/* Good King V0.9.31 · caja, tickets, sesión, costos y flujo receta→mercado */
+/* Good King V0.9.32 · caja, tickets, sesión, costos y flujo receta→mercado */
 const V094_VERSION=APP_VERSION;
 let cashReceivedV094='';
 function saleTotalV094(){return cart.reduce((sum,item)=>sum+Math.round(Number(item.price||0)*100)*Number(item.qty||0),0)/100}
@@ -78,7 +78,6 @@ function clientItemsV094(sale){return (sale.items||[]).map(i=>`<div class="clien
 showPrint=function(sale,title='Vista previa'){window.GKPrinting.setSale(sale);const n=String(sale.orderNumber).padStart(3,'0'),time=new Date(sale.createdAt).toLocaleString('es-BO',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}),received=sale.receivedAmount,change=sale.changeAmount,isCash=sale.payment==='Efectivo';$('printDialogTitle').textContent='Pedido '+n;$('gkOrderPrintInfo').textContent=String(sale.orderType||'')+' · '+money(sale.total);$('printContent').innerHTML=`<div class="ticket-stack ticket-stack-v094 print-two-tickets-v095"><section class="ticket kitchen-ticket-v094"><div class="ticket-kicker-v094">GOOD KING · COCINA</div><div class="client-order-v094">PEDIDO ${n}</div><div class="service-type-v094">${escapeHTML(String(sale.orderType||'').toUpperCase())}</div><div class="ticket-time-v094">${time}</div><hr><div class="kitchen-list-v094">${kitchenItemsV094(sale)}</div>${sale.note?`<hr><div class="ticket-note-v094"><b>INDICACIONES</b><span>${escapeHTML(String(sale.note).toUpperCase())}</span></div>`:''}${sale.status==='cancelled'?'<hr><div class="cancelled-v094">VENTA ANULADA</div>':''}</section><section class="ticket client-ticket-v094"><div class="ticket-kicker-v094">GOOD KING · CLIENTE</div><div class="client-order-v094">PEDIDO ${n}</div><div id="gkTicketNamePreview" hidden></div><div class="client-service-v094">${escapeHTML(String(sale.orderType||'').toUpperCase())}</div><hr><div class="client-list-v094">${clientItemsV094(sale)}</div><hr><div class="ticket-money-row-v094 total"><span>Total</span><b>${money(sale.total)}</b></div><div class="ticket-money-row-v094"><span>${isCash?'Recibido':'Pago'}</span><b>${isCash?(received==null?'No registrado':money(received)):escapeHTML(sale.payment||'')}</b></div>${isCash&&change!=null?`<div class="ticket-money-row-v094 change"><span>Cambio</span><b>${money(change)}</b></div>`:''}<div class="ticket-thanks-v094">Gracias por su compra · Dios lo bendiga.</div></section></div>`;const stack=$('printContent').querySelector('.ticket-stack');stack.insertBefore(stack.querySelector('.client-ticket-v094'),stack.firstChild);$('printDialog').showModal();window.GKPrinting.setTicketName($('gkTicketName').value)};
 confirmSale=async function(){
   if(isSaving)return;
-  if(!currentCash){toast('Primero debes abrir la caja.');$('cashDialog').showModal();return}
   if(!cart.length)return toast('Agrega al menos un producto.');
   const items=cart.map(item=>({id:item.id,name:item.name,qty:item.qty,price:item.price})),total=items.reduce((sum,item)=>sum+Math.round(Number(item.price)*100)*Number(item.qty),0)/100;
   let receivedAmount=total,changeAmount=0;
@@ -93,6 +92,7 @@ confirmSale=async function(){
   let sale;
   try {
     await onlinePreflightV0930();
+    await requireServerCashV0932();
     sale=await saveSaleAtomically({items,orderType,payment,note,total,receivedAmount,changeAmount});
   } catch(error) {
     console.error(error);toast(`No se guardó el pedido: ${error.message||'error local'}`,5200);setSaving(false);return;
@@ -174,4 +174,5 @@ renderModule=async function(key){const result=await originalRenderModuleV094(key
 
 
 window.addEventListener('DOMContentLoaded',()=>setTimeout(()=>{$('cartPanel')?.classList.add('cart-v095');const note=document.querySelector('#cartPanel .text-note input');if(note)note.placeholder='Observación adicional (opcional)';ensureCashReceivedPanelV094();addRecipeButtonsToProductsV094()},120));
+
 

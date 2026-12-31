@@ -110,6 +110,7 @@ async function syncWorkerV09({ force = false } = {}) {
     const deviceId = await getDeviceId();
     try{if(force||!gkPosLiteV0913||Date.now()-lastDeviceHeartbeatV0913>=120000){await registerRemoteDevice();lastDeviceHeartbeatV0913=Date.now();}}catch(error){if(isSessionFailureV0912(error)){authSession=null;authContext={...authContext,offline:true};return {synced,failed:1,pulled,blocked,authRequired:true};}throw error;}
     const now = Date.now();
+    await reconcileCashJournalV0932();
     const allQueue=await pendingQueueV099(db.transaction('syncQueue','readonly'));
     const queue=syncQueuePlanV099(allQueue,force,now);
 
@@ -420,4 +421,5 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(async()=>{
     if (document.visibilityState === 'visible' && navigator.onLine && authContext && !authRecoveryV0912) syncPendingRecords().catch(()=>{});
   });
 }, 20));
+
 

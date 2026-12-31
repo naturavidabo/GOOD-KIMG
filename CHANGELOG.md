@@ -1,3 +1,9 @@
+## 0.9.32
+
+- Verifica la caja y numeración de pedidos en Supabase antes de guardar.
+- Recupera referencias de caja local obsoletas cuando existe una caja inequívoca del mismo negocio y jornada; conserva UUID, movimientos y auditoría. No modifica ventas ya sincronizadas ni resuelve conflictos ambiguos automáticamente.
+- Publica el APK 0.3.3 previamente verificado.
+
 ## 0.9.31
 
 - PWA en orientación vertical; solicita bloqueo de orientación al sistema cuando el navegador lo permite.
